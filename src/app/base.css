@@ -351,3 +351,42 @@ dialog h2 {
     margin-bottom: 0.4rem;
   }
 }
+.stamp {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.4rem;
+  border: 1px solid #d9cec3;
+}
+.stamp p {
+  margin: 0;
+}
+.stamp small {
+  display: block;
+  margin-top: 0.3rem;
+  color: #4d4038;
+}
+.stamp.verified {
+  background: #dcefdc;
+  border-color: #8cc08c;
+  color: #1f5a1f;
+}
+.stamp.verified p {
+  font-weight: 700;
+}
+.stamp.neutral {
+  background: #ece3da;
+}
+.stamp.invalid {
+  margin: 2rem 0;
+  padding: 1rem 1.25rem;
+  background: #f6dcd8;
+  border: 2px solid #9b2c1f;
+  color: #5c140c;
+}
+.stamp.invalid h1 {
+  margin-top: 0;
+  font-size: clamp(1.5rem, 5vw, 2.2rem);
+}
+.stamp.invalid p + p {
+  margin-top: 0.6rem;
+}

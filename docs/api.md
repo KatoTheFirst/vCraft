@@ -135,3 +135,19 @@ Mỗi hồ sơ trong danh sách, chi tiết và kết quả PATCH có thêm `ope
 Quyết định có hiệu lực ở request kế tiếp vì mỗi request đọc lại trạng thái duyệt từ PostgreSQL. Xưởng SUSPENDED/REJECTED không tạo hay sửa sản phẩm, lô, mốc, không chào giá; trang `/artisan/{slug}`, `/products/{id}`, `/trace/{code}` và ảnh công khai của xưởng trả 404. Schema chỉ lưu quyết định gần nhất, chưa có bảng lịch sử duyệt.
 
 Admin xem được ảnh đã gắn vào `images` hoặc `certificates` của mọi hồ sơ xưởng, kể cả xưởng chưa duyệt, qua `GET /media/{id}/{variant}`, để kiểm tra chứng nhận trước khi duyệt. Ảnh chưa gắn vào hồ sơ vẫn chỉ chủ xưởng xem được. Quy tắc cho người dùng khác giữ nguyên.
+
+## Chữ ký mã QR truy xuất (B.3)
+
+URL trong mã QR có dạng `{PUBLIC_APP_URL}/trace/{code}/{signature}`. `signature` là HMAC-SHA256 của thông điệp `vcraft-trace:v1:{code}` bằng khóa `QR_SIGNING_SECRET`, mã hóa base64url và cắt còn 22 ký tự (128 bit). 128 bit đủ để không thể đoán chữ ký, và URL vẫn ngắn nên QR in nhỏ vẫn quét được. Tiền tố `v1` cho phép đổi thuật toán sau này mà không nhầm với chữ ký cũ.
+
+| Trang                              | Hiển thị                                                                                                                                                                |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/trace/{code}/{signature}` đúng   | Huy hiệu "Đã xác thực bởi BQL Làng nghề" và toàn bộ hành trình. Lô không tồn tại hoặc sản phẩm chưa công khai: 404 như trước                                            |
+| `/trace/{code}/{signature}` sai    | "Tem không hợp lệ hoặc đã bị chỉnh sửa": không huy hiệu, không timeline, không liên kết sang trang chưa xác thực. Áp dụng khi sửa mã lô, sửa/cắt chữ ký, đổi hoa/thường |
+| `/trace/{code}` (tem in trước B.3) | Hành trình như cũ kèm nhãn trung tính "Tem chưa có chữ ký xác thực", không huy hiệu                                                                                     |
+
+Chữ ký được kiểm tra trước khi đọc database, nên mọi tem sai nhận cùng một cảnh báo; trang không cho biết sai mã lô hay sai chữ ký, cũng không cho biết lô có tồn tại hay không. So sánh dùng `timingSafeEqual` trên chuỗi đã mã hóa, sau khi kiểm tra độ dài.
+
+Khóa: `QR_SIGNING_SECRET` (ít nhất 32 byte ngẫu nhiên, chỉ ở server) dùng để ký. Thiếu hoặc quá ngắn thì `GET|POST /api/v1/batches/{code}/qr` trả 500 "Máy chủ chưa cấu hình khóa ký mã QR", trước khi ghi `qrIssuedAt`; không có khóa mặc định. Khi đổi khóa, đặt khóa cũ vào `QR_SIGNING_SECRET_PREVIOUS`: khóa này chỉ dùng để kiểm tra, nên tem đã in vẫn hợp lệ trong thời gian chuyển tiếp. Bỏ biến này khi không còn tem cũ. Thiếu khóa thì mọi tem có chữ ký đều hiện cảnh báo, không bao giờ hiện huy hiệu.
+
+Giới hạn: chữ ký chống làm giả tem cho mã lô bịa ra hoặc bị sửa. Nó **không** chống sao chép nguyên một tem thật (chụp hoặc in lại QR) để dán lên hàng giả, vì bản sao có cùng URL hợp lệ. Trang có huy hiệu cũng ghi rõ điều này. `GET /api/v1/batches/{code}` giữ nguyên hợp đồng, không cần chữ ký.

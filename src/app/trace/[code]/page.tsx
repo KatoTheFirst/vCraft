@@ -6,5 +6,5 @@ export default async function Trace({ params }: PageProps<"/trace/[code]">) {
   const code = batchCode.safeParse((await params).code);
   const batch = code.success ? await publicBatch(code.data) : null;
   if (!batch) notFound();
-  return <TraceView batch={batch} />;
+  return <TraceView batch={batch} verification="unsigned" />;
 }
