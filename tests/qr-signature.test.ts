@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { Problem } from "../src/lib/endpoint";
-import { SIGNATURE_LENGTH, signTrace, verifyTrace } from "../src/services/qr";
+import {
+  SIGNATURE_LENGTH,
+  signTrace,
+  tracePath,
+  verifyTrace,
+} from "../src/services/qr";
 const KEY_A = "khoa-cu-A-0123456789abcdefghijklmnopqrstuv";
 const KEY_B = "khoa-moi-B-0123456789abcdefghijklmnopqrstu";
 function keys(current?: string, previous?: string) {
@@ -106,4 +111,18 @@ test("a missing or short key refuses to sign and verifies nothing", () => {
   assert.equal(signTrace("BT-1").length, 22);
   keys("đ".repeat(16));
   assert.equal(signTrace("BT-1").length, 22);
+});
+test("dashboard trace link is signed when the key is set, unsigned otherwise", () => {
+  keys(KEY_A);
+  const path = tracePath("BT-DASH01");
+  assert.equal(path, "/trace/BT-DASH01/" + signTrace("BT-DASH01"));
+  assert.ok(verifyTrace("BT-DASH01", path.split("/")[3]));
+  for (const missing of [undefined, "qua-ngan"]) {
+    keys(missing);
+    assert.equal(
+      tracePath("BT-DASH01"),
+      "/trace/BT-DASH01",
+      "falls back, never throws",
+    );
+  }
 });

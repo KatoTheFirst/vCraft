@@ -64,6 +64,19 @@ test(
       assert.ok(!r.text.includes(BADGE), "no badge " + path);
       assert.ok(!r.text.includes(step), "no timeline " + path);
     }
+    // The artisan dashboard links to the signed page, built on the server.
+    const dashboard = await call("/dashboard/artisan");
+    assert.ok(
+      dashboard.text.includes(`href="${a.path}"`),
+      "signed dashboard link",
+    );
+    assert.ok(
+      !dashboard.text.includes(`href="/trace/${a.code}"`),
+      "no unsigned link",
+    );
+    const secret = process.env.QR_SIGNING_SECRET;
+    if (secret)
+      assert.ok(!dashboard.text.includes(secret), "key stays on the server");
     // Stamps printed before B.3 still open, with a neutral label.
     const old = await anon(`/trace/${a.code}`);
     assert.equal(old.status, 200);

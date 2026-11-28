@@ -3,6 +3,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { Problem } from "@/lib/endpoint";
 import * as rules from "@/validations/production";
 import { assertOwnMedia } from "./attachments";
+import { tracePath } from "./qr";
 // Route handlers pass the shared client; tests pass a stub.
 type Client = Pick<
   PrismaClient,
@@ -78,7 +79,13 @@ export function ownProducts(client: Client, artisanId: string) {
         },
       },
     })
-    .then((list) => list.map(plain));
+    .then((list) =>
+      list.map((p) => ({
+        ...plain(p),
+        // Computed here so the signing key never reaches the client component.
+        batches: p.batches.map((b) => ({ ...b, tracePath: tracePath(b.code) })),
+      })),
+    );
 }
 export async function createProduct(
   client: Client,

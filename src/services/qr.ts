@@ -42,6 +42,17 @@ export function verifyTrace(code: string, signature: string) {
       );
     });
 }
+// Server-side link for the artisan dashboard: signed when the key is set,
+// otherwise the unsigned page, so a missing key never breaks the dashboard.
+export function tracePath(code: string) {
+  const path = "/trace/" + encodeURIComponent(code);
+  try {
+    return path + "/" + signTrace(code);
+  } catch (e) {
+    if (e instanceof Problem) return path;
+    throw e;
+  }
+}
 // Every product in a batch shares this one URL, so the batch has one QR code.
 export function traceUrl(code: string) {
   const base = process.env.PUBLIC_APP_URL;
