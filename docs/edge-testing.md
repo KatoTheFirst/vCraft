@@ -1,0 +1,136 @@
+# Kiểm thử biên và bảo mật đầu vào (8.2, phần 1)
+
+Bộ test nằm ở `tests/edge/*.test.ts` và chạy cùng `npm test`. Mỗi phản hồi đi qua một helper chung. Helper này cho test fail nếu gặp mã 500, trang lỗi của khu quản trị, hoặc thông báo lộ stack trace / tên lớp Prisma. Phần 2 của 8.2 (dữ liệu demo, tài khoản demo, kịch bản vấn đáp) chưa làm, vì cần 5.1, 5.2, 7.2 và 8.1 xong trước.
+
+## Cách chạy
+
+1. Dùng một PostgreSQL kiểm thử riêng đã `npm run db:migrate` và `npm run db:seed`.
+2. Build và chạy app trỏ vào database đó, với thư mục ảnh riêng và `QR_SIGNING_SECRET`, ghi log ra file:
+   `npm run build`, rồi `DATABASE_URL=<db test> MEDIA_STORAGE_DIR=<thư mục ảnh test> npx next start -p 3001 > server.log`
+3. Chạy test với cùng database và cùng thư mục ảnh:
+   `TEST_DATABASE_URL=<db test> TEST_BASE_URL=http://localhost:3001 MEDIA_STORAGE_DIR=<thư mục ảnh test> npm test`
+4. Quét log server: `grep -E "⨯|Error" server.log` phải không ra dòng nào.
+
+Không có `TEST_DATABASE_URL` thì các test cần database tự skip.
+
+## Kết quả (29/11/2026, PostgreSQL 17, app build production)
+
+| Lần chạy                       | Kết quả                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `npm test` có database         | 76 test: 75 pass, 0 fail, 1 skip (tái hiện lỗi Đ-7 đang chờ sửa, xem dưới) |
+| `npm test` không có database   | 76 test: 46 pass, 0 fail, 30 skip                                          |
+| Log server sau toàn bộ bộ test | 0 dòng lỗi, không có lỗi chưa xử lý                                        |
+
+## 1. Upload (`upload.test.ts`)
+
+| Ca                                                                                                             | Mong đợi                              |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| File .exe đổi đuôi .png, SVG (kể cả gửi dưới nhãn image/png), GIF và WebP động, PNG cắt đôi, JPEG gắn nhãn PNG | 415                                   |
+| File 0 byte                                                                                                    | 413 (thông báo "từ 1 byte đến 5 MiB") |
+| Ảnh > 5 MiB                                                                                                    | 413                                   |
+| 7 file trong một lần, không có file, `purpose` lạ                                                              | 400                                   |
+| Ảnh 30 megapixel nén còn ~100 KB (decompression bomb)                                                          | 415                                   |
+| Body JSON, multipart thiếu boundary                                                                            | 415                                   |
+| Multipart hỏng                                                                                                 | 400                                   |
+| Một ảnh tốt lẫn một file hỏng                                                                                  | 415, không lưu ảnh nào                |
+
+Sau các ca bị từ chối, xưởng không có `MediaAsset` nào và thư mục ảnh không có file rác. Rate limit (429 ở request thứ 21) và hạn mức (409) đã có trong `tests/upload-quota.test.ts`.
+
+## 2. Truy cập trái quyền (`access.test.ts`)
+
+Mã mong đợi theo vai trò. Cột: khách chưa đăng nhập, buyer, buyer khác, nghệ nhân PENDING, nghệ nhân SUSPENDED, xưởng khác (đã duyệt), chủ xưởng, admin. 307 là chuyển hướng (khách → `/login`, vai trò sai → dashboard của mình).
+
+| Route                                           | Khách | Buyer            | Buyer khác | PENDING | SUSPENDED | Xưởng khác | Chủ xưởng | Admin |
+| ----------------------------------------------- | ----- | ---------------- | ---------- | ------- | --------- | ---------- | --------- | ----- |
+| GET /api/v1/workshop                            | 401   | 403              | 403        | 200     | 403       | 200        | 200       | 403   |
+| PUT /api/v1/workshop (body rỗng)                | 401   | 403              | 403        | 400     | 403       | 400        | 400       | 403   |
+| POST /api/v1/uploads (ảnh hỏng)                 | 401   | 403              | 403        | 415     | 403       | 415        | 415       | 403   |
+| POST /api/v1/products (body rỗng)               | 401   | 403              | 403        | 403     | 403       | 400        | 400       | 403   |
+| PUT /api/v1/products/{id của chủ xưởng}         | 401   | 403              | 403        | 403     | 403       | 404        | 200       | 403   |
+| POST /api/v1/products/{id}/batches              | 401   | 403              | 403        | 403     | 403       | 404        | 201       | 403   |
+| POST /api/v1/batches/{code}/logs                | 401   | 403              | 403        | 403     | 403       | 404        | 201       | 403   |
+| PUT /api/v1/batches/{code}/logs/{id}            | 401   | 403              | 403        | 403     | 403       | 404        | 200       | 403   |
+| GET, POST /api/v1/batches/{code}/qr             | 401   | 403              | 403        | 403     | 403       | 404        | 200       | 403   |
+| GET /api/v1/quotes                              | 401   | 200              | 200        | 403     | 403       | 200        | 200       | 403   |
+| POST /api/v1/quotes (body rỗng)                 | 401   | 400              | 400        | 403     | 403       | 403        | 403       | 403   |
+| PATCH /api/v1/quotes/{đơn của buyer}            | 401   | 409 (version cũ) | 404        | 403     | 403       | 403        | 403       | 403   |
+| GET /api/v1/admin/workshops và /{id}            | 401   | 403              | 403        | 403     | 403       | 403        | 403       | 200   |
+| PATCH /api/v1/admin/workshops/{id} (version cũ) | 401   | 403              | 403        | 403     | 403       | 403        | 403       | 409   |
+| GET /media/{ảnh chưa gắn}                       | 404   | 404              | 404        | 404     | 404       | 404        | 200       | 404   |
+| /dashboard/artisan                              | 307   | 307              | 307        | 200     | 200       | 200        | 200       | 307   |
+| /dashboard/buyer                                | 307   | 200              | 200        | 307     | 307       | 307        | 307       | 307   |
+| /dashboard/admin                                | 307   | 307              | 307        | 307     | 307       | 307        | 307       | 200   |
+| /dashboard/quotes                               | 307   | 200              | 200        | 307     | 307       | 200        | 200       | 307   |
+| /admin/workshops và /admin/workshops/{id}       | 307   | 307              | 307        | 307     | 307       | 307        | 307       | 200   |
+
+Ngoài bảng trên:
+
+- Tự đăng ký với `role: "ADMIN"` hoặc gửi kèm `approval`, `passwordHash`, `id` đều trả 400 và không tạo tài khoản.
+- Gửi trường thừa (`approval`, `slug`, `artisanId`, `buyerId`, `state`, `role`) vào các API ghi trả 400, dữ liệu không đổi.
+- Origin lạ (`https://evil.example`, `null`, `http://localhost:3001.evil.example`) ở API ghi trả 403.
+- Cookie phiên dùng lại sau khi đăng xuất trả 401.
+
+## 3. Thao tác đồng thời (`concurrency.test.ts`)
+
+Mỗi ca chạy 20 vòng bằng `Promise.all`. Mọi phản hồi phải là 2xx hoặc 409. Sau mỗi vòng, test kiểm tra trong database:
+
+- trạng thái đơn hợp lệ theo state machine;
+- tổng `acceptedQuantity` không vượt số lượng đơn;
+- tiến độ của mỗi chào giá theo thứ tự: số đã giao ≤ số đã sản xuất ≤ số đã nhận ≤ năng lực chào;
+- đơn đã chốt có đúng một chào giá được chọn.
+
+| Ca                                                | Kết quả                                                                                       |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Buyer chốt 2 chào giá cùng lúc                    | 1 thành công, 1 nhận 409; đúng một chào giá được chọn                                         |
+| Chốt cùng lúc với xưởng sửa chào giá              | 1 thành công; trạng thái cuối khớp bên thắng                                                  |
+| Chốt cùng lúc với 2 xưởng chào giá lại            | 1 thành công                                                                                  |
+| Bấm "bắt đầu sản xuất" / "đã giao" 2 lần cùng lúc | 1 thành công; đơn DELIVERED, đã giao = đã nhận                                                |
+| Hai xưởng chào giá cùng lúc khi đơn đang mở       | Cả 20/20 vòng có một xưởng bị 409 (lỗi Đ-7 đã chuyển cho module 6.x, test tái hiện đang skip) |
+| 4.3: 5 lô, 10 mốc tạo cùng lúc                    | Đều 201, mã lô không trùng, đủ 10 mốc                                                         |
+| 4.3: 2 lần sửa sản phẩm cùng lúc                  | Đều 200, bản ghi cuối là một trong hai (sản phẩm không có cột version)                        |
+| 7.1: duyệt và từ chối cùng lúc                    | 1 thành công, 1 nhận 409; version tăng đúng 1                                                 |
+
+Không có thao tác "rút chào giá" trong module 6.x nên chưa kiểm được.
+
+## 4. XSS (`xss.test.ts`, `trace.test.ts`)
+
+Payload `<script>alert(1)</script>"><img src=x onerror=alert(1)></title><svg onload=alert(1)>` kèm emoji và ký tự Unicode đảo chiều được chèn vào:
+
+- tên người dùng; tên, lịch sử, câu chuyện xưởng; tên, phân loại, câu chuyện sản phẩm; tên mốc chế tác;
+- nội dung và phân loại yêu cầu báo giá; lý do kiểm duyệt; ô tìm kiếm admin;
+- tham số URL (`q`, `status`, `page`, mã lô, id, chữ ký QR).
+
+Test đọc toàn bộ HTML, kể cả dữ liệu RSC trong thẻ `<script>`: không thấy markup thô nào, và giá trị đã escape vẫn hiện trên trang. Trong code không có `dangerouslySetInnerHTML`. Mọi `href`/`src` lấy từ dữ liệu người dùng đều là URL ảnh `/media/{uuid}/web`, đã được kiểm tra khi ghi; `javascript:`, `data:` và URL ngoài đều bị từ chối với 400.
+
+## 5. SQL injection và input lạ (`input.test.ts`)
+
+- **SQL:** không có `$queryRawUnsafe`/`$executeRawUnsafe`. Hai chỗ `$queryRaw` dùng tagged template nên được tham số hóa. Các chuỗi `' OR 1=1 --`, `'; DROP TABLE`, `UNION SELECT` trong ô tìm kiếm trả 200 và 0 kết quả.
+- **Ký tự đại diện:** `%`, `_`, `\` được tìm đúng nghĩa đen.
+- **Ký tự NUL** trong JSON hoặc `%00` trên URL trả 400 "Dữ liệu chứa ký tự không hợp lệ."
+- **ID lạ** (chuỗi SQL, 500 ký tự, emoji, `../`) trả 404.
+- **Mã lô** sai định dạng trả 400.
+- **Phân trang** `-1`, `0`, `1e9`, `abc`, `1.5`: trang HTML về trang 1; API báo giá trả 400.
+- **Body:** JSON hỏng, body rỗng, mảng, `null`, sai kiểu, số âm, số quá lớn, số lẻ trả 400. Body dạng form-encoded trả 415.
+- **Ngày:** ngày không tồn tại (30/02, tháng 13) và ngày tương lai trả 400.
+- **Method** không hỗ trợ trả 405.
+
+Mọi thông báo lỗi validate bằng tiếng Việt.
+
+## Lỗi tìm được và đã sửa
+
+| Commit             | Lỗi trước khi sửa                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `b191684` fix(3.1) | NUL trong JSON hoặc `%00` trên URL làm PostgreSQL báo lỗi 22021 và API trả 500 (đăng ký, sản phẩm, báo giá, admin) |
+| `fe03121` fix(3.1) | Thông báo validate mặc định bằng tiếng Anh                                                                         |
+| `556fd79` fix(7.1) | Tìm `%` hoặc `_` ra mọi hồ sơ; NUL trong ô tìm kiếm làm trang admin lỗi; id lạ chạm tới database                   |
+| `71c4b70` fix(7.1) | Trang admin trả 200 cho hồ sơ không tồn tại và cho chuyển hướng `/admin`, do `loading.tsx` stream trước            |
+
+Mỗi bản sửa có test tái hiện, đã chạy và fail trên code trước đó.
+
+## Giới hạn đã biết
+
+- API ghi chặn Origin lạ. Request **không có** Origin vẫn được xử lý (client không phải trình duyệt); trình duyệt luôn gửi Origin khi gọi chéo site, và cookie `SameSite=Lax` chặn thêm một lớp.
+- Sản phẩm không có cột version: hai người sửa cùng lúc thì bản lưu sau thắng.
+- Đ-7: hai xưởng chào giá cùng lúc thì một xưởng phải thử lại (module 6.x).
+- Chưa có thao tác rút chào giá nên chưa kiểm được ca đồng thời tương ứng.
+- Mã QR có chữ ký (B.3) không chống được việc sao chép nguyên một tem thật.
