@@ -8,8 +8,14 @@ export class Problem extends Error {
     super(message);
   }
 }
+// PostgreSQL text cannot store this character (error 22021).
+const NUL = String.fromCharCode(0);
+const nulMessage = "Dữ liệu chứa ký tự không hợp lệ.";
 export async function endpoint(req: Request, action: () => Promise<Response>) {
   try {
+    // PostgreSQL text cannot hold NUL; reject it here instead of a 500 later.
+    if (/%00/.test(new URL(req.url).pathname + new URL(req.url).search))
+      throw new Problem(400, nulMessage);
     const origin = req.headers.get("origin");
     if (req.method !== "GET" && origin && origin !== new URL(req.url).origin)
       throw new Problem(403, "Nguồn yêu cầu không hợp lệ.");
@@ -44,9 +50,17 @@ export async function input(req: Request) {
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
     throw new Problem(415, "Yêu cầu JSON.");
   const bytes = await boundedBody(req, 32768);
+  let nul = false;
+  let data: unknown;
   try {
-    return JSON.parse(bytes.toString("utf8")) as unknown;
+    data = JSON.parse(bytes.toString("utf8"), (k, v) => {
+      if (k.includes(NUL) || (typeof v === "string" && v.includes(NUL)))
+        nul = true;
+      return v;
+    });
   } catch {
     throw new Problem(400, "JSON không hợp lệ.");
   }
+  if (nul) throw new Problem(400, nulMessage);
+  return data;
 }
