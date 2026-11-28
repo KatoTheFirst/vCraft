@@ -252,3 +252,41 @@ test("reopening a rejected workshop needs a reason and records the reviewer", as
   assert.equal(state.approval, "PENDING");
   assert.equal(reopened.openOrders, 2);
 });
+test("search treats %, _ and \\ literally and ignores a NUL query", async () => {
+  const { client, updates } = fakeDb({ approval: "PENDING", version: 0 });
+  await listWorkshops(client, admin, { q: String.raw`50%_off\x` });
+  const or = (updates[0] as unknown as { where: { OR: unknown[] } }).where.OR;
+  assert.deepEqual(or, [
+    { name: { contains: String.raw`50\%\_off\\x`, mode: "insensitive" } },
+    {
+      user: {
+        email: { contains: String.raw`50\%\_off\\x`, mode: "insensitive" },
+      },
+    },
+  ]);
+  const nul = await listWorkshops(client, admin, {
+    q: "a" + String.fromCharCode(0),
+  });
+  assert.equal(nul.q, "");
+  assert.equal(
+    "OR" in (updates[1] as unknown as { where: object }).where,
+    false,
+  );
+});
+test("odd profile ids are unknown without asking the database", async () => {
+  const { client, updates } = fakeDb({ approval: "PENDING", version: 0 });
+  for (const id of [
+    "<script>",
+    "a b",
+    "x".repeat(65),
+    "w1" + String.fromCharCode(0),
+    "../w1",
+  ]) {
+    await assert.rejects(workshopForReview(client, admin, id), status(404));
+    await assert.rejects(
+      reviewWorkshop(client, admin, id, { approval: "APPROVED", version: 0 }),
+      status(404),
+    );
+  }
+  assert.equal(updates.length, 0);
+});

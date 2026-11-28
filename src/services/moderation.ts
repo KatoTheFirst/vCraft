@@ -9,6 +9,9 @@ type Viewer = {
   profile: { approval: Approval } | null;
 } | null;
 export const PAGE_SIZE = 20;
+// Profile ids are cuids; anything else (NUL, markup, paths) is simply unknown,
+// and checking first keeps such strings away from PostgreSQL.
+const profileId = /^[A-Za-z0-9_-]{1,64}$/;
 // Only workshops owned by artisan accounts are moderated; admin accounts never.
 const artisans = {
   user: { role: "ARTISAN" },
@@ -59,11 +62,18 @@ export async function listWorkshops(
 ) {
   authorize(viewer, "ADMIN");
   const { status, q, page } = listQuery.parse(raw);
+  // Prisma hands `contains` to ILIKE as is: escape its wildcards so "%" or
+  // "_" match themselves instead of every row.
+  const literal = q.replace(/[\\%_]/g, (c) => "\\" + c);
   const search = q
     ? {
         OR: [
-          { name: { contains: q, mode: "insensitive" as const } },
-          { user: { email: { contains: q, mode: "insensitive" as const } } },
+          { name: { contains: literal, mode: "insensitive" as const } },
+          {
+            user: {
+              email: { contains: literal, mode: "insensitive" as const },
+            },
+          },
         ],
       }
     : {};
@@ -88,6 +98,8 @@ export async function workshopForReview(
   id: string,
 ) {
   authorize(viewer, "ADMIN");
+  if (!profileId.test(id))
+    throw new Problem(404, "Không tìm thấy hồ sơ xưởng.");
   const found = await client.artisanProfile.findFirst({
     where: { id, ...artisans },
     select: {
@@ -115,6 +127,8 @@ export async function reviewWorkshop(
 ) {
   const admin = authorize(viewer, "ADMIN");
   const cmd = review.parse(raw);
+  if (!profileId.test(id))
+    throw new Problem(404, "Không tìm thấy hồ sơ xưởng.");
   const current = await client.artisanProfile.findFirst({
     where: { id, ...artisans },
     select: { approval: true, version: true },
