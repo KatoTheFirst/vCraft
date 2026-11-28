@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Nền tảng làng gốm Bát Tràng",
   "scripts": {
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts tests/edge/*.test.ts",
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
