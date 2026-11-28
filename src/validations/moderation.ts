@@ -31,6 +31,12 @@ export const review = z
   );
 export const listQuery = z.object({
   status: z.enum(approvals).catch("PENDING"),
-  q: z.string().trim().max(100).catch(""),
+  // A NUL cannot be searched in PostgreSQL; treat such a query as empty.
+  q: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((s) => !s.includes(String.fromCharCode(0)))
+    .catch(""),
   page: z.coerce.number().int().min(1).max(100000).catch(1),
 });

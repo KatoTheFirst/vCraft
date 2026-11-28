@@ -10,6 +10,7 @@ import {
   createProduct,
   logOrder,
   newBatchCode,
+  ownProducts,
   updateLog,
   updateProduct,
 } from "../src/services/production";
@@ -248,4 +249,29 @@ test("public product query requires published product and approved artisan", asy
   });
   assert.equal("artisanId" in seen!.select, false);
   assert.equal("published" in seen!.select, false);
+});
+test("ownProducts gives each batch a server-built trace link", async () => {
+  process.env.QR_SIGNING_SECRET = "test-only-key-0123456789abcdefghijklmnop";
+  const rows = [
+    {
+      id: "p1",
+      name: "SP",
+      category: "Cốc",
+      price: new Prisma.Decimal(1000),
+      story: null,
+      images: [],
+      published: true,
+      batches: [{ code: "BT-OWN001", quantity: 1, qrIssuedAt: null, logs: [] }],
+    },
+  ];
+  const client = { product: { findMany: async () => rows } } as never;
+  const [p] = await ownProducts(client, ME);
+  assert.equal(p.price, 1000);
+  assert.match(
+    p.batches[0].tracePath,
+    /^\/trace\/BT-OWN001\/[A-Za-z0-9_-]{22}$/,
+  );
+  delete process.env.QR_SIGNING_SECRET;
+  const [unsigned] = await ownProducts(client, ME);
+  assert.equal(unsigned.batches[0].tracePath, "/trace/BT-OWN001");
 });

@@ -458,3 +458,27 @@ test(
     }
   },
 );
+test("admin pages answer real 404 and 307 status codes", { skip }, async () => {
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    const email = `admin-${randomUUID()}@example.test`;
+    await db.user.create({
+      data: {
+        email,
+        name: "BQL",
+        role: "ADMIN",
+        passwordHash: await bcrypt.hash(password, 10),
+      },
+    });
+    const admin = client();
+    await admin("/api/v1/auth/login", "POST", { email, password });
+    // Streaming under loading.tsx used to send 200 before notFound()/redirect().
+    assert.equal((await admin("/admin/workshops/khong-ton-tai")).status, 404);
+    const home = await admin("/admin");
+    assert.equal(home.status, 307);
+    assert.match(home.location ?? "", /\/admin\/workshops$/);
+    assert.equal((await admin("/admin/workshops")).status, 200);
+  } finally {
+    await db.$disconnect();
+  }
+});

@@ -4,7 +4,7 @@ import { listWorkshops } from "@/services/moderation";
 import { approvals } from "@/validations/moderation";
 import { WorkshopReviewList } from "@/components/workshop-review";
 import { statusLabel } from "@/components/review-format";
-import { requireAdmin } from "../guard";
+import { requireAdmin } from "../../guard";
 export default async function Workshops({
   searchParams,
 }: PageProps<"/admin/workshops">) {

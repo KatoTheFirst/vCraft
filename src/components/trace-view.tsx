@@ -3,8 +3,15 @@ import Link from "next/link";
 import type { traceBatch } from "@/services/visibility";
 import { Timeline, vnDate } from "./timeline";
 type Batch = NonNullable<Awaited<ReturnType<typeof traceBatch>>>;
-// Shared by /trace/{code} and the signed route that B.3 will add.
-export function TraceView({ batch }: { batch: Batch }) {
+// Shared by /trace/{code} (stamps printed before B.3) and the signed
+// /trace/{code}/{signature}.
+export function TraceView({
+  batch,
+  verification,
+}: {
+  batch: Batch;
+  verification: "verified" | "unsigned";
+}) {
   const { product, logs } = batch;
   const cover = product.images[0];
   return (
@@ -12,6 +19,7 @@ export function TraceView({ batch }: { batch: Batch }) {
       <header className="trace-hero">
         <div>
           <p className="eyebrow">Truy xuất nguồn gốc · Lô {batch.code}</p>
+          <StampStatus verification={verification} />
           <h1>{product.name}</h1>
           <p>
             {product.category} · {batch.quantity} sản phẩm cùng lô dùng chung mã
@@ -56,6 +64,52 @@ export function TraceView({ batch }: { batch: Batch }) {
         <h2>Hành trình chế tác</h2>
         <Timeline logs={logs} />
       </section>
+    </article>
+  );
+}
+
+function StampStatus({
+  verification,
+}: {
+  verification: "verified" | "unsigned";
+}) {
+  if (verification === "unsigned")
+    return (
+      <p className="stamp neutral">
+        Tem chưa có chữ ký xác thực. Đây là tem in trước khi có chữ ký số; nội
+        dung lấy từ hệ thống nhưng không xác nhận được tem.
+      </p>
+    );
+  return (
+    <div className="stamp verified">
+      <p>
+        <span aria-hidden="true">✓</span> Đã xác thực bởi BQL Làng nghề
+      </p>
+      <small>
+        Chữ ký xác nhận mã lô này do Ban quản lý cấp. Chữ ký không chứng minh
+        món hàng trên tay là hàng thật nếu tem bị sao chép nguyên bản; hãy mua
+        tại xưởng hoặc điểm bán được giới thiệu.
+      </small>
+    </div>
+  );
+}
+// Shown instead of the batch when the signature does not match. No timeline
+// and no link to the unsigned page: a tampered stamp must not borrow the
+// look of a genuine one.
+export function InvalidStamp() {
+  return (
+    <article className="trace">
+      <div className="stamp invalid" role="alert">
+        <h1>Tem không hợp lệ hoặc đã bị chỉnh sửa</h1>
+        <p>
+          Mã trên tem không khớp với chữ ký của Ban quản lý Làng nghề Bát Tràng.
+          Tem có thể bị làm giả, sửa mã lô hoặc quét thiếu.
+        </p>
+        <p>
+          Hãy quét lại mã QR gốc trên sản phẩm. Nếu vẫn báo lỗi, đừng dựa vào
+          tem này và liên hệ xưởng hoặc Ban quản lý để xác minh.
+        </p>
+      </div>
     </article>
   );
 }

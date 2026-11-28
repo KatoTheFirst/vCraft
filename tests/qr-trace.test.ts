@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import QRCode from "qrcode";
 import { Problem } from "../src/lib/endpoint";
-import { qrImage, traceUrl } from "../src/services/qr";
+import { qrImage, signTrace, traceUrl } from "../src/services/qr";
 import { createBatch, issueQr, issuedBatch } from "../src/services/production";
 import { traceBatch } from "../src/services/visibility";
 const status = (code: number) => (e: unknown) =>
@@ -20,17 +20,21 @@ async function withBase<T>(base: string | undefined, fn: () => T) {
     set(saved);
   }
 }
-test("QR URL comes from PUBLIC_APP_URL and points at the batch trace page", async () => {
+// B.3: URLs are signed; tests use a fixed throwaway key.
+process.env.QR_SIGNING_SECRET = "test-only-key-0123456789abcdefghijklmnop";
+delete process.env.QR_SIGNING_SECRET_PREVIOUS;
+test("QR URL comes from PUBLIC_APP_URL and points at the signed batch trace page", async () => {
   await withBase("https://vcraft.example.vn/", () =>
     assert.equal(
       traceUrl("BT-0A1B2C3D4E"),
-      "https://vcraft.example.vn/trace/BT-0A1B2C3D4E",
+      "https://vcraft.example.vn/trace/BT-0A1B2C3D4E/" +
+        signTrace("BT-0A1B2C3D4E"),
     ),
   );
   await withBase("https://example.vn/vcraft//", () =>
     assert.equal(
       traceUrl("BATCH_1"),
-      "https://example.vn/vcraft/trace/BATCH_1",
+      "https://example.vn/vcraft/trace/BATCH_1/" + signTrace("BATCH_1"),
     ),
   );
   for (const bad of [
@@ -64,7 +68,7 @@ test("QR images encode the trace URL, one stable image per batch", async () => {
     );
     assert.equal(
       Buffer.concat(bytes).toString(),
-      "https://vcraft.example.vn/trace/BT-AAAA",
+      "https://vcraft.example.vn/trace/BT-AAAA/" + signTrace("BT-AAAA"),
     );
   });
 });

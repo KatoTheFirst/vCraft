@@ -231,7 +231,7 @@ function BatchQr({ batch, published }: { batch: Batch; published: boolean }) {
         <a href={qr + "svg"} download>
           Tải SVG để in
         </a>{" "}
-        · <Link href={"/trace/" + code}>Trang truy xuất</Link>
+        · <Link href={batch.tracePath}>Trang truy xuất</Link>
       </p>
       <DraftQrWarning published={published} />
     </div>
