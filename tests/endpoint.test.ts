@@ -25,10 +25,9 @@ test("JSON strings with NUL are rejected before they reach PostgreSQL", async ()
   );
   // The six characters "\u0000" typed as text are fine; only a real NUL is not.
   const typed = String.raw`Gốm \u0000 😀`;
-  assert.deepEqual(
-    await input(post("/x", JSON.stringify({ name: typed }))),
-    { name: typed },
-  );
+  assert.deepEqual(await input(post("/x", JSON.stringify({ name: typed }))), {
+    name: typed,
+  });
 });
 test("%00 in the path or query answers 400, not a database error", async () => {
   let ran = false;
@@ -47,4 +46,27 @@ test("%00 in the path or query answers 400, not a database error", async () => {
     );
   }
   assert.equal(ran, false);
+});
+test("validation errors reach the user in Vietnamese", async () => {
+  const { z } = await import("zod");
+  const schema = z
+    .object({ code: z.string().max(3), quantity: z.number().int().min(1) })
+    .strict();
+  for (const raw of [
+    { code: "abcdef", quantity: 1 },
+    { code: "a", quantity: -1 },
+    { code: "a", quantity: 1, extra: true },
+    [],
+  ]) {
+    const res = await endpoint(new Request("http://app.test/api/x"), async () =>
+      json(200, "ok", schema.parse(raw)),
+    );
+    assert.equal(res.status, 400);
+    const { message } = await res.json();
+    assert.doesNotMatch(
+      message,
+      /expected|Invalid input|Too (small|big)|Unrecognized key/,
+      message,
+    );
+  }
 });

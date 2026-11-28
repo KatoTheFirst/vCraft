@@ -1,4 +1,6 @@
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
+// Default validation messages reach users through the API, so make them Vietnamese.
+z.config(z.locales.vi());
 import { json } from "./http";
 export class Problem extends Error {
   constructor(
