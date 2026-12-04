@@ -188,7 +188,7 @@ function BatchForm({ productId }: { productId: string }) {
 export function DraftQrWarning({ published }: { published: boolean }) {
   if (published) return null;
   return (
-    <p className="warning">
+    <p className="mt-2 mb-0 basis-full border-l-4 border-[#b5651d] bg-[#fff4e5] px-3 py-2 text-[#5a3a12]">
       Sản phẩm đang ở chế độ Nháp: quét mã QR sẽ báo không tìm thấy trang cho
       đến khi bạn bật &quot;Công khai trên trang triển lãm&quot;.
     </p>
@@ -213,7 +213,7 @@ function BatchQr({ batch, published }: { batch: Batch; published: boolean }) {
       </p>
     );
   return (
-    <div className="qr">
+    <div className="flex flex-wrap items-center gap-4">
       <Image
         unoptimized
         width={128}
@@ -315,7 +315,10 @@ export function ProductManager({ products }: { products: Product[] }) {
       </details>
       {!products.length && <p>Xưởng chưa có sản phẩm nào.</p>}
       {products.map((p) => (
-        <details key={p.id} className="card">
+        <details
+          key={p.id}
+          className="my-4 rounded-[0.4rem] border border-line bg-white px-4 py-3"
+        >
           <summary>
             {p.name} · {p.published ? "Công khai" : "Nháp"} · {p.batches.length}{" "}
             lô
@@ -326,7 +329,10 @@ export function ProductManager({ products }: { products: Product[] }) {
           <ProductForm product={p} />
           <BatchForm productId={p.id} />
           {p.batches.map((b) => (
-            <section key={b.code} className="card">
+            <section
+              key={b.code}
+              className="my-4 rounded-[0.4rem] border border-line bg-white px-4 py-3"
+            >
               <h3>
                 Lô {b.code} · {b.quantity} sản phẩm
               </h3>

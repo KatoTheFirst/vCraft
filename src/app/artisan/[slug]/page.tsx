@@ -41,7 +41,7 @@ export default async function Artisan({
                   ? "Hình ảnh xưởng"
                   : "Chứng nhận chất lượng"}
               </h2>
-              <div className="gallery">
+              <div className="flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
                 {workshop[field].map((url, i) => (
                   <a key={url} href={url}>
                     <Image

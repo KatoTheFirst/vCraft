@@ -27,7 +27,7 @@ export default async function ProductPage({
         </section>
       )}
       {product.images.length > 0 && (
-        <div className="gallery">
+        <div className="flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
           {product.images.map((url, i) => (
             <a key={url} href={url}>
               <Image
@@ -44,7 +44,10 @@ export default async function ProductPage({
       <h2>Nhật ký sản xuất theo lô</h2>
       {!product.batches.length && <p>Sản phẩm chưa có lô sản xuất.</p>}
       {product.batches.map((batch) => (
-        <section key={batch.code} className="card">
+        <section
+          key={batch.code}
+          className="my-4 rounded-[0.4rem] border border-line bg-white px-4 py-3"
+        >
           <h3>
             Lô {batch.code} · {batch.quantity} sản phẩm
           </h3>

@@ -59,7 +59,7 @@ export function ImagePicker({
           }
         }}
       />
-      <div className="gallery">
+      <div className="flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
         {urls.map((url, i) => (
           <figure key={url}>
             <Image

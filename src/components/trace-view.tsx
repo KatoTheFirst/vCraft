@@ -8,10 +8,12 @@ export function TraceView({ batch }: { batch: Batch }) {
   const { product, logs } = batch;
   const cover = product.images[0];
   return (
-    <article className="trace">
-      <header className="trace-hero">
+    <article className="">
+      <header className="grid items-center gap-6 border-b border-line pb-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] [&_h1]:mt-1 [&_h1]:mb-2 [&_h1]:text-[clamp(1.75rem,5vw,2.75rem)] [&_h1]:leading-[1.15] [&_img]:block [&_img]:aspect-4/3 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-lg [&_img]:object-cover">
         <div>
-          <p className="eyebrow">Truy xuất nguồn gốc · Lô {batch.code}</p>
+          <p className="m-0 text-[0.85rem] font-bold tracking-[0.04em] text-link uppercase">
+            Truy xuất nguồn gốc · Lô {batch.code}
+          </p>
           <h1>{product.name}</h1>
           <p>
             {product.category} · {batch.quantity} sản phẩm cùng lô dùng chung mã

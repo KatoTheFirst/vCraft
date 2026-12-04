@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { currentUser } from "@/services/auth";
-import { Logout } from "@/components/logout";
-import { destinations } from "@/lib/policy";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import "./base.css";
 export const metadata = { title: "vCraft · Làng gốm Bát Tràng" };
 export default async function RootLayout({
@@ -10,31 +7,14 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const user = await currentUser();
   return (
     <html lang="vi">
-      <body>
-        <nav aria-label="Điều hướng chính">
-          <Link href="/">vCraft · Bát Tràng</Link>
-          {user ? (
-            <>
-              <Link href={destinations[user.role]}>
-                {user.role === "ARTISAN"
-                  ? "Hồ sơ xưởng"
-                  : user.role === "ADMIN"
-                    ? "Ban quản lý"
-                    : "Tài khoản"}
-              </Link>
-              <Logout />
-            </>
-          ) : (
-            <>
-              <Link href="/login">Đăng nhập</Link>
-              <Link href="/register">Đăng ký</Link>
-            </>
-          )}
-        </nav>
-        <main>{children}</main>
+      <body className="group/site flex min-h-screen flex-col has-[[data-login-page]]:bg-brand">
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-[70rem] flex-1 px-[clamp(1rem,4vw,3rem)] py-4 has-[[data-login-page]]:max-w-none has-[[data-login-page]]:p-0">
+          {children}
+        </main>
+        <SiteFooter />
       </body>
     </html>
   );

@@ -175,7 +175,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
                   }}
                 />
               </label>
-              <div className="gallery">
+              <div className="flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
                 {lists[field].map((url, index) => (
                   <figure key={url}>
                     <Image
