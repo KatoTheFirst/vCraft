@@ -3,17 +3,23 @@ import Link from "next/link";
 import type { traceBatch } from "@/services/visibility";
 import { Timeline, vnDate } from "./timeline";
 type Batch = NonNullable<Awaited<ReturnType<typeof traceBatch>>>;
-// Shared by /trace/{code} and the signed route that B.3 will add.
-export function TraceView({ batch }: { batch: Batch }) {
+// Shared by /trace/{code} (stamps printed before B.3) and the signed
+// /trace/{code}/{signature}.
+export function TraceView({
+  batch,
+  verification,
+}: {
+  batch: Batch;
+  verification: "verified" | "unsigned";
+}) {
   const { product, logs } = batch;
   const cover = product.images[0];
   return (
     <article className="">
       <header className="grid items-center gap-6 border-b border-line pb-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] [&_h1]:mt-1 [&_h1]:mb-2 [&_h1]:text-[clamp(1.75rem,5vw,2.75rem)] [&_h1]:leading-[1.15] [&_img]:block [&_img]:aspect-4/3 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-lg [&_img]:object-cover">
         <div>
-          <p className="m-0 text-[0.85rem] font-bold tracking-[0.04em] text-link uppercase">
-            Truy xuất nguồn gốc · Lô {batch.code}
-          </p>
+          <p className="eyebrow">Truy xuất nguồn gốc · Lô {batch.code}</p>
+          <StampStatus verification={verification} />
           <h1>{product.name}</h1>
           <p>
             {product.category} · {batch.quantity} sản phẩm cùng lô dùng chung mã
@@ -58,6 +64,52 @@ export function TraceView({ batch }: { batch: Batch }) {
         <h2>Hành trình chế tác</h2>
         <Timeline logs={logs} />
       </section>
+    </article>
+  );
+}
+
+function StampStatus({
+  verification,
+}: {
+  verification: "verified" | "unsigned";
+}) {
+  if (verification === "unsigned")
+    return (
+      <p className="stamp neutral">
+        Tem chưa có chữ ký xác thực. Đây là tem in trước khi có chữ ký số; nội
+        dung lấy từ hệ thống nhưng không xác nhận được tem.
+      </p>
+    );
+  return (
+    <div className="stamp verified">
+      <p>
+        <span aria-hidden="true">✓</span> Đã xác thực bởi BQL Làng nghề
+      </p>
+      <small>
+        Chữ ký xác nhận mã lô này do Ban quản lý cấp. Chữ ký không chứng minh
+        món hàng trên tay là hàng thật nếu tem bị sao chép nguyên bản; hãy mua
+        tại xưởng hoặc điểm bán được giới thiệu.
+      </small>
+    </div>
+  );
+}
+// Shown instead of the batch when the signature does not match. No timeline
+// and no link to the unsigned page: a tampered stamp must not borrow the
+// look of a genuine one.
+export function InvalidStamp() {
+  return (
+    <article className="trace">
+      <div className="stamp invalid" role="alert">
+        <h1>Tem không hợp lệ hoặc đã bị chỉnh sửa</h1>
+        <p>
+          Mã trên tem không khớp với chữ ký của Ban quản lý Làng nghề Bát Tràng.
+          Tem có thể bị làm giả, sửa mã lô hoặc quét thiếu.
+        </p>
+        <p>
+          Hãy quét lại mã QR gốc trên sản phẩm. Nếu vẫn báo lỗi, đừng dựa vào
+          tem này và liên hệ xưởng hoặc Ban quản lý để xác minh.
+        </p>
+      </div>
     </article>
   );
 }

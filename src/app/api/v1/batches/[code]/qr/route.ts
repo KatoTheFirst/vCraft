@@ -35,11 +35,13 @@ export function POST(req: Request, ctx: Context) {
   return endpoint(req, async () => {
     const artisanId = await workshopId(true);
     const code = batchCode.parse((await ctx.params).code);
+    // Build the signed URL first: a missing key must fail before any write.
+    const url = traceUrl(code);
     const qrIssuedAt = await issueQr(db, artisanId, code);
     return json(200, "Đã phát hành mã QR.", {
       code,
       qrIssuedAt,
-      traceUrl: traceUrl(code),
+      traceUrl: url,
     });
   });
 }
