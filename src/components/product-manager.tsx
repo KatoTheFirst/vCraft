@@ -290,7 +290,10 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
 export function ProductManager({ products }: { products: Product[] }) {
   return (
     <section aria-labelledby="products-heading">
-      <h2 id="products-heading">Sản phẩm và nhật ký sản xuất</h2>
+      <h1 id="products-heading">Sản phẩm &amp; nhật ký</h1>
+      <p className="text-sm text-brand">
+        Quản lý sản phẩm, lô sản xuất và các mốc chế tác của xưởng.
+      </p>
       <datalist id="product-categories">
         {categories.map((c) => (
           <option key={c} value={c} />
@@ -301,15 +304,17 @@ export function ProductManager({ products }: { products: Product[] }) {
           <option key={s} value={s} />
         ))}
       </datalist>
-      <details>
-        <summary>Đăng sản phẩm mới</summary>
+      <details className="my-5 rounded-xl border border-clay p-4">
+        <summary className="rounded-lg bg-brand px-4 text-white">
+          Thêm sản phẩm
+        </summary>
         <ProductForm />
       </details>
       {!products.length && <p>Xưởng chưa có sản phẩm nào.</p>}
       {products.map((p) => (
         <details
           key={p.id}
-          className="my-4 rounded-[0.4rem] border border-line bg-white px-4 py-3"
+          className="my-4 rounded-xl border border-clay/40 bg-white px-4 py-3"
         >
           <summary>
             {p.name} · {p.published ? "Công khai" : "Nháp"} · {p.batches.length}{" "}
@@ -323,7 +328,7 @@ export function ProductManager({ products }: { products: Product[] }) {
           {p.batches.map((b) => (
             <section
               key={b.code}
-              className="my-4 rounded-[0.4rem] border border-line bg-white px-4 py-3"
+              className="my-4 rounded-xl border border-clay/30 bg-peach/30 px-4 py-3"
             >
               <h3>
                 Lô {b.code} · {b.quantity} sản phẩm

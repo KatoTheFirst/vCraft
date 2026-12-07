@@ -156,7 +156,7 @@ export function ReviewActions({
   );
 }
 export function WorkshopReviewList({ items }: { items: Workshop[] }) {
-  const [rows, setRows] = useState(items);
+  const rows = items;
   if (!rows.length)
     return <p className="empty">Không có hồ sơ nào khớp bộ lọc.</p>;
   return (
@@ -196,14 +196,12 @@ export function WorkshopReviewList({ items }: { items: Workshop[] }) {
                 </span>
               </td>
               <td data-label="Thao tác">
-                <ReviewActions
-                  workshop={w}
-                  onReviewed={(next) =>
-                    setRows((all) =>
-                      all.map((r) => (r.id === next.id ? next : r)),
-                    )
-                  }
-                />
+                <Link
+                  className="inline-block min-h-11 rounded-lg border border-clay px-3 py-2 text-sm no-underline"
+                  href={"/admin/workshops/" + w.id}
+                >
+                  Xem hồ sơ
+                </Link>
               </td>
             </tr>
           ))}

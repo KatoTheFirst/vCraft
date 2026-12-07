@@ -70,6 +70,31 @@ function fakeDb(row: { approval: Approval; version: number; role?: Role }) {
   };
   return { client: client as never, updates, state, groupCalls };
 }
+test("registered dashboard view excludes pending; API single-status default is unchanged", async () => {
+  const { client, updates } = fakeDb({ approval: "PENDING", version: 0 });
+  const result = await listWorkshops(
+    client,
+    admin,
+    { status: "ALL", page: 2, q: "sen" },
+    true,
+  );
+  assert.equal(result.status, "ALL");
+  const where = updates[0].where as {
+    approval: unknown;
+    user: unknown;
+    OR: unknown[];
+  };
+  assert.deepEqual(where.approval, { not: "PENDING" });
+  assert.deepEqual(where.user, { role: "ARTISAN" });
+  assert.equal(where.OR.length, 2);
+  assert.equal((updates[0] as unknown as { skip: number }).skip, 20);
+  await listWorkshops(client, admin, { status: "ALL" });
+  assert.equal(updates[1].where.approval, "PENDING");
+  await assert.rejects(
+    () => listWorkshops(client, as("BUYER"), { status: "ALL" }, true),
+    status(403),
+  );
+});
 test("transition table is exactly the agreed one", () => {
   assert.deepEqual(transitions, {
     PENDING: ["APPROVED", "REJECTED"],

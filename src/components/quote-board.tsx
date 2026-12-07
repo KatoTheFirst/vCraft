@@ -155,7 +155,10 @@ export function QuoteBoard({
           </p>
         )}
         {items.map((q) => (
-          <article key={q.id + "-" + q.version}>
+          <article
+            key={q.id + "-" + q.version}
+            className="my-4 rounded-xl border border-clay/30 bg-peach/20 p-4"
+          >
             <h2>{q.description}</h2>
             <p>
               {labels[q.state]} · {q.category} · {q.quantity} sản phẩm · Giao

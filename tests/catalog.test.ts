@@ -136,3 +136,37 @@ test("related sections exclude current product and enforce visibility and limits
   assert.deepEqual(calls[0].where?.AND, [{ artisan: { slug: "workshop" } }]);
   assert.deepEqual(calls[1].where?.AND, [{ category: "Bình hoa" }]);
 });
+
+test("artisan storefront scopes both lists and paginates only the filtered catalog", async () => {
+  const { artisanProducts } = await import("../src/repositories/products");
+  const calls: Prisma.ProductFindManyArgs[] = [];
+  const tx = {
+    product: {
+      count: async () => 41,
+      findMany: async (args: Prisma.ProductFindManyArgs) => {
+        calls.push(args);
+        return [];
+      },
+    },
+  };
+  const client = {
+    $transaction: async (run: (client: typeof tx) => Promise<unknown>) =>
+      run(tx),
+  } as unknown as Parameters<typeof artisanProducts>[0];
+  const result = await artisanProducts(client, "hoa-sen", "Bình hoa", 99);
+  assert.equal(result.page, 2);
+  for (const call of calls) {
+    assert.equal(call.where?.published, true);
+    assert.deepEqual(call.where?.artisan, {
+      approval: "APPROVED",
+      user: { role: "ARTISAN" },
+    });
+    assert.deepEqual(call.where?.AND, [{ artisan: { slug: "hoa-sen" } }]);
+    assert.deepEqual(call.orderBy, [{ createdAt: "desc" }, { id: "asc" }]);
+  }
+  assert.equal(calls[0].take, 10);
+  assert.equal(calls[0].where?.category, undefined);
+  assert.equal(calls[1].take, 40);
+  assert.equal(calls[1].skip, 40);
+  assert.equal(calls[1].where?.category, "Bình hoa");
+});

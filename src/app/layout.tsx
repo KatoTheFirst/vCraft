@@ -11,7 +11,7 @@ export default async function RootLayout({
     <html lang="vi">
       <body className="group/site flex min-h-screen flex-col has-[[data-login-page]]:bg-brand">
         <SiteHeader />
-        <main className="mx-auto w-full max-w-[70rem] flex-1 px-[clamp(1rem,4vw,3rem)] py-4 has-[[data-login-page]]:max-w-none has-[[data-login-page]]:p-0">
+        <main className="mx-auto w-full max-w-[70rem] flex-1 px-[clamp(1rem,4vw,3rem)] py-4 has-[[data-login-page]]:max-w-none has-[[data-login-page]]:p-0 has-[[data-artisan-page]]:max-w-none has-[[data-artisan-page]]:p-0">
           {children}
         </main>
         <SiteFooter />

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { ImagePicker } from "@/components/image-picker";
 import type { ownProfile } from "@/services/workshop";
 type Profile = Awaited<ReturnType<typeof ownProfile>>;
 export function WorkshopForm({ profile }: { profile: Profile }) {
@@ -10,24 +10,36 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
     images: profile.images,
     certificates: profile.certificates,
   });
-  const [busy, setBusy] = useState(false),
+  const [saving, setSaving] = useState(false),
     [message, setMessage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const busy = saving || uploading;
   return (
     <section>
-      <h1>Hồ sơ xưởng</h1>
-      <p>
-        {profile.approval === "APPROVED" ? (
-          <Link href={"/artisan/" + profile.slug}>Xem trang trưng bày</Link>
-        ) : (
-          "Xưởng đang chờ Ban quản lý phê duyệt."
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="mb-0">Hồ sơ xưởng</h1>
+        <p className="m-0">
+          {profile.approval === "APPROVED" ? (
+            <Link
+              className="inline-block rounded-lg border border-clay px-4 py-2 text-sm no-underline"
+              href={"/artisan/" + profile.slug}
+            >
+              Xem trang trưng bày ↗
+            </Link>
+          ) : (
+            "Xưởng đang chờ Ban quản lý phê duyệt."
+          )}
+        </p>
+      </div>
+      <p className="inline-block rounded-full bg-peach px-3 py-1 text-sm text-brand">
+        {current.approval === "APPROVED" ? "Đã được duyệt" : "Đang chờ duyệt"}
       </p>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
           const form = new FormData(e.currentTarget);
-          setBusy(true);
+          setSaving(true);
           setMessage("");
           try {
             const data = {
@@ -56,11 +68,11 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
           } catch (err) {
             setMessage(err instanceof Error ? err.message : "Không thể lưu.");
           } finally {
-            setBusy(false);
+            setSaving(false);
           }
         }}
       >
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy} className="space-y-5">
           <legend>Thông tin xưởng</legend>
           <label>
             Tên xưởng
@@ -72,136 +84,77 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
               defaultValue={current.name}
             />
           </label>
-          <label>
-            Lịch sử gia đình
-            <textarea
-              name="familyHistory"
-              maxLength={5000}
-              defaultValue={current.familyHistory ?? ""}
-            />
-          </label>
-          <label>
-            Câu chuyện làm nghề
-            <textarea
-              name="story"
-              maxLength={5000}
-              defaultValue={current.story ?? ""}
-            />
-          </label>
-          <label>
-            Vĩ độ
-            <input
-              type="number"
-              min="-90"
-              max="90"
-              step="any"
-              name="latitude"
-              defaultValue={current.latitude ?? ""}
-            />
-          </label>
-          <label>
-            Kinh độ
-            <input
-              type="number"
-              min="-180"
-              max="180"
-              step="any"
-              name="longitude"
-              defaultValue={current.longitude ?? ""}
-            />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              name="isOpen"
-              defaultChecked={current.isOpen}
-            />{" "}
-            Mở cửa đón khách
-          </label>
-          {(["images", "certificates"] as const).map((field) => (
-            <section key={field}>
+          <div className="rounded-xl bg-peach/30 p-4">
+            <h2 className="mt-0">Câu chuyện xưởng</h2>
+            <label>
+              Lịch sử gia đình
+              <textarea
+                name="familyHistory"
+                maxLength={5000}
+                defaultValue={current.familyHistory ?? ""}
+              />
+            </label>
+            <label>
+              Câu chuyện làm nghề
+              <textarea
+                name="story"
+                maxLength={5000}
+                defaultValue={current.story ?? ""}
+              />
+            </label>
+          </div>
+          <div className="rounded-xl bg-peach/30 p-4">
+            <h2 className="mt-0">Vị trí và đón khách</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
               <label>
-                {field === "images" ? "Ảnh xưởng" : "Chứng nhận chất lượng"}
+                Vĩ độ
                 <input
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={async (e) => {
-                    const files = Array.from(e.target.files ?? []);
-                    e.target.value = "";
-                    if (!files.length) return;
-                    if (
-                      files.length > 6 ||
-                      files.some((f) => f.size > 5 * 1024 * 1024) ||
-                      lists[field].length + files.length > 24
-                    ) {
-                      setMessage(
-                        "Tối đa 6 ảnh/lượt, 5 MiB/ảnh và 24 ảnh mỗi mục.",
-                      );
-                      return;
-                    }
-                    setBusy(true);
-                    setMessage("Đang xử lý ảnh…");
-                    try {
-                      const form = new FormData();
-                      form.set(
-                        "purpose",
-                        field === "images" ? "workshop" : "certificate",
-                      );
-                      files.forEach((f) => form.append("files", f));
-                      const r = await fetch("/api/v1/uploads", {
-                        method: "POST",
-                        body: form,
-                      });
-                      const result = await r.json();
-                      if (!r.ok) throw new Error(result.message);
-                      setLists((prev) => ({
-                        ...prev,
-                        [field]: [
-                          ...prev[field],
-                          ...result.data.map((a: { url: string }) => a.url),
-                        ],
-                      }));
-                      setMessage("Ảnh đã tải lên. Chọn Lưu hồ sơ để cập nhật.");
-                    } catch (err) {
-                      setMessage(
-                        err instanceof Error
-                          ? err.message
-                          : "Tải ảnh thất bại.",
-                      );
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
+                  type="number"
+                  min="-90"
+                  max="90"
+                  step="any"
+                  name="latitude"
+                  defaultValue={current.latitude ?? ""}
                 />
               </label>
-              <div className="flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
-                {lists[field].map((url, index) => (
-                  <figure key={url}>
-                    <Image
-                      unoptimized
-                      width={128}
-                      height={96}
-                      alt={
-                        (field === "images" ? "Ảnh xưởng " : "Chứng nhận ") +
-                        (index + 1)
-                      }
-                      src={url.replace(/\/web$/, "/thumb")}
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLists((prev) => ({
-                          ...prev,
-                          [field]: prev[field].filter((u) => u !== url),
-                        }))
-                      }
-                    >
-                      Gỡ ảnh {index + 1}
-                    </button>
-                  </figure>
-                ))}
-              </div>
+              <label>
+                Kinh độ
+                <input
+                  type="number"
+                  min="-180"
+                  max="180"
+                  step="any"
+                  name="longitude"
+                  defaultValue={current.longitude ?? ""}
+                />
+              </label>
+            </div>
+            <label>
+              <input
+                type="checkbox"
+                name="isOpen"
+                defaultChecked={current.isOpen}
+              />{" "}
+              Mở cửa đón khách
+            </label>
+          </div>
+          {(["images", "certificates"] as const).map((field) => (
+            <section
+              key={field}
+              className="rounded-xl border border-clay/30 p-4"
+            >
+              <ImagePicker
+                label={field === "images" ? "Ảnh xưởng" : "Chứng nhận chất lượng"}
+                purpose={field === "images" ? "workshop" : "certificate"}
+                urls={lists[field]}
+                max={24}
+                disabled={busy}
+                onBusyChange={setUploading}
+                onChange={(urls) => {
+                  setLists((prev) => ({ ...prev, [field]: urls }));
+                  setMessage("");
+                }}
+              />
             </section>
           ))}
           <button>Lưu hồ sơ</button>

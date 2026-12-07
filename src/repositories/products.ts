@@ -82,3 +82,45 @@ export async function relatedProducts(
   ]);
   return { manufacturer, similar };
 }
+
+// Bounded public storefront reads; keep workshop ownership and visibility together.
+export async function artisanProducts(
+  db: Pick<PrismaClient, "$transaction">,
+  slug: string,
+  category: string,
+  requestedPage: number,
+) {
+  return db.$transaction(
+    async (tx) => {
+      const base = { ...publicProductWhere, AND: [{ artisan: { slug } }] };
+      const where = { ...base, ...(category && { category }) };
+      const total = await tx.product.count({ where });
+      const page = Math.min(
+        requestedPage,
+        Math.max(1, Math.ceil(total / PAGE_SIZE)),
+      );
+      const select = { ...cardFields, story: true };
+      const orderBy = [{ createdAt: "desc" as const }, { id: "asc" as const }];
+      const latest = await tx.product.findMany({
+        where: base,
+        select,
+        orderBy,
+        take: 10,
+      });
+      const items = await tx.product.findMany({
+        where,
+        select,
+        orderBy,
+        take: PAGE_SIZE,
+        skip: (page - 1) * PAGE_SIZE,
+      });
+      return {
+        total,
+        page,
+        latest: latest.map((p) => ({ ...p, price: p.price.toString() })),
+        items: items.map((p) => ({ ...p, price: p.price.toString() })),
+      };
+    },
+    { isolationLevel: "RepeatableRead" },
+  );
+}

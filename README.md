@@ -49,12 +49,6 @@ Tuổi ảnh tính theo thời gian sửa file vì `MediaAsset` không lưu ngà
 
 Để chạy kiểm thử HTTP, khởi động app với database kiểm thử riêng, thư mục ảnh kiểm thử riêng và SESSION_SECRET, rồi chạy npm test với TEST_DATABASE_URL trỏ cùng database và TEST_BASE_URL trỏ tới app đó. Bài kiểm thử tạo tài khoản và ảnh riêng cho từng lần chạy.
 
-## Tìm kiếm và chi tiết sản phẩm
-
-Trang `/products` nhận `q` (tên sản phẩm hoặc xưởng), `category`, `min`, `max` (VND), `sort` và `page`. Các giá trị sắp xếp: `newest` (mặc định), `oldest`, `name-asc`, `name-desc`, `price-asc`, `price-desc`. Mỗi trang có 40 sản phẩm trên mọi kích thước màn hình. Bộ lọc được kiểm tra phía server; chỉ sản phẩm đã công khai của xưởng được duyệt với chủ tài khoản ARTISAN mới xuất hiện. Danh mục dùng chung tại `src/lib/product-categories.ts`; không chuyển đổi dữ liệu danh mục cũ.
-
-Trang `/products/[id]` có carousel, thông tin sản phẩm, câu chuyện, tối đa 20 nhật ký lô mới nhất theo hành vi hiện có, và tối đa 10 sản phẩm mỗi nhóm cùng xưởng/cùng danh mục. Tham số `returnTo` giữ bộ lọc khi quay lại danh sách và được chuẩn hóa về đường dẫn nội bộ. Không có đánh giá hoặc trạng thái tồn kho. Ba nút mua hàng chỉ là giao diện chưa gắn hành động; không tạo giỏ hàng, đơn hàng hay yêu cầu báo giá. Không cần migration hoặc biến môi trường mới.
-
 ## Cơ sở dữ liệu Bát Tràng
 
 Schema chính nằm trong [prisma/schema.prisma](prisma/schema.prisma). Chạy `npm run db:migrate` trên database cần cài đặt hoặc nâng cấp, sau đó chạy `npm run db:seed` cho môi trường phát triển. Lịch sử migration bao gồm khóa ngoại, index và các trigger kiểm soát tổng phân bổ khi nhiều xưởng cùng nhận một đơn.
@@ -72,3 +66,40 @@ Mỗi ghim lấy tọa độ từ hồ sơ xưởng. Mỗi tem QR dùng mã lô;
 Khi chốt số lượng, cập nhật các QuoteBid của cùng đơn trong một transaction. PostgreSQL kiểm tra tổng phân bổ ≤ số lượng đặt và số đã giao ≤ số đã sản xuất ≤ số đã nhận ≤ năng lực chào. Trigger ghi version của đơn khi thêm bid hoặc cập nhật số lượng nhận. Service cần kiểm tra version trước khi ghi và lấy lại version sau transaction. Sáu bước chuyển trạng thái và quyền của người thao tác thuộc module báo giá.
 
 Seed bổ sung một đơn mua sỉ 500 cốc, hai xưởng được mời, hai báo giá và một tin ghim. Tọa độ xưởng demo là dữ liệu minh họa.
+
+## Sử dụng giao diện
+
+### Giao diện quản lý xưởng và quản trị
+
+Dashboard dùng sidebar trên desktop và lưới điều hướng hai cột phía trên nội dung trên mobile (không sticky). Mỗi mục có URL riêng:
+
+| Vai trò   | Đường dẫn                     | Nội dung                                                  |
+| --------- | ----------------------------- | --------------------------------------------------------- |
+| Nghệ nhân | `/dashboard/artisan`          | Doanh số — màn hình đang phát triển, không có số liệu giả |
+| Nghệ nhân | `/dashboard/artisan/profile`  | Hồ sơ và liên kết trang trưng bày                         |
+| Nghệ nhân | `/dashboard/artisan/products` | Sản phẩm, lô, nhật ký và QR hiện có                       |
+| Nghệ nhân | `/dashboard/artisan/quotes`   | Yêu cầu báo giá hiện có                                   |
+| Quản trị  | `/admin`                      | Tổng quan                                                 |
+| Quản trị  | `/admin/workshops`            | Chờ duyệt / đã đăng ký, tìm kiếm, lọc và phân trang       |
+| Quản trị  | `/admin/homepage`             | Soạn thử ảnh đầu trang và giới thiệu                      |
+| Quản trị  | `/admin/news`                 | Soạn thử tin tức                                          |
+
+`/dashboard/admin` chuyển tới `/admin`. Nghệ nhân truy cập `/dashboard/quotes` được chuyển sang mục báo giá mới, giữ số trang; khách hàng vẫn sử dụng trang cũ. Quyền tài khoản và điều kiện xưởng được duyệt vẫn được kiểm tra phía server. Quyết định duyệt/từ chối/khóa nằm trong trang chi tiết hồ sơ, không còn trên hàng danh sách. View đã đăng ký bao gồm các hồ sơ không ở trạng thái PENDING; API kiểm duyệt vẫn giữ hợp đồng lọc theo một trạng thái như trước.
+
+Tổng số tài khoản nghệ nhân, khách hàng và hồ sơ chờ duyệt dùng PostgreSQL thật. Lượt xem, người trực tuyến hiện tại và biểu đồ 10 ngày là **dữ liệu minh họa**, ghi nhãn riêng tại từng mục; không triển khai tracking. "Trực tuyến" dự kiến là hoạt động trong 5 phút gần nhất; biểu đồ biểu diễn đỉnh đồng thời mỗi ngày. Không dùng số liệu mock để quyết định nghiệp vụ.
+
+Trình soạn trang chủ/tin tức chỉ giữ state trong bộ nhớ của trang, cho phép chọn/thay/gỡ/sắp xếp ảnh, mô tả ảnh và xem trước desktop/mobile. Không upload ảnh, không lưu nháp và không xuất bản. Các nút lưu/xuất bản bị vô hiệu hóa và ghi rõ chưa kết nối dữ liệu; rời trang mất nội dung. Cần module backend quản lý nội dung trước khi bật các hành động này. Không thêm dependency, biến môi trường hoặc migration.
+
+### Tìm kiếm và chi tiết sản phẩm
+
+Trang `/products` nhận `q` (tên sản phẩm hoặc xưởng), `category`, `min`, `max` (VND), `sort` và `page`. Các giá trị sắp xếp: `newest` (mặc định), `oldest`, `name-asc`, `name-desc`, `price-asc`, `price-desc`. Mỗi trang có 40 sản phẩm trên mọi kích thước màn hình. Bộ lọc được kiểm tra phía server; chỉ sản phẩm đã công khai của xưởng được duyệt với chủ tài khoản ARTISAN mới xuất hiện. Danh mục dùng chung tại `src/lib/product-categories.ts`; không chuyển đổi dữ liệu danh mục cũ.
+
+Trang `/products/[id]` có carousel, thông tin sản phẩm, câu chuyện, tối đa 20 nhật ký lô mới nhất theo hành vi hiện có, và tối đa 10 sản phẩm mỗi nhóm cùng xưởng/cùng danh mục. Tham số `returnTo` giữ bộ lọc khi quay lại danh sách và được chuẩn hóa về đường dẫn nội bộ. Không có đánh giá hoặc trạng thái tồn kho. Ba nút mua hàng chỉ là giao diện chưa gắn hành động; không tạo giỏ hàng, đơn hàng hay yêu cầu báo giá. Không cần migration hoặc biến môi trường mới.
+
+### Trang công khai của nghệ nhân
+
+`/artisan/[slug]` chỉ hiển thị các xưởng đã được duyệt. Mục tác phẩm nổi bật sử dụng 10 sản phẩm mới nhất từ các xưởng đã xuất bản; mục sản phẩm mới hiển thị 5 sản phẩm mới nhất. Danh mục sản phẩm của xưởng hỗ trợ lọc theo danh mục và phân trang, mỗi trang 40 sản phẩm.
+
+Ảnh bìa và logo sử dụng ảnh giữ chỗ có sẵn trong dự án. Nội dung còn thiếu được ghi rõ là nội dung minh họa. Thẻ sản phẩm mẫu không có liên kết đến trang chi tiết. Bản đồ chỉ là hình ảnh minh họa.
+
+Không cần thay đổi lược đồ cơ sở dữ liệu hoặc thông tin xác thực bản đồ.

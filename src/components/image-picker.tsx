@@ -8,17 +8,21 @@ export function ImagePicker({
   urls,
   max,
   onChange,
+  disabled = false,
+  onBusyChange,
 }: {
   label: string;
-  purpose: "product" | "production-log";
+  purpose: "product" | "production-log" | "workshop" | "certificate";
   urls: string[];
   max: number;
   onChange: (urls: string[]) => void;
+  disabled?: boolean;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <fieldset disabled={busy}>
+    <fieldset disabled={disabled || busy}>
       <legend>{label}</legend>
       <input
         type="file"
@@ -26,6 +30,7 @@ export function ImagePicker({
         aria-label={"Tải " + label.toLowerCase()}
         accept="image/jpeg,image/png,image/webp"
         onChange={async (e) => {
+          if (disabled || busy) return;
           const files = Array.from(e.target.files ?? []);
           e.target.value = "";
           if (!files.length) return;
@@ -36,6 +41,7 @@ export function ImagePicker({
           )
             return setStatus(`Tối đa 6 ảnh/lượt, 5 MiB/ảnh và ${max} ảnh.`);
           setBusy(true);
+          onBusyChange?.(true);
           setStatus("Đang xử lý ảnh…");
           try {
             const form = new FormData();
@@ -56,12 +62,13 @@ export function ImagePicker({
             setStatus(err instanceof Error ? err.message : "Tải ảnh thất bại.");
           } finally {
             setBusy(false);
+            onBusyChange?.(false);
           }
         }}
       />
       <div className="flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
         {urls.map((url, i) => (
-          <figure key={url}>
+          <figure key={url} className="relative inline-block">
             <Image
               unoptimized
               width={128}
@@ -71,9 +78,11 @@ export function ImagePicker({
             />
             <button
               type="button"
+              aria-label={`Gỡ ảnh ${i + 1}`}
               onClick={() => onChange(urls.filter((u) => u !== url))}
+              className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white text-black"
             >
-              Gỡ ảnh {i + 1}
+              ×
             </button>
           </figure>
         ))}

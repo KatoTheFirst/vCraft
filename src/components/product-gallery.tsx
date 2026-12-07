@@ -42,22 +42,27 @@ export function ProductGallery({
       }}
       className="overflow-hidden rounded-xl bg-white p-3 [touch-action:pan-y]"
     >
-      <div className="relative flex min-h-64 items-center justify-center overflow-hidden md:min-h-96">
+      <div className="relative min-h-[24rem] overflow-hidden md:min-h-[32rem]">
         {images.map((src, index) => {
           // Circular distance positions real neighboring images without cloning slides.
           let offset = (index - active + images.length) % images.length;
           if (offset > images.length / 2) offset -= images.length;
-          const position =
-            offset === 0
-              ? "relative z-20 w-full md:w-[44%]"
-              : Math.abs(offset) === 1
-                ? `absolute hidden w-[34%] scale-90 opacity-40 md:block ${offset < 0 ? "left-[3%]" : "right-[3%]"}`
-                : "hidden";
+          let position: string;
+
+          if (offset === 0) {
+            position =
+              "left-0 z-20 w-full scale-100 opacity-100 md:left-[28%] md:w-[44%]";
+          } else if (Math.abs(offset) === 1) {
+            position = `${offset < 0 ? "-left-full md:left-[3%]" : "left-full md:left-[63%]"} z-10 w-full scale-100 opacity-0 md:w-[34%] md:opacity-40`;
+          } else {
+            position = `${offset < 0 ? "-left-full md:-left-full" : "left-full md:left-full"} z-0 w-full scale-100 opacity-0`;
+          }
+
           return (
             <div
               key={`${src}-${index}`}
               aria-hidden={offset !== 0}
-              className={position}
+              className={`absolute top-1/2 -translate-y-1/2 transition-[left,width,opacity,transform] duration-500 ease-in-out ${position}`}
             >
               <Image
                 src={src}
@@ -65,7 +70,7 @@ export function ProductGallery({
                 width={600}
                 height={600}
                 unoptimized
-                className="aspect-square max-h-[28rem] w-full rounded-lg object-contain"
+                className="aspect-square max-h-[30rem] w-full rounded-lg object-contain"
               />
             </div>
           );
@@ -76,7 +81,7 @@ export function ProductGallery({
               type="button"
               onClick={() => move(-1)}
               aria-label="Ảnh trước"
-              className="absolute left-1 z-30 rounded-full bg-brand/90"
+              className="absolute left-1 top-1/2 z-30 -translate-y-1/2 rounded-full bg-brand/90"
             >
               ←
             </button>
@@ -84,7 +89,7 @@ export function ProductGallery({
               type="button"
               onClick={() => move(1)}
               aria-label="Ảnh tiếp theo"
-              className="absolute right-1 z-30 rounded-full bg-brand/90"
+              className="absolute right-1 top-1/2 z-30 -translate-y-1/2 rounded-full bg-brand/90"
             >
               →
             </button>

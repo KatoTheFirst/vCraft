@@ -18,6 +18,8 @@ export default async function Quotes({
   )
     redirect("/dashboard");
   const page = pageNumber.catch(1).parse((await searchParams).page);
+  if (user.role === "ARTISAN")
+    redirect(`/dashboard/artisan/quotes?page=${page}`);
   const result = await listQuotes(db, user, page);
   const categories =
     user.role === "BUYER"
