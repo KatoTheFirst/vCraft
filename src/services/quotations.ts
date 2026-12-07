@@ -31,6 +31,8 @@ export async function listQuotes(
     take: 11,
     select: {
       id: true,
+      mockPaidAt: true,
+      mockPaidAmount: true,
       description: true,
       category: true,
       quantity: true,
@@ -59,21 +61,22 @@ export async function listQuotes(
   });
   return {
     hasNext: rows.length > 10,
-    items: rows
-      .slice(0, 10)
-      .map((r) => ({
-        ...r,
-        budget: r.budget?.toString() ?? null,
-        deadline: r.deadline.toISOString(),
-        recipients: r.recipients.map(({ artisan, bid }) => ({
-          name: artisan.name,
-          bid: bid && {
-            ...bid,
-            unitPrice: bid.unitPrice.toString(),
-            completionDate: bid.completionDate.toISOString(),
-          },
-        })),
+    items: rows.slice(0, 10).map((r) => ({
+      ...r,
+      mockPaidAt: r.mockPaidAt?.toISOString() ?? null,
+      mockPaidAmount:
+        actor.role === "BUYER" ? (r.mockPaidAmount?.toString() ?? null) : null,
+      budget: r.budget?.toString() ?? null,
+      deadline: r.deadline.toISOString(),
+      recipients: r.recipients.map(({ artisan, bid }) => ({
+        name: artisan.name,
+        bid: bid && {
+          ...bid,
+          unitPrice: bid.unitPrice.toString(),
+          completionDate: bid.completionDate.toISOString(),
+        },
       })),
+    })),
   };
 }
 export async function createQuote(
@@ -96,7 +99,7 @@ export async function changeQuote(
 ) {
   const actor = participant(user);
   const cmd = command.parse(raw);
-  const buyerAction = ["edit", "send", "accept"].includes(cmd.action);
+  const buyerAction = ["edit", "send", "accept", "pay"].includes(cmd.action);
   authorize(actor, buyerAction ? "BUYER" : "ARTISAN", !buyerAction);
   return client.$transaction(async (tx) => {
     // All writers acquire the same order lock before inspecting bids or state.
@@ -144,19 +147,14 @@ export async function changeQuote(
           !q.category
         )
           throw conflict("Bản nháp cần phân loại và hạn giao còn hiệu lực.");
-        const matches = await tx.artisanProfile.findMany({
-          where: {
-            approval: "APPROVED",
-            user: { role: "ARTISAN" },
-            products: {
-              some: {
-                published: true,
-                category: { equals: q.category, mode: "insensitive" },
-              },
-            },
-          },
-          select: { id: true },
-        });
+        const matches = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+          SELECT DISTINCT a.id FROM "ArtisanProfile" a
+          JOIN "User" u ON u.id = a."userId"
+          JOIN "Product" p ON p."artisanId" = a.id
+          WHERE a.approval = 'APPROVED' AND u.role = 'ARTISAN' AND p.published
+            AND EXISTS (SELECT FROM unnest(array_prepend(p.category, p."extraCategories")) AS c(name)
+                        WHERE lower(c.name COLLATE "und-x-icu") = lower(${q.category}::text COLLATE "und-x-icu"))
+        `);
         if (!matches.length)
           throw conflict("Chưa có xưởng phù hợp với phân loại này.");
         await tx.quoteRecipient.createMany({
@@ -189,6 +187,27 @@ export async function changeQuote(
           update: terms,
         });
         state = "ARTISANS_BIDDING";
+        break;
+      }
+      case "pay": {
+        if (
+          !["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(state) ||
+          q.mockPaidAt
+        )
+          throw conflict("Đơn chưa thể thanh toán hoặc đã thanh toán.");
+        const bids = await tx.quoteBid.findMany({
+          where: { requestId: id, acceptedQuantity: { gt: 0 } },
+        });
+        const amount = bids.reduce(
+          (sum, b) => sum.plus(b.unitPrice.times(b.acceptedQuantity)),
+          new Prisma.Decimal(0),
+        );
+        if (!amount.isPositive())
+          throw conflict("Đơn chưa có giá trị thanh toán.");
+        await tx.quoteRequest.update({
+          where: { id },
+          data: { mockPaidAt: new Date(), mockPaidAmount: amount },
+        });
         break;
       }
       case "accept": {

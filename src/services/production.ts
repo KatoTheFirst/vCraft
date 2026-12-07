@@ -19,6 +19,7 @@ const productFields = {
   id: true,
   name: true,
   category: true,
+  extraCategories: true,
   price: true,
   story: true,
   images: true,

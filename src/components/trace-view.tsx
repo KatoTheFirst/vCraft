@@ -22,8 +22,8 @@ export function TraceView({
           <StampStatus verification={verification} />
           <h1>{product.name}</h1>
           <p>
-            {product.category} · {batch.quantity} sản phẩm cùng lô dùng chung mã
-            này
+            {[product.category, ...(product.extraCategories ?? [])].join(", ")}{" "}
+            · {batch.quantity} sản phẩm cùng lô dùng chung mã này
           </p>
           <p>
             Làm tại{" "}

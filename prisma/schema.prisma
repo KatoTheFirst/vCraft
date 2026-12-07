@@ -86,18 +86,19 @@ model ArtisanProfile {
 }
 
 model Product {
-  createdAt DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
-  id        String            @id @default(cuid())
-  artisanId String
-  artisan   ArtisanProfile    @relation(fields: [artisanId], references: [id])
-  name      String
-  category  String
-  price     Decimal           @db.Decimal(14, 0)
-  story     String?
-  images    String[]          @default([])
-  published Boolean           @default(false)
-  batches   ProductionBatch[]
+  extraCategories String[]          @default([])
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+  id              String            @id @default(cuid())
+  artisanId       String
+  artisan         ArtisanProfile    @relation(fields: [artisanId], references: [id])
+  name            String
+  category        String
+  price           Decimal           @db.Decimal(14, 0)
+  story           String?
+  images          String[]          @default([])
+  published       Boolean           @default(false)
+  batches         ProductionBatch[]
 
   @@index([artisanId, published])
   @@index([category])
@@ -129,19 +130,21 @@ model ProductionLog {
 }
 
 model QuoteRequest {
-  createdAt         DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime         @default(now()) @updatedAt @db.Timestamptz(3)
-  id                String           @id @default(cuid())
-  buyerId           String
-  buyer             User             @relation(fields: [buyerId], references: [id])
-  description       String
-  quantity          Int
-  deadline          DateTime         @db.Timestamptz(3)
-  state             QuoteState       @default(DRAFT_REQUEST)
-  version           Int              @default(0)
-  budget            Decimal?         @db.Decimal(16, 0)
-  category          String?
-  recipients        QuoteRecipient[]
+  mockPaidAt     DateTime?        @db.Timestamptz(3)
+  mockPaidAmount Decimal?         @db.Decimal(30, 0)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @default(now()) @updatedAt @db.Timestamptz(3)
+  id             String           @id @default(cuid())
+  buyerId        String
+  buyer          User             @relation(fields: [buyerId], references: [id])
+  description    String
+  quantity       Int
+  deadline       DateTime         @db.Timestamptz(3)
+  state          QuoteState       @default(DRAFT_REQUEST)
+  version        Int              @default(0)
+  budget         Decimal?         @db.Decimal(16, 0)
+  category       String?
+  recipients     QuoteRecipient[]
 
   @@index([state, createdAt])
   @@index([buyerId, state])

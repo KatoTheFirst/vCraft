@@ -70,12 +70,21 @@ function ProductForm({ product }: { product?: Product }) {
     <form
       onSubmit={submit(async (form) => {
         const f = new FormData(form);
+        const names = [
+          ...new Set(
+            String(f.get("category"))
+              .split(",")
+              .map((n) => n.trim())
+              .filter(Boolean),
+          ),
+        ];
         const ok = await send(
           product ? "/api/v1/products/" + product.id : "/api/v1/products",
           product ? "PUT" : "POST",
           {
             name: f.get("name"),
-            category: f.get("category"),
+            category: names[0],
+            extraCategories: names.slice(1),
             price: Number(f.get("price")),
             story: f.get("story"),
             published: f.has("published"),
@@ -101,13 +110,16 @@ function ProductForm({ product }: { product?: Product }) {
           />
         </label>
         <label>
-          Phân loại
+          Phân loại (phân cách bằng dấu phẩy)
           <input
             name="category"
             required
-            maxLength={60}
+            maxLength={1220}
             list="product-categories"
-            defaultValue={product?.category}
+            defaultValue={
+              product &&
+              [product.category, ...product.extraCategories].join(", ")
+            }
           />
         </label>
         <label>

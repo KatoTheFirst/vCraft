@@ -14,6 +14,10 @@ export const product = z
   .object({
     name: z.string().trim().min(2).max(120),
     category: z.string().trim().min(1).max(60),
+    extraCategories: z
+      .array(z.string().trim().min(1).max(60))
+      .max(19)
+      .optional(),
     price: z.number().int().min(0).max(999_999_999_999),
     story: z.string().trim().max(5000),
     images: gallery(24),

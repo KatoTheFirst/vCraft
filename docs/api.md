@@ -151,3 +151,7 @@ Chữ ký được kiểm tra trước khi đọc database, nên mọi tem sai n
 Khóa: `QR_SIGNING_SECRET` (ít nhất 32 byte ngẫu nhiên, chỉ ở server) dùng để ký. Thiếu hoặc quá ngắn thì `GET|POST /api/v1/batches/{code}/qr` trả 500 "Máy chủ chưa cấu hình khóa ký mã QR", trước khi ghi `qrIssuedAt`; không có khóa mặc định. Khi đổi khóa, đặt khóa cũ vào `QR_SIGNING_SECRET_PREVIOUS`: khóa này chỉ dùng để kiểm tra, nên tem đã in vẫn hợp lệ trong thời gian chuyển tiếp. Bỏ biến này khi không còn tem cũ. Thiếu khóa thì mọi tem có chữ ký đều hiện cảnh báo, không bao giờ hiện huy hiệu.
 
 Giới hạn: chữ ký chống làm giả tem cho mã lô bịa ra hoặc bị sửa. Nó **không** chống sao chép nguyên một tem thật (chụp hoặc in lại QR) để dán lên hàng giả, vì bản sao có cùng URL hợp lệ. Trang có huy hiệu cũng ghi rõ điều này. `GET /api/v1/batches/{code}` giữ nguyên hợp đồng, không cần chữ ký.
+
+Sản phẩm có một category chính và danh sách extraCategories tùy chọn (tối đa 19 mục). Form xưởng nhận các tên phân cách bằng dấu phẩy. Phân phối báo giá xét cả phân loại chính lẫn phụ.
+
+PATCH /api/v1/quotes/{id} hỗ trợ action pay cùng version. Buyer sở hữu đơn có thể thanh toán mô phỏng một lần từ BUYER_ACCEPTED trở đi. Server tính số tiền VND bằng tổng đơn giá nhân số lượng đã chốt của từng xưởng và lưu mockPaidAmount, mockPaidAt. Luồng sản xuất và giao hàng vẫn hoạt động độc lập với mô phỏng.

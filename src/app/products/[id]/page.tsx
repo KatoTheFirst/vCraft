@@ -12,7 +12,7 @@ export default async function ProductPage({
   return (
     <article>
       <p>
-        {product.category} ·{" "}
+        {[product.category, ...(product.extraCategories ?? [])].join(", ")} ·{" "}
         <Link href={"/artisan/" + product.artisan.slug}>
           {product.artisan.name}
         </Link>
