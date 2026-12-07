@@ -84,15 +84,19 @@ test(
         where: { id: artisan.id },
         data: { approval: "APPROVED" },
       });
-      await db.product.create({
-        data: {
-          artisanId: artisan.id,
-          name: "Cốc mẫu",
-          price: 70000,
-          category,
-          published: true,
-        },
+      const product = await call("/api/v1/products", shop.cookie, "POST", {
+        name: "Cốc mẫu",
+        price: 70000,
+        category: "Cốc",
+        extraCategories: [category.toUpperCase()],
+        published: true,
+        story: "",
+        images: [],
       });
+      assert.equal(product.status, 201);
+      assert.deepEqual(product.body.data.extraCategories, [
+        category.toUpperCase(),
+      ]);
       const sent = await change(buyer.cookie, { action: "send" });
       assert.equal(sent.body.data.state, "SENT_TO_ARTISANS");
       version = sent.body.data.version;
@@ -120,6 +124,16 @@ test(
       const accepted = race.find((r) => r.status === 200)!;
       assert.equal(accepted.body.data.state, "BUYER_ACCEPTED");
       version = accepted.body.data.version;
+      assert.equal((await change(other.cookie, { action: "pay" })).status, 404);
+      const payments = await Promise.all([
+        change(buyer.cookie, { action: "pay" }),
+        change(buyer.cookie, { action: "pay" }),
+      ]);
+      assert.deepEqual(payments.map((r) => r.status).sort(), [200, 409]);
+      version = payments.find((r) => r.status === 200)!.body.data.version;
+      const receipt = (await call(root, buyer.cookie)).body.data.items[0];
+      assert.equal(receipt.mockPaidAmount, "37500000");
+      assert.ok(receipt.mockPaidAt);
       assert.equal((await change(shop.cookie, terms)).status, 409);
       assert.equal(
         (await change(shop.cookie, { action: "deliver" })).status,

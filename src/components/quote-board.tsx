@@ -11,7 +11,7 @@ const labels = {
   IN_PRODUCTION: "Đang sản xuất",
   DELIVERED: "Đã giao hàng",
 };
-const money = (value: string) => Number(value).toLocaleString("vi-VN") + " ₫";
+const money = (value: string) => BigInt(value).toLocaleString("vi-VN") + " ₫";
 const day = (value: string) =>
   new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 function dateValue(value: string) {
@@ -164,6 +164,30 @@ export function QuoteBoard({
               {labels[q.state]} · {q.category} · {q.quantity} sản phẩm · Giao
               trước {day(q.deadline)}
             </p>
+            {q.mockPaidAmount ? (
+              <p>Đã thanh toán mô phỏng · {money(q.mockPaidAmount)}</p>
+            ) : (
+              buyer &&
+              ["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(
+                q.state,
+              ) && (
+                <button onClick={() => save({ action: "pay" }, q)}>
+                  Thanh toán mô phỏng ·{" "}
+                  {BigInt(
+                    q.recipients.reduce(
+                      (sum, r) =>
+                        sum +
+                        (r.bid
+                          ? BigInt(r.bid.unitPrice) *
+                            BigInt(r.bid.acceptedQuantity)
+                          : BigInt(0)),
+                      BigInt(0),
+                    ),
+                  ).toLocaleString("vi-VN")}{" "}
+                  ₫
+                </button>
+              )
+            )}
             {q.budget && <p>Ngân sách {money(q.budget)}</p>}
             {buyer && q.state === "DRAFT_REQUEST" && (
               <>

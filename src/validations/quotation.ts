@@ -13,7 +13,7 @@ export const draft = z
 const version = z.number().int().nonnegative();
 export const command = z.discriminatedUnion("action", [
   draft.extend({ action: z.literal("edit"), version }),
-  z.object({ action: z.literal("send"), version }).strict(),
+  z.object({ action: z.enum(["send", "pay"]), version }).strict(),
   z
     .object({
       action: z.literal("bid"),

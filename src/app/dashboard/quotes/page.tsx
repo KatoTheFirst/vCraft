@@ -24,7 +24,7 @@ export default async function Quotes({
   const categories =
     user.role === "BUYER"
       ? await db.product.groupBy({
-          by: ["category"],
+          by: ["category", "extraCategories"],
           where: { published: true, artisan: { approval: "APPROVED" } },
           orderBy: { category: "asc" },
         })
@@ -37,7 +37,11 @@ export default async function Quotes({
       <QuoteBoard
         items={result.items}
         buyer={user.role === "BUYER"}
-        categories={categories.map((c) => c.category)}
+        categories={[
+          ...new Set(
+            categories.flatMap((c) => [c.category, ...c.extraCategories]),
+          ),
+        ].sort()}
       />
       <nav aria-label="Trang báo giá">
         {page > 1 && <Link href={"?page=" + (page - 1)}>Trang trước</Link>}

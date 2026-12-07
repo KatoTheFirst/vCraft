@@ -388,4 +388,6 @@ JOIN (VALUES(0,'Lịch mở xưởng cuối tuần','Các hộ đăng ký khung 
  (2,'Đăng ký trưng bày mẫu men','Ban quản lý tiếp nhận mẫu gốm kèm mã lô và mô tả kỹ thuật hoàn thiện.'),
  (3,'Đối chiếu kế hoạch giao hàng','Hộ nhận đơn sỉ kiểm tra số lượng đạt chuẩn và cập nhật tiến độ trước khi đóng kiện.')
 ) m(i,topic,body) ON i=(n-1)%4;
+ALTER TABLE "Product" ADD COLUMN "extraCategories" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE "QuoteRequest" ADD COLUMN "mockPaidAt" TIMESTAMPTZ(3), ADD COLUMN "mockPaidAmount" DECIMAL(30,0), ADD CHECK (("mockPaidAt" IS NULL) = ("mockPaidAmount" IS NULL) AND "mockPaidAmount" > 0);
 COMMIT;
