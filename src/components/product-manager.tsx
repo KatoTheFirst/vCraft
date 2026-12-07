@@ -6,6 +6,7 @@ import Image from "next/image";
 import type { ownProducts } from "@/services/production";
 import { ImagePicker } from "./image-picker";
 import { vnDate } from "./timeline";
+import { categories } from "@/lib/product-categories";
 type Product = Awaited<ReturnType<typeof ownProducts>>[number];
 type Batch = Product["batches"][number];
 type Log = Batch["logs"][number];
@@ -13,15 +14,6 @@ type Log = Batch["logs"][number];
 const toInput = (d: Date) =>
   new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 16);
 const fromInput = (v: FormDataEntryValue | null) => v + ":00+07:00";
-const categories = [
-  "Trà cụ",
-  "Đồ bàn ăn",
-  "Bình hoa",
-  "Cốc và tách",
-  "Gốm trang trí",
-  "Chậu cây",
-  "Đồ gia dụng",
-];
 const steps = [
   "Luyện đất",
   "Tạo hình",

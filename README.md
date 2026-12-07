@@ -49,6 +49,12 @@ Tuổi ảnh tính theo thời gian sửa file vì `MediaAsset` không lưu ngà
 
 Để chạy kiểm thử HTTP, khởi động app với database kiểm thử riêng, thư mục ảnh kiểm thử riêng và SESSION_SECRET, rồi chạy npm test với TEST_DATABASE_URL trỏ cùng database và TEST_BASE_URL trỏ tới app đó. Bài kiểm thử tạo tài khoản và ảnh riêng cho từng lần chạy.
 
+## Tìm kiếm và chi tiết sản phẩm
+
+Trang `/products` nhận `q` (tên sản phẩm hoặc xưởng), `category`, `min`, `max` (VND), `sort` và `page`. Các giá trị sắp xếp: `newest` (mặc định), `oldest`, `name-asc`, `name-desc`, `price-asc`, `price-desc`. Mỗi trang có 40 sản phẩm trên mọi kích thước màn hình. Bộ lọc được kiểm tra phía server; chỉ sản phẩm đã công khai của xưởng được duyệt với chủ tài khoản ARTISAN mới xuất hiện. Danh mục dùng chung tại `src/lib/product-categories.ts`; không chuyển đổi dữ liệu danh mục cũ.
+
+Trang `/products/[id]` có carousel, thông tin sản phẩm, câu chuyện, tối đa 20 nhật ký lô mới nhất theo hành vi hiện có, và tối đa 10 sản phẩm mỗi nhóm cùng xưởng/cùng danh mục. Tham số `returnTo` giữ bộ lọc khi quay lại danh sách và được chuẩn hóa về đường dẫn nội bộ. Không có đánh giá hoặc trạng thái tồn kho. Ba nút mua hàng chỉ là giao diện chưa gắn hành động; không tạo giỏ hàng, đơn hàng hay yêu cầu báo giá. Không cần migration hoặc biến môi trường mới.
+
 ## Cơ sở dữ liệu Bát Tràng
 
 Schema chính nằm trong [prisma/schema.prisma](prisma/schema.prisma). Chạy `npm run db:migrate` trên database cần cài đặt hoặc nâng cấp, sau đó chạy `npm run db:seed` cho môi trường phát triển. Lịch sử migration bao gồm khóa ngoại, index và các trigger kiểm soát tổng phân bổ khi nhiều xưởng cùng nhận một đơn.

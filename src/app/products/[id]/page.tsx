@@ -1,59 +1,147 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { publicProduct } from "@/services/visibility";
-import { Timeline } from "@/components/timeline";
+import { publicRelatedProducts } from "@/services/catalog";
+import { Timeline, vnDate } from "@/components/timeline";
+import { ProductGallery } from "@/components/product-gallery";
+import { ProductCard, type ProductCardData } from "@/components/product-card";
+import { catalogQuery, catalogUrl } from "@/validations/catalog";
+
+function returnLink(value: string | string[] | undefined) {
+  if (typeof value !== "string" || !value.startsWith("/products?"))
+    return "/products";
+  const parsed = catalogQuery.safeParse(
+    Object.fromEntries(new URLSearchParams(value.slice(10))),
+  );
+  return parsed.success ? catalogUrl(parsed.data) : "/products";
+}
 export default async function ProductPage({
   params,
+  searchParams,
 }: PageProps<"/products/[id]">) {
   const product = await publicProduct(db, (await params).id);
   if (!product) notFound();
+  const related = await publicRelatedProducts(
+    product.id,
+    product.artisan.slug,
+    product.category,
+  );
+  const back = returnLink((await searchParams).returnTo);
   return (
-    <article>
-      <p>
-        {product.category} ·{" "}
-        <Link href={"/artisan/" + product.artisan.slug}>
-          {product.artisan.name}
-        </Link>
-        , {product.artisan.village.name}
-      </p>
-      <h1>{product.name}</h1>
-      <p>Giá tham khảo: {product.price.toLocaleString("vi-VN")} ₫</p>
-      {product.story && (
-        <section>
-          <h2>Câu chuyện độc bản</h2>
-          <p>{product.story}</p>
-        </section>
-      )}
-      {product.images.length > 0 && (
-        <div className="flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
-          {product.images.map((url, i) => (
-            <a key={url} href={url}>
-              <Image
-                unoptimized
-                width={240}
-                height={180}
-                src={url.replace(/\/web$/, "/thumb")}
-                alt={`${product.name} – ảnh ${i + 1}`}
-              />
-            </a>
+    <article className="space-y-6 bg-peach p-4 text-ink md:p-6">
+      <Link
+        href={back}
+        className="block border-b border-clay pb-3 text-sm text-ink no-underline"
+      >
+        ← Quay lại trang sản phẩm
+      </Link>
+      <h1 className="text-center font-sans text-2xl text-brand md:text-3xl">
+        {product.name}
+      </h1>
+      <ProductGallery
+        key={product.id}
+        images={product.images}
+        name={product.name}
+      />
+      <section
+        aria-label="Thông tin sản phẩm"
+        className="grid gap-6 rounded-xl bg-white p-4 md:grid-cols-2 md:p-6"
+      >
+        <div>
+          <dl className="space-y-3 text-sm">
+            <div>
+              <dt className="inline font-semibold">Tên sản phẩm: </dt>
+              <dd className="inline">{product.name}</dd>
+            </div>
+            <div>
+              <dt className="inline font-semibold">Xưởng sản xuất: </dt>
+              <dd className="inline">
+                <Link href={`/artisan/${product.artisan.slug}`}>
+                  {product.artisan.name}
+                </Link>
+              </dd>
+            </div>
+            <div>
+              <dt className="inline font-semibold">Danh mục: </dt>
+              <dd className="inline">{product.category}</dd>
+            </div>
+            <div>
+              <dt className="inline font-semibold">Ngày tạo: </dt>
+              <dd className="inline">
+                <time dateTime={product.createdAt.toISOString()}>
+                  {vnDate(product.createdAt)}
+                </time>
+              </dd>
+            </div>
+          </dl>
+          <p className="mb-0 text-2xl font-bold">
+            Giá: {product.price.toLocaleString("vi-VN")}₫
+          </p>
+        </div>
+        <div className="grid content-center grid-cols-2 gap-3">
+          <button type="button" className="col-span-2 rounded-lg bg-brand py-3">
+            Thêm vào giỏ hàng
+          </button>
+          <button type="button" className="rounded-lg bg-brand py-3">
+            Mua ngay
+          </button>
+          <button type="button" className="rounded-lg bg-brand py-3">
+            Đặt hàng
+          </button>
+        </div>
+      </section>
+      <section className="rounded-xl bg-white p-5 md:p-10">
+        <h2 className="mt-0 text-center font-sans text-brand">
+          Câu chuyện sản phẩm
+        </h2>
+        <p className="mx-auto max-w-2xl whitespace-pre-line leading-8 italic">
+          {product.story || "Xưởng chưa cập nhật câu chuyện sản phẩm."}
+        </p>
+      </section>
+      <section className="rounded-xl bg-white p-5 md:p-8">
+        <h2 className="mt-0 font-sans text-brand">Nhật ký sản xuất theo lô</h2>
+        {!product.batches.length && <p>Sản phẩm chưa có lô sản xuất.</p>}
+        {product.batches.map((batch) => (
+          <section
+            key={batch.code}
+            className="my-4 rounded-xl border border-clay/50 bg-peach/40 p-4 [&_h4]:text-brand"
+          >
+            <h3 className="mt-0 text-brand">Lô {batch.code}</h3>
+            <p className="text-sm">{batch.quantity} sản phẩm</p>
+            <Timeline logs={batch.logs} heading="h4" />
+          </section>
+        ))}
+      </section>
+      <Related
+        title={`Sản phẩm của xưởng ${product.artisan.name}`}
+        items={related.manufacturer}
+      />
+      <Related title="Sản phẩm tương tự" items={related.similar} />
+    </article>
+  );
+}
+function Related({
+  title,
+  items,
+}: {
+  title: string;
+  items: ProductCardData[];
+}) {
+  return (
+    <section>
+      <h2 className="border-b border-clay pb-3 font-sans text-brand">
+        {title}
+      </h2>
+      {items.length ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+          {items.map((product) => (
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
+      ) : (
+        <p>Chưa có sản phẩm khác.</p>
       )}
-      <h2>Nhật ký sản xuất theo lô</h2>
-      {!product.batches.length && <p>Sản phẩm chưa có lô sản xuất.</p>}
-      {product.batches.map((batch) => (
-        <section
-          key={batch.code}
-          className="my-4 rounded-[0.4rem] border border-line bg-white px-4 py-3"
-        >
-          <h3>
-            Lô {batch.code} · {batch.quantity} sản phẩm
-          </h3>
-          <Timeline logs={batch.logs} heading="h4" />
-        </section>
-      ))}
-    </article>
+    </section>
   );
 }

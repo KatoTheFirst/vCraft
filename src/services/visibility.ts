@@ -22,6 +22,7 @@ export async function publicProduct(client: Client, id: string) {
     where: { id, ...publicProductWhere },
     select: {
       id: true,
+      createdAt: true,
       name: true,
       category: true,
       price: true,

@@ -1,6 +1,15 @@
 import { db } from "@/lib/db";
 import { VillageRepository } from "@/repositories/villages";
 import { traceBatch, visible } from "./visibility";
+import { searchProducts, relatedProducts } from "@/repositories/products";
+import type { CatalogQuery } from "@/validations/catalog";
+export const publicProducts = (query: CatalogQuery) =>
+  searchProducts(db, query);
+export const publicRelatedProducts = (
+  id: string,
+  artisanSlug: string,
+  category: string,
+) => relatedProducts(db, id, artisanSlug, category);
 export const villages = new VillageRepository(db);
 export function publicArtisan(slug: string) {
   return db.artisanProfile.findFirst({

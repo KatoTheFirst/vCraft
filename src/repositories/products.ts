@@ -1,0 +1,84 @@
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { publicProductWhere } from "@/services/visibility";
+import { PAGE_SIZE, type CatalogQuery } from "@/validations/catalog";
+
+const cardFields = {
+  id: true,
+  name: true,
+  price: true,
+  images: true,
+} satisfies Prisma.ProductSelect;
+export function catalogWhere(query: CatalogQuery): Prisma.ProductWhereInput {
+  const literal = query.q.replace(/[\\%_]/g, (character) => "\\" + character);
+  return {
+    ...publicProductWhere,
+    ...(query.category && { category: query.category }),
+    price: { gte: query.min, lte: query.max },
+    ...(query.q && {
+      OR: [
+        { name: { contains: literal, mode: "insensitive" } },
+        { artisan: { name: { contains: literal, mode: "insensitive" } } },
+      ],
+    }),
+  };
+}
+const sorting: Record<
+  CatalogQuery["sort"],
+  Prisma.ProductOrderByWithRelationInput
+> = {
+  newest: { createdAt: "desc" },
+  oldest: { createdAt: "asc" },
+  "name-asc": { name: "asc" },
+  "name-desc": { name: "desc" },
+  "price-asc": { price: "asc" },
+  "price-desc": { price: "desc" },
+};
+export async function searchProducts(
+  db: Pick<PrismaClient, "$transaction">,
+  query: CatalogQuery,
+) {
+  const where = catalogWhere(query);
+  return db.$transaction(
+    async (tx) => {
+      const total = await tx.product.count({ where });
+      const page = Math.min(
+        query.page,
+        Math.max(1, Math.ceil(total / PAGE_SIZE)),
+      );
+      const items = await tx.product.findMany({
+        where,
+        select: cardFields,
+        orderBy: [sorting[query.sort], { id: "asc" }],
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      });
+      return {
+        total,
+        page,
+        items: items.map((p) => ({ ...p, price: p.price.toString() })),
+      };
+    },
+    { isolationLevel: "RepeatableRead" },
+  );
+}
+export async function relatedProducts(
+  db: Pick<PrismaClient, "product">,
+  id: string,
+  artisanSlug: string,
+  category: string,
+) {
+  const query = (filter: Prisma.ProductWhereInput) =>
+    db.product
+      .findMany({
+        where: { ...publicProductWhere, id: { not: id }, AND: [filter] },
+        select: cardFields,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: 10,
+      })
+      .then((items) => items.map((p) => ({ ...p, price: p.price.toString() })));
+  const [manufacturer, similar] = await Promise.all([
+    query({ artisan: { slug: artisanSlug } }),
+    query({ category }),
+  ]);
+  return { manufacturer, similar };
+}

@@ -9,16 +9,50 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 bg-brand group-has-[[data-login-page]]/site:hidden">
       <nav
-        className="mx-auto flex max-w-[70rem] flex-wrap items-center gap-[0.6rem] border-b border-line bg-brand px-[clamp(1rem,4vw,3rem)] py-[0.6rem] text-white md:gap-4 [&_a]:text-[0.8rem] [&_a]:font-bold [&_a]:text-white [&_a]:no-underline [&>a:first-child]:mr-auto [&>a:first-child]:text-xl max-md:[&_a:not(:first-child)]:hidden"
+        className="mx-auto flex max-w-[70rem] flex-wrap items-center gap-4 px-[clamp(1rem,4vw,3rem)] py-3 text-white [&_a]:font-bold [&_a]:text-white [&_a]:no-underline"
         aria-label="Điều hướng chính"
       >
-        <Link href="/">vCraft</Link>
-        <input
-          className="block min-h-[1.7rem] w-[min(13rem,58vw)]! ml-auto mr-0 rounded-full! border-0! bg-[#fff8f5]! px-[0.65rem]! py-1! text-[1rem]! text-ink! md:w-[min(16rem,28vw)]! md:mr-auto"
-          type="search"
-          placeholder="Hinted search text"
-          aria-label="Tìm kiếm"
-        />
+        <Link href="/" className="mr-auto text-2xl">
+          vCraft
+        </Link>
+        <form
+          action="/products"
+          method="get"
+          role="search"
+          className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1"
+        >
+          <input
+            className="min-w-0 flex-1 rounded-full! border-0! bg-transparent! text-ink!"
+            type="search"
+            name="q"
+            maxLength={120}
+            placeholder="Tìm kiếm sản phẩm"
+            aria-label="Tìm kiếm"
+          />
+          <button
+            type="submit"
+            aria-label="Tìm kiếm sản phẩm"
+            className="bg-transparent p-2 text-brand"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <circle cx="10" cy="10" r="6" />
+              <path d="m15 15 6 6" />
+            </svg>
+          </button>
+        </form>
+        <div className="order-4 flex w-full justify-between gap-4 text-sm md:order-none md:w-auto">
+          <Link href="/">Trang chủ</Link>
+          <Link href="/products">Sản phẩm</Link>
+          <Link href="/#news">Tin tức</Link>
+        </div>
         {user ? (
           <>
             <Link href={destinations[user.role]}>
@@ -32,9 +66,6 @@ export async function SiteHeader() {
           </>
         ) : (
           <>
-            <Link href="/">Trang chủ</Link>
-            <Link href="/#products">Sản phẩm</Link>
-            <Link href="/#news">Tin tức</Link>
             <Link href="/login">Đăng nhập</Link>
           </>
         )}
