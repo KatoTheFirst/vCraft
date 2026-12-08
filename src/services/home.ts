@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { publicNews } from "./news";
 
 export async function landingContent() {
   const [products, news] = await Promise.all([
@@ -16,17 +17,7 @@ export async function landingContent() {
         artisan: { select: { name: true } },
       },
     }),
-    db.communityNews.findMany({
-      where: { publishedAt: { not: null } },
-      orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }],
-      take: 4,
-      select: {
-        id: true,
-        title: true,
-        content: true,
-        publishedAt: true,
-      },
-    }),
+    publicNews("", 4),
   ]);
 
   return { products, news };

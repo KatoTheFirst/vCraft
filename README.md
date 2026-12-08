@@ -103,3 +103,9 @@ Trang `/products/[id]` có carousel, thông tin sản phẩm, câu chuyện, t�
 Ảnh bìa và logo sử dụng ảnh giữ chỗ có sẵn trong dự án. Nội dung còn thiếu được ghi rõ là nội dung minh họa. Thẻ sản phẩm mẫu không có liên kết đến trang chi tiết. Bản đồ chỉ là hình ảnh minh họa.
 
 Không cần thay đổi lược đồ cơ sở dữ liệu hoặc thông tin xác thực bản đồ.
+
+### Tin tức cộng đồng
+
+/news hiển thị các bài viết cộng đồng đã xuất bản; /news/[id] hiển thị bài viết cùng tên hiển thị của tác giả và thời điểm tạo hoặc cập nhật gần nhất (theo giờ Việt Nam). Bản nháp và bài viết được lên lịch xuất bản trong tương lai sẽ không hiển thị công khai. Hiện tại, ba danh mục đều sử dụng lại mười bài viết mới nhất; chức năng gán danh mục thực tế và xuất bản qua trang quản trị sẽ được triển khai sau. Hình ảnh hiện tại là ảnh minh họa được lưu cục bộ.
+
+GET /api/v1/news?q=... tìm kiếm không phân biệt chữ hoa chữ thường trong tiêu đề và nội dung, đồng thời trả về tối đa 10 kết quả dạng { id, title } theo cấu trúc phản hồi chuẩn { message, data }. Nếu truy vấn rỗng, API trả về danh sách rỗng; truy vấn dài hơn 120 ký tự sẽ bị từ chối với mã HTTP 400. Không cần di chuyển lược đồ cơ sở dữ liệu hoặc bổ sung biến môi trường.

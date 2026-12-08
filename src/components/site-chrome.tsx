@@ -20,10 +20,10 @@ export async function SiteHeader() {
           action="/products"
           method="get"
           role="search"
-          className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1"
+          className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#b5651d]"
         >
           <input
-            className="min-w-0 flex-1 rounded-full! border-0! bg-transparent! text-ink!"
+            className="min-w-0 flex-1 rounded-full! border-0! bg-transparent! text-ink! focus:outline-none!"
             type="search"
             name="q"
             maxLength={120}
@@ -41,7 +41,7 @@ export async function SiteHeader() {
         <div className="order-4 flex w-full justify-between gap-4 text-sm md:order-none md:w-auto">
           <Link href="/">Trang chủ</Link>
           <Link href="/products">Sản phẩm</Link>
-          <Link href="/#news">Tin tức</Link>
+          <Link href="/news">Tin tức</Link>
         </div>
         {user ? (
           <>

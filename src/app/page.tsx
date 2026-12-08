@@ -141,11 +141,18 @@ export default async function Home() {
                   />
                 </figure>
                 <div>
-                  <h3>{item.title}</h3>
-                  <p>{item.content}</p>
-                  <span className="inline-block rounded px-3 py-[0.4rem] bg-brand text-[#fff8f5] text-xs no-underline">
+                  <h3>
+                    <Link href={news.length ? `/news/${item.id}` : "/news"}>
+                      {item.title}
+                    </Link>
+                  </h3>
+                  <p>{item.content.slice(0, 240)}</p>
+                  <Link
+                    href={news.length ? `/news/${item.id}` : "/news"}
+                    className="inline-block rounded px-3 py-[0.4rem] bg-brand text-[#fff8f5] text-xs no-underline"
+                  >
                     &gt;&gt; Xem thêm
-                  </span>
+                  </Link>
                 </div>
               </article>
             ))}
