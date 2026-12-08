@@ -10,6 +10,9 @@ test("dashboard sections have one active item, including nested review routes", 
     ["admin", "/admin", "/admin"],
     ["admin", "/admin/workshops/workshop-1", "/admin/workshops"],
     ["artisan", "/dashboard/artisan/quotes", "/dashboard/artisan/quotes"],
+    ["buyer", "/dashboard/buyer", "/dashboard/buyer"],
+    ["buyer", "/dashboard/buyer/quotes", "/dashboard/buyer/quotes"],
+    ["buyer", "/dashboard/buyer/orders", "/dashboard/buyer/orders"],
   ] as const) {
     const items = dashboardNavigation[role];
     assert.deepEqual(

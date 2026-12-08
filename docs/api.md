@@ -90,7 +90,7 @@ Trang công khai `/trace/{code}` và GET /api/v1/batches/{code} dùng chung mộ
 
 ## Báo giá mua sỉ (6.1, 6.2)
 
-Dashboard Buyer và Artisan dẫn tới /dashboard/quotes. Tất cả endpoint yêu cầu cookie phiên. Dữ liệu trả về dùng hợp đồng JSON v1.
+Dashboard Buyer dùng `/dashboard/buyer/quotes`; Artisan dùng `/dashboard/artisan/quotes`. URL cũ `/dashboard/quotes` chuyển hướng theo vai trò và giữ tham số `page`. Tất cả endpoint báo giá yêu cầu cookie phiên. Dữ liệu trả về dùng hợp đồng JSON v1.
 
 | Phương thức               | Ý nghĩa                                                                                                                                             |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -155,3 +155,111 @@ Giới hạn: chữ ký chống làm giả tem cho mã lô bịa ra hoặc bị 
 Sản phẩm có một category chính và danh sách extraCategories tùy chọn (tối đa 19 mục). Form xưởng nhận các tên phân cách bằng dấu phẩy. Phân phối báo giá xét cả phân loại chính lẫn phụ.
 
 PATCH /api/v1/quotes/{id} hỗ trợ action pay cùng version. Buyer sở hữu đơn có thể thanh toán mô phỏng một lần từ BUYER_ACCEPTED trở đi. Server tính số tiền VND bằng tổng đơn giá nhân số lượng đã chốt của từng xưởng và lưu mockPaidAmount, mockPaidAt. Luồng sản xuất và giao hàng vẫn hoạt động độc lập với mô phỏng.
+
+
+## Quản lý tài khoản khách hàng
+
+Các endpoint dưới đây chỉ dành cho tài khoản `BUYER` đã đăng nhập. Gửi `Content-Type: application/json` và cookie phiên. Server lấy ID tài khoản từ phiên, không nhận ID do client cung cấp. Body không được chứa trường ngoài hợp đồng. Kiểm tra Origin và định dạng lỗi dùng cơ chế chung của API v1.
+
+| Phương thức và URL | Đầu vào JSON | Kết quả |
+| --- | --- | --- |
+| PATCH /api/v1/account | `name`, `phone` | 200, `data` gồm `name`, `email`, `phone` sau cập nhật |
+| POST /api/v1/account/password | `currentPassword`, `newPassword`, `confirmPassword` | 200, `data: null`; thu hồi mọi phiên đăng nhập và xóa cookie phiên hiện tại |
+
+### Cập nhật tên và số điện thoại
+
+`PATCH /api/v1/account` yêu cầu đủ cả hai trường:
+
+- `name`: chuỗi, bỏ khoảng trắng đầu/cuối, dài 2–100 ký tự.
+- `phone`: số điện thoại Việt Nam khớp `^(?:0|\+84)[1-9]\d{8}$`, ví dụ `0912345678` hoặc `+84912345678`. Không chứa dấu cách.
+
+Email chỉ được trả về để hiển thị, không thể sửa qua endpoint này. Không nhận `role`, `id` hoặc `passwordHash`.
+
+```json
+{
+  "name": "Nguyễn Văn An",
+  "phone": "0912345678"
+}
+```
+
+Phản hồi thành công:
+
+```json
+{
+  "status": "success",
+  "message": "Đã lưu thông tin tài khoản.",
+  "data": {
+    "name": "Nguyễn Văn An",
+    "email": "an@example.com",
+    "phone": "0912345678"
+  }
+}
+```
+
+### Đổi mật khẩu
+
+- `currentPassword`: chuỗi 1–128 ký tự; phải khớp mật khẩu hiện tại. Giá trị vượt giới hạn 72 byte của bcrypt bị từ chối.
+- `newPassword`: ít nhất 10 ký tự, có chữ và số, tối đa 72 byte UTF-8.
+- `confirmPassword`: chuỗi tối đa 128 ký tự, phải trùng chính xác với `newPassword`.
+- Giới hạn 5 lần thử mỗi tài khoản trong một cửa sổ cố định 15 phút; vượt giới hạn trả 429. Lần thử có mật khẩu sai hoặc JSON đúng cú pháp nhưng không đạt validation cũng được tính.
+- Mật khẩu mới được băm bằng bcrypt. Cập nhật mật khẩu và thu hồi mọi phiên được thực hiện trong cùng transaction; nếu mật khẩu đã bị đổi bởi thao tác khác, trả 409.
+- Thành công kết thúc cả phiên hiện tại. Client cần chuyển người dùng về `/login`.
+
+```json
+{
+  "currentPassword": "OldPassword123",
+  "newPassword": "NewPassword456",
+  "confirmPassword": "NewPassword456"
+}
+```
+
+Phản hồi thành công:
+
+```json
+{
+  "status": "success",
+  "message": "Đã đổi mật khẩu. Vui lòng đăng nhập lại.",
+  "data": null
+}
+```
+
+| Mã lỗi | Ý nghĩa |
+| --- | --- |
+| 400 | JSON hoặc trường không hợp lệ; mật khẩu xác nhận không khớp; mật khẩu hiện tại sai hoặc tài khoản không có mật khẩu |
+| 401 | Chưa đăng nhập hoặc phiên đã hết hiệu lực |
+| 403 | Không phải BUYER hoặc Origin không hợp lệ |
+| 409 | Mật khẩu đã thay đổi đồng thời (endpoint đổi mật khẩu) |
+| 413 | Body vượt 32 KiB |
+| 415 | Content-Type không phải application/json |
+| 429 | Vượt giới hạn đổi mật khẩu |
+| 500 | Lỗi nội bộ, trả thông báo chung |
+
+Trang `/dashboard/buyer` đọc thông tin tài khoản trực tiếp từ service trên server; chưa có `GET /api/v1/account`. Trang `/dashboard/buyer/orders` hiện là placeholder, chưa có API lịch sử mua hàng mới.
+
+## Tìm kiếm tin tức cộng đồng
+
+`GET /api/v1/news?q=...` là endpoint công khai, không yêu cầu đăng nhập.
+
+| Tham số | Quy tắc |
+| --- | --- |
+| `q` | Tùy chọn; bỏ khoảng trắng đầu/cuối, tối đa 120 ký tự, không chứa ký tự NUL |
+
+Tìm chuỗi con trong `title` hoặc `content`, không phân biệt hoa/thường. Các ký tự `%`, `_` và `\` được xử lý như ký tự thường, không phải wildcard. Không cam kết tìm kiếm bỏ dấu tiếng Việt.
+
+Chỉ trả bài có `publishedAt` khác null và không ở tương lai. Kết quả sắp xếp theo `publishedAt` giảm dần, sau đó `id` tăng dần; tối đa 10 bài, không phân trang. Mỗi bài chỉ trả `id` và `title`. Thiếu `q`, từ khóa rỗng hoặc không có kết quả đều trả 200 với `data: []`.
+
+Ví dụ: `GET /api/v1/news?q=g%E1%BB%91m`
+
+```json
+{
+  "status": "success",
+  "message": "Thành công",
+  "data": [
+    { "id": "example-news-id", "title": "Sự kiện giới thiệu gốm Bát Tràng" }
+  ]
+}
+```
+
+Từ khóa sai trả 400; lỗi nội bộ trả 500 với thông báo chung. Phản hồi lỗi giữ hợp đồng `{ status: "error", message, data: null }`.
+
+Các trang HTML `/news` và `/news/{id}` đọc service trực tiếp trên server. Chưa có endpoint JSON `GET /api/v1/news/{id}`. Trang đọc bài hiển thị tác giả, nội dung và thời điểm muộn hơn giữa `createdAt`/`updatedAt` theo giờ Việt Nam; bài thiếu, nháp hoặc hẹn xuất bản trong tương lai trả 404. Ba mục Thông báo, Sự kiện, Giới thiệu hiện dùng cùng danh sách mới nhất; chưa có bộ lọc category hoặc API xuất bản tin mới.

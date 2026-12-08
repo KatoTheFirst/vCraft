@@ -1,4 +1,13 @@
 export const dashboardNavigation = {
+  buyer: [
+    { href: "/dashboard/buyer", label: "Quản lý tài khoản", icon: "people" },
+    { href: "/dashboard/buyer/orders", label: "Đơn hàng", icon: "box" },
+    {
+      href: "/dashboard/buyer/quotes",
+      label: "Yêu cầu báo giá",
+      icon: "document",
+    },
+  ],
   artisan: [
     { href: "/dashboard/artisan", label: "Doanh số", icon: "chart" },
     { href: "/dashboard/artisan/profile", label: "Hồ sơ xưởng", icon: "home" },

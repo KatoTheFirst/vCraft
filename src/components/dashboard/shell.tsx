@@ -4,7 +4,7 @@ export function DashboardShell({
   role,
   children,
 }: {
-  role: "artisan" | "admin";
+  role: "artisan" | "admin" | "buyer";
   children: ReactNode;
 }) {
   return (
@@ -14,7 +14,11 @@ export function DashboardShell({
     >
       <aside className="rounded-xl border border-clay/20 bg-white p-3">
         <p className="mx-3 mt-2 mb-4 text-sm font-bold text-brand">
-          {role === "admin" ? "Quản trị hệ thống" : "Quản lý xưởng"}
+          {role === "admin"
+            ? "Quản trị hệ thống"
+            : role === "buyer"
+              ? "Tài khoản khách hàng"
+              : "Quản lý xưởng"}
         </p>
         <DashboardNavigation role={role} />
       </aside>

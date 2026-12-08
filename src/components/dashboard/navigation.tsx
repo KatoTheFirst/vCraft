@@ -23,7 +23,13 @@ export function DashboardNavigation({
   const items = dashboardNavigation[role];
   return (
     <nav
-      aria-label={role === "admin" ? "Quản trị hệ thống" : "Quản lý xưởng"}
+      aria-label={
+        role === "admin"
+          ? "Quản trị hệ thống"
+          : role === "buyer"
+            ? "Tài khoản khách hàng"
+            : "Quản lý xưởng"
+      }
       className="grid grid-cols-2 gap-2 lg:grid-cols-1"
     >
       {items.map((item) => {

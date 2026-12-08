@@ -109,3 +109,19 @@ Không cần thay đổi lược đồ cơ sở dữ liệu hoặc thông tin x�
 /news hiển thị các bài viết cộng đồng đã xuất bản; /news/[id] hiển thị bài viết cùng tên hiển thị của tác giả và thời điểm tạo hoặc cập nhật gần nhất (theo giờ Việt Nam). Bản nháp và bài viết được lên lịch xuất bản trong tương lai sẽ không hiển thị công khai. Hiện tại, ba danh mục đều sử dụng lại mười bài viết mới nhất; chức năng gán danh mục thực tế và xuất bản qua trang quản trị sẽ được triển khai sau. Hình ảnh hiện tại là ảnh minh họa được lưu cục bộ.
 
 GET /api/v1/news?q=... tìm kiếm không phân biệt chữ hoa chữ thường trong tiêu đề và nội dung, đồng thời trả về tối đa 10 kết quả dạng { id, title } theo cấu trúc phản hồi chuẩn { message, data }. Nếu truy vấn rỗng, API trả về danh sách rỗng; truy vấn dài hơn 120 ký tự sẽ bị từ chối với mã HTTP 400. Không cần di chuyển lược đồ cơ sở dữ liệu hoặc bổ sung biến môi trường.
+
+### Bảng điều khiển khách hàng
+
+Tài khoản BUYER sử dụng `/dashboard/buyer` để thay đổi tên, số điện thoại và mật khẩu; `/dashboard/buyer/orders` là trang giữ chỗ cho tính năng lịch sử mua hàng trong tương lai; còn `/dashboard/buyer/quotes` dùng cho các quy trình báo giá hiện có và theo dõi tiến độ.
+
+Đường dẫn cũ `/dashboard/quotes` sẽ chuyển hướng theo vai trò của người dùng và giữ nguyên thông tin phân trang.
+
+- `PATCH /api/v1/account`: yêu cầu người dùng đã đăng nhập với vai trò BUYER; nhận JSON `{ name, phone }`.
+- `POST /api/v1/account/password`: yêu cầu người dùng đã đăng nhập với vai trò BUYER; nhận JSON `{ currentPassword, newPassword, confirmPassword }`. Giới hạn tối đa năm lần thử trong mỗi khoảng 15 phút. Sau khi đổi mật khẩu thành công, tất cả phiên đăng nhập sẽ bị thu hồi và người dùng cần đăng nhập lại.
+
+Cả hai endpoint đều sử dụng định dạng phản hồi chuẩn và xác thực dữ liệu ở phía máy chủ. Danh tính tài khoản được lấy từ phiên đăng nhập. Không cần thay đổi lược đồ cơ sở dữ liệu hoặc biến môi trường.
+
+Quotation lists use a compact, single-open accordion in both buyer and artisan
+dashboards. Collapsed rows show the request description and current status;
+expanded panels retain existing actions. Input validation appears under fields,
+and request feedback stays inside the affected quotation or creation form.
