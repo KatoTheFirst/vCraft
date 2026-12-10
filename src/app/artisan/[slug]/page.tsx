@@ -1,3 +1,5 @@
+import { ArtisanMap } from "@/components/maps/artisan-map";
+import { publicMapArtisans } from "@/services/maps";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,6 +54,7 @@ export default async function Artisan({
   const { slug } = await params;
   const workshop = await publicArtisan(slug);
   if (!workshop) notFound();
+  const mapArtisans = await publicMapArtisans(slug);
   const raw = await searchParams;
   const parsed = catalogQuery.safeParse({
     category: raw.category,
@@ -196,9 +199,7 @@ export default async function Artisan({
         </section>
         <section className="mt-8">
           <h2 className={heading}>Bản đồ</h2>
-          <div className="mx-auto grid aspect-square w-full max-w-sm place-items-center bg-neutral-300 p-6 text-center text-neutral-700">
-            Bản đồ — sắp ra mắt
-          </div>
+          <ArtisanMap artisans={mapArtisans} selected={slug} />
         </section>
         <section className="mt-8">
           <h2 className={heading}>Sản phẩm mới</h2>

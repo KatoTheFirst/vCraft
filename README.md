@@ -125,3 +125,12 @@ Quotation lists use a compact, single-open accordion in both buyer and artisan
 dashboards. Collapsed rows show the request description and current status;
 expanded panels retain existing actions. Input validation appears under fields,
 and request feedback stays inside the affected quotation or creation form.
+
+### Bản đồ xưởng gốm
+
+- Bản đồ dùng React Leaflet và ô bản đồ OpenStreetMap, không cần khóa API.
+- `/map` hiển thị các xưởng đã duyệt với tài khoản nghệ nhân; tìm kiếm theo tên xưởng hoặc làng nghề. `/map?slug=<slug>` chọn xưởng và mở vị trí tương ứng.
+- Tọa độ lấy từ `ArtisanProfile.latitude` và `longitude`. Xưởng thiếu tọa độ hợp lệ vẫn có trong danh sách nhưng không có điểm đánh dấu. Không tạo tọa độ minh họa.
+- Trang chủ hiển thị các vị trí công khai; trang trưng bày chỉ hiển thị vị trí của xưởng đó. Dữ liệu được đọc phía máy chủ theo từng lô 200 bản ghi, không thêm API công khai mới.
+- Giữ hiển thị ghi công OpenStreetMap, sử dụng bộ nhớ đệm mặc định của trình duyệt và không tải trước ô bản đồ để dùng ngoại tuyến.
+- Kiểm tra thủ công: tìm kiếm/xóa tìm kiếm, chọn điểm đánh dấu để cuộn đến dòng tương ứng, mở trang xưởng, liên kết có `slug`, trường hợp thiếu tọa độ và bố cục điện thoại. Kiểm tra kết nối mạng nếu ô bản đồ không tải được.

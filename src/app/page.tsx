@@ -1,3 +1,5 @@
+import { ArtisanMap } from "@/components/maps/artisan-map";
+import { publicMapArtisans } from "@/services/maps";
 import { FeaturedProductsCarousel } from "@/components/featured-products-carousel";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,7 +27,10 @@ const fallbackNews = [
 ];
 
 export default async function Home() {
-  const { products, news } = await landingContent();
+  const [{ products, news }, mapArtisans] = await Promise.all([
+    landingContent(),
+    publicMapArtisans(),
+  ]);
   const displayedProducts = products.length > 0 ? products : fallbackProducts;
   const displayedNews = news.length > 0 ? news : fallbackNews;
 
@@ -79,11 +84,10 @@ export default async function Home() {
 
         <section className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center">
           <SectionHeading>Bản đồ làng nghề</SectionHeading>
-          <div className="mx-auto mt-8 grid min-h-64 max-w-md place-items-center gap-[0.65rem] bg-[#d8d8d8] p-8 text-center text-[#201918] [&_strong]:text-[1.15rem] [&_span]:text-[0.85rem] [&_a]:text-brand [&_a]:font-bold">
-            <strong>Khám phá các xưởng gốm Bát Tràng</strong>
-            <span>Bản đồ sẽ hiển thị các xưởng đang mở cửa đón khách.</span>
-            <Link href="/artisan/xuong-men-ngoc-demo">Xem xưởng tiêu biểu</Link>
-          </div>
+          <ArtisanMap artisans={mapArtisans} />
+          <Link href="/map" className="mt-4 inline-block">
+            Khám phá tất cả xưởng trên bản đồ
+          </Link>
         </section>
 
         <section
