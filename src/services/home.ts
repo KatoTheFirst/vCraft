@@ -7,7 +7,7 @@ export async function landingContent() {
     db.product.findMany({
       where: { published: true },
       orderBy: { createdAt: "desc" },
-      take: 4,
+      take: 10,
       select: {
         id: true,
         name: true,

@@ -1,3 +1,4 @@
+import { FeaturedProductsCarousel } from "@/components/featured-products-carousel";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -65,7 +66,7 @@ export default async function Home() {
         </section>
 
         <section
-          className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center bg-[#fff9f6]/55"
+          className="px-[clamp(1rem,1vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center bg-[#fff9f6]/55"
           id="products"
         >
           <SectionHeading>Sản phẩm tiêu biểu</SectionHeading>
@@ -73,38 +74,7 @@ export default async function Home() {
             Những sản phẩm được tuyển chọn từ các xưởng đang hoạt động trong
             làng nghề.
           </p>
-          <div className="mx-auto mt-8 flex max-w-4xl flex-wrap items-start justify-center gap-4 md:pb-8 md:[&>article:nth-child(even)]:translate-y-8">
-            {displayedProducts.map((product) => (
-              <article
-                className="w-full max-w-60 overflow-hidden rounded-xl border-[3px] border-clay bg-[#fffaf8] text-left shadow-[0_2px_5px_#4a271f1f] md:w-[calc((100%-3rem)/4)] [&_h3]:mt-[0.15rem] [&_h3]:mb-[0.4rem] [&_h3]:text-base [&_h3]:text-[#34241f] [&_p]:mt-0 [&_p]:mb-3 [&_p]:text-[0.8rem] [&_p]:text-[#4f3e38]"
-                key={product.id}
-              >
-                <div className="p-1">
-                  <Image
-                    src={product.images[0] || "/images/gom_bat_trang.jpeg"}
-                    alt={product.name}
-                    width={260}
-                    height={190}
-                    unoptimized
-                    className="block h-40 w-full rounded-lg object-cover"
-                  />
-                </div>
-                <div className="p-[0.85rem]">
-                  <p className="text-[#9a6353]! text-[0.7rem]! font-bold uppercase">
-                    {product.category}
-                  </p>
-                  <h3>{product.name}</h3>
-                  <p>{product.story || product.artisan.name}</p>
-                  <Link
-                    href={`/products/${product.id}`}
-                    className="inline-block rounded px-3 py-[0.4rem] bg-brand text-[#fff8f5] text-xs no-underline"
-                  >
-                    Xem chi tiết
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
+          <FeaturedProductsCarousel products={displayedProducts} />
         </section>
 
         <section className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center">

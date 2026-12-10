@@ -8,7 +8,7 @@
   --color-line: #d9cec3;
   --color-link: #793c28;
   --color-action: #713c2b;
-  --font-serif: Georgia, serif;
+  --font-serif: serif;
 }
 
 /* Shared element defaults; page and component layouts use utilities. */
@@ -284,4 +284,70 @@ dialog h2 {
 }
 .stamp.invalid p + p {
   margin-top: 0.6rem;
+}
+
+/* EMBLA */
+
+.embla {
+  max-width: 70rem;
+  margin: auto;
+
+  --slide-height: 19rem;
+  --slide-spacing: 1rem;
+  --slide-size: 100%;
+  --slide-spacing-sm: 1.6rem;
+  --slide-size-sm: 50%;
+  --slide-spacing-lg: 2rem;
+  --slide-size-lg: calc(100% / 3);
+}
+
+.embla__viewport {
+  overflow: hidden;
+}
+
+.embla__container {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+}
+
+.embla__slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+/* Keep neighboring products visible while Embla centers the selected slide. */
+.featured-products-carousel .embla__slide {
+  flex: 0 0 80%;
+  padding-inline: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .featured-products-carousel .embla__slide {
+    flex-basis: 33.33333%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .featured-products-carousel .embla__slide {
+    flex-basis: 28%;
+  }
+}
+
+.embla__dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.embla__dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-clay);
+}
+
+.embla__dot--selected {
+  background: var(--color-brand);
 }
