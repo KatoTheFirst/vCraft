@@ -199,7 +199,7 @@ export default async function Artisan({
         </section>
         <section className="mt-8">
           <h2 className={heading}>Bản đồ</h2>
-          <ArtisanMap artisans={mapArtisans} selected={slug} />
+          <ArtisanMap artisans={mapArtisans} selected={slug} showDirections />
         </section>
         <section className="mt-8">
           <h2 className={heading}>Sản phẩm mới</h2>

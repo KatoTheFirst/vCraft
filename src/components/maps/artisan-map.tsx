@@ -14,6 +14,7 @@ export type ArtisanMapProps = {
   selected?: string;
   onSelect?: (slug: string) => void;
   directory?: boolean;
+  showDirections?: boolean;
 };
 export function ArtisanMap(props: ArtisanMapProps) {
   return <LeafletMap {...props} />;

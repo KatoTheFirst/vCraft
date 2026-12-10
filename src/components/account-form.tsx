@@ -8,7 +8,7 @@ export function AccountForm({ register = false }: { register?: boolean }) {
     <section
       className={
         register
-          ? "mx-auto my-8 max-w-[42rem]"
+          ? "mx-auto my-8 max-w-2xl"
           : "mx-auto w-full max-w-[24rem] text-center [&>a]:mt-[1.2rem] [&>a]:block [&>a]:text-left [&>a]:font-bold [&>a]:text-white [&>a]:no-underline"
       }
     >

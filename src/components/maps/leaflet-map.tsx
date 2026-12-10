@@ -36,6 +36,7 @@ function Pin({
   selected,
   onSelect,
   directory,
+  showDirections,
 }: { artisan: MapArtisan & { latitude: number; longitude: number } } & Omit<
   ArtisanMapProps,
   "artisans"
@@ -53,7 +54,7 @@ function Pin({
     >
       <Popup>
         <strong>{artisan.name}</strong>
-        <div className="mt-2 flex">
+        <div className="mt-2 flex flex-col gap-2">
           <Link
             className="inline-block rounded bg-brand px-3 py-2 text-white! no-underline! grow text-center"
             href={
@@ -64,6 +65,17 @@ function Pin({
           >
             {directory ? "Xem trang xưởng" : "Xem trên bản đồ"}
           </Link>
+          {(directory || showDirections) && (
+            <a
+              href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: `${artisan.latitude},${artisan.longitude}` })}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block rounded bg-brand px-3 py-2 text-center text-white! no-underline!"
+            >
+              Xem đường đi
+              <span className="sr-only"> (Google Maps, mở trong tab mới)</span>
+            </a>
+          )}
         </div>
       </Popup>
     </Marker>
@@ -82,7 +94,7 @@ export default function LeafletMap(props: ArtisanMapProps) {
       <MapContainer
         center={[21, 105.9]}
         zoom={12}
-        className="h-[26rem] w-full md:h-[34rem]"
+        className="h-104 w-full md:h-136"
         scrollWheelZoom={true}
       >
         <TileLayer
@@ -101,6 +113,7 @@ export default function LeafletMap(props: ArtisanMapProps) {
             selected={props.selected}
             onSelect={props.onSelect}
             directory={props.directory}
+            showDirections={props.showDirections}
           />
         ))}
       </MapContainer>

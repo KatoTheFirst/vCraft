@@ -48,16 +48,16 @@ export default async function Home() {
           sizes="100vw"
           className="z-0 object-cover object-center brightness-[0.76]"
         />
-        <div className="relative z-1 mx-auto flex h-full min-h-[inherit] max-w-[70rem] flex-col justify-center px-[clamp(1.25rem,7vw,4rem)] py-[clamp(6rem,18vw,12rem)] font-serif italic uppercase [text-shadow:0_2px_4px_#24130f] [&_p]:m-0 [&_h1]:m-0 [&_h1]:mt-[0.2rem] [&_p]:max-w-[27rem] [&_h1]:max-w-[27rem] [&_p]:text-[clamp(1.4rem,7vw,2.1rem)] [&_h1]:text-[clamp(1.4rem,7vw,2.1rem)] md:[&_p]:text-[clamp(1.75rem,5vw,3.2rem)] md:[&_h1]:text-[clamp(1.75rem,5vw,3.2rem)] [&_p]:leading-[1.05] [&_h1]:leading-[1.05]">
+        <div className="relative z-1 mx-auto flex h-full min-h-[inherit] max-w-280 flex-col justify-center px-[clamp(1.25rem,7vw,4rem)] py-[clamp(6rem,18vw,12rem)] font-serif italic uppercase [text-shadow:0_2px_4px_#24130f] [&_p]:m-0 [&_h1]:m-0 [&_h1]:mt-[0.2rem] [&_p]:max-w-108 [&_h1]:max-w-108 [&_p]:text-[clamp(1.4rem,7vw,2.1rem)] [&_h1]:text-[clamp(1.4rem,7vw,2.1rem)] md:[&_p]:text-[clamp(1.75rem,5vw,3.2rem)] md:[&_h1]:text-[clamp(1.75rem,5vw,3.2rem)] [&_p]:leading-[1.05] [&_h1]:leading-[1.05]">
           <p>Làng nghề truyền thống</p>
           <h1>- Nét đẹp văn hóa Việt Nam</h1>
         </div>
       </section>
 
-      <div className="mx-auto max-w-[62rem]">
+      <div className="mx-auto max-w-248">
         <section className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center">
           <SectionHeading>Về chúng tôi</SectionHeading>
-          <p className="mx-auto mt-0 mb-[1.6rem] max-w-[38rem] text-[0.95rem] text-[#4b3933] italic">
+          <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
             Làng gốm Bát Tràng là nơi những đôi tay thủ công gìn giữ đất, lửa và
             câu chuyện văn hóa Việt qua nhiều thế hệ.
           </p>
@@ -75,7 +75,7 @@ export default async function Home() {
           id="products"
         >
           <SectionHeading>Sản phẩm tiêu biểu</SectionHeading>
-          <p className="mx-auto mt-0 mb-[1.6rem] max-w-[38rem] text-[0.95rem] text-[#4b3933] italic">
+          <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
             Những sản phẩm được tuyển chọn từ các xưởng đang hoạt động trong
             làng nghề.
           </p>

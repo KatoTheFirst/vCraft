@@ -50,7 +50,7 @@ export function MapDirectory({
         {slug && !artisans.some((a) => a.slug === slug) && (
           <p role="status">Không tìm thấy xưởng được chọn.</p>
         )}
-        <div className="hidden max-h-[26rem] overflow-y-auto lg:block">
+        <div className="hidden max-h-104 overflow-y-auto lg:block">
           {list()}
         </div>
       </aside>
