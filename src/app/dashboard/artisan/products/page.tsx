@@ -1,0 +1,18 @@
+import { ProductManager } from "@/components/product-manager";
+import { ownProducts } from "@/services/production";
+import { db } from "@/lib/db";
+import { requireArtisan } from "../guard";
+export default async function ProductsPage() {
+  const user = await requireArtisan();
+  if (user.profile?.approval !== "APPROVED")
+    return (
+      <section>
+        <h1>Sản phẩm &amp; nhật ký</h1>
+        <p>
+          Đăng sản phẩm và nhật ký sản xuất chỉ mở khi xưởng được duyệt và đang
+          hoạt động.
+        </p>
+      </section>
+    );
+  return <ProductManager products={await ownProducts(db, user.profile.id)} />;
+}

@@ -5,9 +5,17 @@ export function AccountForm({ register = false }: { register?: boolean }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <section className="panel">
-      <h1>{register ? "Tạo tài khoản" : "Đăng nhập"}</h1>
+    <section
+      className={
+        register
+          ? "mx-auto my-8 max-w-2xl"
+          : "mx-auto w-full max-w-[24rem] text-center [&>a]:mt-[1.2rem] [&>a]:block [&>a]:text-left [&>a]:font-bold [&>a]:text-white [&>a]:no-underline"
+      }
+    >
+      {!register && <h1 className="sr-only">Đăng nhập</h1>}
+      {register && <h1>Tạo tài khoản</h1>}
       <form
+        className="max-w-none [&_label]:mt-0 [&_label]:mb-[1.3rem] [&_label]:font-bold [&_input]:mt-[0.45rem] [&_input]:min-h-12 [&_input]:border-4 [&_input]:border-[#d2aa9c] [&_input]:rounded-xl [&_input]:text-brand [&_select]:text-brand [&_button]:w-full [&_button]:mt-[0.9rem] [&_button]:p-3 [&_button]:border-4 [&_button]:border-[#d2aa9c] [&_button]:rounded-xl [&_button]:bg-peach [&_button]:text-brand [&_button]:font-extrabold [&_button]:uppercase"
         onSubmit={async (e) => {
           e.preventDefault();
           const values = Object.fromEntries(new FormData(e.currentTarget));
@@ -65,9 +73,14 @@ export function AccountForm({ register = false }: { register?: boolean }) {
           </>
         )}
         <label>
-          Email
+          {register ? "Email" : "Tên đăng nhập"}
           <input name="email" type="email" autoComplete="email" required />
         </label>
+        {!register && (
+          <p className="-mt-2 mb-2 border-b border-white/75 pb-[0.9rem] text-left text-[0.8rem] font-bold text-white">
+            Quên mật khẩu?
+          </p>
+        )}
         <label>
           Mật khẩu
           <input
@@ -87,7 +100,7 @@ export function AccountForm({ register = false }: { register?: boolean }) {
         <p role="status">{message}</p>
       </form>
       <Link href={register ? "/login" : "/register"}>
-        {register ? "Đã có tài khoản? Đăng nhập" : "Tạo tài khoản mới"}
+        {register ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký"}
       </Link>
     </section>
   );

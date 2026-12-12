@@ -66,3 +66,71 @@ Mỗi ghim lấy tọa độ từ hồ sơ xưởng. Mỗi tem QR dùng mã lô;
 Khi chốt số lượng, cập nhật các QuoteBid của cùng đơn trong một transaction. PostgreSQL kiểm tra tổng phân bổ ≤ số lượng đặt và số đã giao ≤ số đã sản xuất ≤ số đã nhận ≤ năng lực chào. Trigger ghi version của đơn khi thêm bid hoặc cập nhật số lượng nhận. Service cần kiểm tra version trước khi ghi và lấy lại version sau transaction. Sáu bước chuyển trạng thái và quyền của người thao tác thuộc module báo giá.
 
 Seed bổ sung một đơn mua sỉ 500 cốc, hai xưởng được mời, hai báo giá và một tin ghim. Tọa độ xưởng demo là dữ liệu minh họa.
+
+## Sử dụng giao diện
+
+### Giao diện quản lý xưởng và quản trị
+
+Dashboard dùng sidebar trên desktop và lưới điều hướng hai cột phía trên nội dung trên mobile (không sticky). Mỗi mục có URL riêng:
+
+| Vai trò   | Đường dẫn                     | Nội dung                                                  |
+| --------- | ----------------------------- | --------------------------------------------------------- |
+| Nghệ nhân | `/dashboard/artisan`          | Doanh số — màn hình đang phát triển, không có số liệu giả |
+| Nghệ nhân | `/dashboard/artisan/profile`  | Hồ sơ và liên kết trang trưng bày                         |
+| Nghệ nhân | `/dashboard/artisan/products` | Sản phẩm, lô, nhật ký và QR hiện có                       |
+| Nghệ nhân | `/dashboard/artisan/quotes`   | Yêu cầu báo giá hiện có                                   |
+| Quản trị  | `/admin`                      | Tổng quan                                                 |
+| Quản trị  | `/admin/workshops`            | Chờ duyệt / đã đăng ký, tìm kiếm, lọc và phân trang       |
+| Quản trị  | `/admin/homepage`             | Soạn thử ảnh đầu trang và giới thiệu                      |
+| Quản trị  | `/admin/news`                 | Soạn thử tin tức                                          |
+
+`/dashboard/admin` chuyển tới `/admin`. Nghệ nhân truy cập `/dashboard/quotes` được chuyển sang mục báo giá mới, giữ số trang; khách hàng vẫn sử dụng trang cũ. Quyền tài khoản và điều kiện xưởng được duyệt vẫn được kiểm tra phía server. Quyết định duyệt/từ chối/khóa nằm trong trang chi tiết hồ sơ, không còn trên hàng danh sách. View đã đăng ký bao gồm các hồ sơ không ở trạng thái PENDING; API kiểm duyệt vẫn giữ hợp đồng lọc theo một trạng thái như trước.
+
+Tổng số tài khoản nghệ nhân, khách hàng và hồ sơ chờ duyệt dùng PostgreSQL thật. Lượt xem, người trực tuyến hiện tại và biểu đồ 10 ngày là **dữ liệu minh họa**, ghi nhãn riêng tại từng mục; không triển khai tracking. "Trực tuyến" dự kiến là hoạt động trong 5 phút gần nhất; biểu đồ biểu diễn đỉnh đồng thời mỗi ngày. Không dùng số liệu mock để quyết định nghiệp vụ.
+
+Trình soạn trang chủ/tin tức chỉ giữ state trong bộ nhớ của trang, cho phép chọn/thay/gỡ/sắp xếp ảnh, mô tả ảnh và xem trước desktop/mobile. Không upload ảnh, không lưu nháp và không xuất bản. Các nút lưu/xuất bản bị vô hiệu hóa và ghi rõ chưa kết nối dữ liệu; rời trang mất nội dung. Cần module backend quản lý nội dung trước khi bật các hành động này. Không thêm dependency, biến môi trường hoặc migration.
+
+### Tìm kiếm và chi tiết sản phẩm
+
+Trang `/products` nhận `q` (tên sản phẩm hoặc xưởng), `category`, `min`, `max` (VND), `sort` và `page`. Các giá trị sắp xếp: `newest` (mặc định), `oldest`, `name-asc`, `name-desc`, `price-asc`, `price-desc`. Mỗi trang có 40 sản phẩm trên mọi kích thước màn hình. Bộ lọc được kiểm tra phía server; chỉ sản phẩm đã công khai của xưởng được duyệt với chủ tài khoản ARTISAN mới xuất hiện. Danh mục dùng chung tại `src/lib/product-categories.ts`; không chuyển đổi dữ liệu danh mục cũ.
+
+Trang `/products/[id]` có carousel, thông tin sản phẩm, câu chuyện, tối đa 20 nhật ký lô mới nhất theo hành vi hiện có, và tối đa 10 sản phẩm mỗi nhóm cùng xưởng/cùng danh mục. Tham số `returnTo` giữ bộ lọc khi quay lại danh sách và được chuẩn hóa về đường dẫn nội bộ. Không có đánh giá hoặc trạng thái tồn kho. Ba nút mua hàng chỉ là giao diện chưa gắn hành động; không tạo giỏ hàng, đơn hàng hay yêu cầu báo giá. Không cần migration hoặc biến môi trường mới.
+
+### Trang công khai của nghệ nhân
+
+`/artisan/[slug]` chỉ hiển thị các xưởng đã được duyệt. Mục tác phẩm nổi bật sử dụng 10 sản phẩm mới nhất từ các xưởng đã xuất bản; mục sản phẩm mới hiển thị 5 sản phẩm mới nhất. Danh mục sản phẩm của xưởng hỗ trợ lọc theo danh mục và phân trang, mỗi trang 40 sản phẩm.
+
+Ảnh bìa và logo sử dụng ảnh giữ chỗ có sẵn trong dự án. Nội dung còn thiếu được ghi rõ là nội dung minh họa. Thẻ sản phẩm mẫu không có liên kết đến trang chi tiết. Bản đồ chỉ là hình ảnh minh họa.
+
+Không cần thay đổi lược đồ cơ sở dữ liệu hoặc thông tin xác thực bản đồ.
+
+### Tin tức cộng đồng
+
+/news hiển thị các bài viết cộng đồng đã xuất bản; /news/[id] hiển thị bài viết cùng tên hiển thị của tác giả và thời điểm tạo hoặc cập nhật gần nhất (theo giờ Việt Nam). Bản nháp và bài viết được lên lịch xuất bản trong tương lai sẽ không hiển thị công khai. Hiện tại, ba danh mục đều sử dụng lại mười bài viết mới nhất; chức năng gán danh mục thực tế và xuất bản qua trang quản trị sẽ được triển khai sau. Hình ảnh hiện tại là ảnh minh họa được lưu cục bộ.
+
+GET /api/v1/news?q=... tìm kiếm không phân biệt chữ hoa chữ thường trong tiêu đề và nội dung, đồng thời trả về tối đa 10 kết quả dạng { id, title } theo cấu trúc phản hồi chuẩn { message, data }. Nếu truy vấn rỗng, API trả về danh sách rỗng; truy vấn dài hơn 120 ký tự sẽ bị từ chối với mã HTTP 400. Không cần di chuyển lược đồ cơ sở dữ liệu hoặc bổ sung biến môi trường.
+
+### Bảng điều khiển khách hàng
+
+Tài khoản BUYER sử dụng `/dashboard/buyer` để thay đổi tên, số điện thoại và mật khẩu; `/dashboard/buyer/orders` là trang giữ chỗ cho tính năng lịch sử mua hàng trong tương lai; còn `/dashboard/buyer/quotes` dùng cho các quy trình báo giá hiện có và theo dõi tiến độ.
+
+Đường dẫn cũ `/dashboard/quotes` sẽ chuyển hướng theo vai trò của người dùng và giữ nguyên thông tin phân trang.
+
+- `PATCH /api/v1/account`: yêu cầu người dùng đã đăng nhập với vai trò BUYER; nhận JSON `{ name, phone }`.
+- `POST /api/v1/account/password`: yêu cầu người dùng đã đăng nhập với vai trò BUYER; nhận JSON `{ currentPassword, newPassword, confirmPassword }`. Giới hạn tối đa năm lần thử trong mỗi khoảng 15 phút. Sau khi đổi mật khẩu thành công, tất cả phiên đăng nhập sẽ bị thu hồi và người dùng cần đăng nhập lại.
+
+Cả hai endpoint đều sử dụng định dạng phản hồi chuẩn và xác thực dữ liệu ở phía máy chủ. Danh tính tài khoản được lấy từ phiên đăng nhập. Không cần thay đổi lược đồ cơ sở dữ liệu hoặc biến môi trường.
+
+Quotation lists use a compact, single-open accordion in both buyer and artisan
+dashboards. Collapsed rows show the request description and current status;
+expanded panels retain existing actions. Input validation appears under fields,
+and request feedback stays inside the affected quotation or creation form.
+
+### Bản đồ xưởng gốm
+
+- Bản đồ dùng React Leaflet và ô bản đồ OpenStreetMap, không cần khóa API.
+- `/map` hiển thị các xưởng đã duyệt với tài khoản nghệ nhân; tìm kiếm theo tên xưởng hoặc làng nghề. `/map?slug=<slug>` chọn xưởng và mở vị trí tương ứng.
+- Tọa độ lấy từ `ArtisanProfile.latitude` và `longitude`. Xưởng thiếu tọa độ hợp lệ vẫn có trong danh sách nhưng không có điểm đánh dấu. Không tạo tọa độ minh họa.
+- Trang chủ hiển thị các vị trí công khai; trang trưng bày chỉ hiển thị vị trí của xưởng đó. Dữ liệu được đọc phía máy chủ theo từng lô 200 bản ghi, không thêm API công khai mới.
+- Giữ hiển thị ghi công OpenStreetMap, sử dụng bộ nhớ đệm mặc định của trình duyệt và không tải trước ô bản đồ để dùng ngoại tuyến.
+- Kiểm tra thủ công: tìm kiếm/xóa tìm kiếm, chọn điểm đánh dấu để cuộn đến dòng tương ứng, mở trang xưởng, liên kết có `slug`, trường hợp thiếu tọa độ và bố cục điện thoại. Kiểm tra kết nối mạng nếu ô bản đồ không tải được.

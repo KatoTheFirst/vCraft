@@ -1,0 +1,46 @@
+import Image from "next/image";
+import Link from "next/link";
+
+export type ProductCardData = {
+  id: string;
+  name: string;
+  price: string;
+  images: string[];
+};
+export function ProductCard({
+  product,
+  returnTo,
+}: {
+  product: ProductCardData;
+  returnTo?: string;
+}) {
+  const href = `/products/${product.id}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`;
+  return (
+    <article className="flex min-w-0 flex-col rounded-xl bg-white p-3">
+      {product.images[0] ? (
+        <Image
+          src={product.images[0]}
+          alt={product.name}
+          width={260}
+          height={260}
+          unoptimized
+          className="aspect-square w-full rounded-lg object-cover"
+        />
+      ) : (
+        <div className="grid aspect-square place-items-center rounded-lg bg-peach p-3 text-center text-sm text-brand">
+          Chưa có hình ảnh
+        </div>
+      )}
+      <h3 className="my-2 break-words text-sm font-normal">{product.name}</h3>
+      <p className="mt-auto mb-2 text-lg text-brand">
+        {Number(product.price).toLocaleString("vi-VN")}₫
+      </p>
+      <Link
+        href={href}
+        className="rounded-lg bg-brand px-2 py-2 text-center text-sm text-white no-underline"
+      >
+        Xem thêm<span className="sr-only">: {product.name}</span>
+      </Link>
+    </article>
+  );
+}

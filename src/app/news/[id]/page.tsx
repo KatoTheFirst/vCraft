@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { publicNewsDetail } from "@/services/news";
+import { newsDisplayDate } from "@/lib/news";
+export default async function NewsArticlePage({
+  params,
+}: PageProps<"/news/[id]">) {
+  const article = await publicNewsDetail((await params).id);
+  if (!article) notFound();
+  const date = newsDisplayDate(article);
+  return (
+    <div className="bg-peach p-4 md:p-8">
+      <Link href="/news" className="text-brand">
+        ← Tin tức cộng đồng
+      </Link>
+      <article className="mx-auto mt-5 w-full rounded-xl bg-white p-5 md:p-10">
+        <h1 className="break-words font-sans text-3xl leading-tight text-brand md:text-4xl">
+          {article.title}
+        </h1>
+        <div className="mb-8 border-b border-clay/40 pb-5 text-sm text-brand">
+          <p>Tác giả: {article.author.name}</p>
+          <p>
+            {article.updatedAt > article.createdAt ? "Cập nhật" : "Ngày đăng"}:{" "}
+            <time dateTime={date.toISOString()}>
+              {date.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
+            </time>
+          </p>
+        </div>
+        <div className="whitespace-pre-wrap break-words leading-8 text-ink">
+          {article.content}
+        </div>
+      </article>
+    </div>
+  );
+}

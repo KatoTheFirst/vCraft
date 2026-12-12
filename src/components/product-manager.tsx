@@ -6,6 +6,7 @@ import Image from "next/image";
 import type { ownProducts } from "@/services/production";
 import { ImagePicker } from "./image-picker";
 import { vnDate } from "./timeline";
+import { categories } from "@/lib/product-categories";
 type Product = Awaited<ReturnType<typeof ownProducts>>[number];
 type Batch = Product["batches"][number];
 type Log = Batch["logs"][number];
@@ -13,15 +14,6 @@ type Log = Batch["logs"][number];
 const toInput = (d: Date) =>
   new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 16);
 const fromInput = (v: FormDataEntryValue | null) => v + ":00+07:00";
-const categories = [
-  "Trà cụ",
-  "Đồ bàn ăn",
-  "Bình hoa",
-  "Cốc và tách",
-  "Gốm trang trí",
-  "Chậu cây",
-  "Đồ gia dụng",
-];
 const steps = [
   "Luyện đất",
   "Tạo hình",
@@ -200,7 +192,7 @@ function BatchForm({ productId }: { productId: string }) {
 export function DraftQrWarning({ published }: { published: boolean }) {
   if (published) return null;
   return (
-    <p className="warning">
+    <p className="mt-2 mb-0 basis-full border-l-4 border-[#b5651d] bg-[#fff4e5] px-3 py-2 text-[#5a3a12]">
       Sản phẩm đang ở chế độ Nháp: quét mã QR sẽ báo không tìm thấy trang cho
       đến khi bạn bật &quot;Công khai trên trang triển lãm&quot;.
     </p>
@@ -225,7 +217,7 @@ function BatchQr({ batch, published }: { batch: Batch; published: boolean }) {
       </p>
     );
   return (
-    <div className="qr">
+    <div className="flex flex-wrap items-center gap-4">
       <Image
         unoptimized
         width={128}
@@ -310,7 +302,10 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
 export function ProductManager({ products }: { products: Product[] }) {
   return (
     <section aria-labelledby="products-heading">
-      <h2 id="products-heading">Sản phẩm và nhật ký sản xuất</h2>
+      <h1 id="products-heading">Sản phẩm &amp; nhật ký</h1>
+      <p className="text-sm text-brand">
+        Quản lý sản phẩm, lô sản xuất và các mốc chế tác của xưởng.
+      </p>
       <datalist id="product-categories">
         {categories.map((c) => (
           <option key={c} value={c} />
@@ -321,13 +316,18 @@ export function ProductManager({ products }: { products: Product[] }) {
           <option key={s} value={s} />
         ))}
       </datalist>
-      <details>
-        <summary>Đăng sản phẩm mới</summary>
+      <details className="my-5 rounded-xl border border-clay p-4">
+        <summary className="rounded-lg bg-brand px-4 text-white">
+          Thêm sản phẩm
+        </summary>
         <ProductForm />
       </details>
       {!products.length && <p>Xưởng chưa có sản phẩm nào.</p>}
       {products.map((p) => (
-        <details key={p.id} className="card">
+        <details
+          key={p.id}
+          className="my-4 rounded-xl border border-clay/40 bg-white px-4 py-3"
+        >
           <summary>
             {p.name} · {p.published ? "Công khai" : "Nháp"} · {p.batches.length}{" "}
             lô
@@ -338,7 +338,10 @@ export function ProductManager({ products }: { products: Product[] }) {
           <ProductForm product={p} />
           <BatchForm productId={p.id} />
           {p.batches.map((b) => (
-            <section key={b.code} className="card">
+            <section
+              key={b.code}
+              className="my-4 rounded-xl border border-clay/30 bg-peach/30 px-4 py-3"
+            >
               <h3>
                 Lô {b.code} · {b.quantity} sản phẩm
               </h3>

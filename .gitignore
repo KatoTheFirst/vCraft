@@ -7,3 +7,4 @@ next-env.d.ts
 .qa/
 .vcraft-media/
 .vcraft-local/
+.vscode

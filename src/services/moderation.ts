@@ -59,9 +59,13 @@ export async function listWorkshops(
   client: Client,
   viewer: Viewer,
   raw: Record<string, unknown>,
+  registeredView = false,
 ) {
   authorize(viewer, "ADMIN");
   const { status, q, page } = listQuery.parse(raw);
+  // The dashboard's registered view includes every non-pending status.
+  // The public API keeps its original single-status behavior by default.
+  const allRegistered = registeredView && raw.status === "ALL";
   // Prisma hands `contains` to ILIKE as is: escape its wildcards so "%" or
   // "_" match themselves instead of every row.
   const literal = q.replace(/[\\%_]/g, (c) => "\\" + c);
@@ -78,14 +82,18 @@ export async function listWorkshops(
       }
     : {};
   const rows = await client.artisanProfile.findMany({
-    where: { ...artisans, approval: status, ...search },
+    where: {
+      ...artisans,
+      approval: allRegistered ? { not: "PENDING" } : status,
+      ...search,
+    },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE + 1,
     select: row,
   });
   return {
-    status,
+    status: allRegistered ? ("ALL" as const) : status,
     q,
     page,
     hasNext: rows.length > PAGE_SIZE,

@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { listQuotes } from "@/services/quotations";
+import { pageNumber } from "@/validations/quotation";
+import { QuoteBoard } from "@/components/quote-board";
+import { requireArtisan } from "../guard";
+export default async function QuotesPage({
+  searchParams,
+}: PageProps<"/dashboard/artisan/quotes">) {
+  const user = await requireArtisan();
+  if (user.profile?.approval !== "APPROVED")
+    return (
+      <section>
+        <h1>Yêu cầu báo giá</h1>
+        <p>Xưởng cần được duyệt và đang hoạt động để nhận yêu cầu báo giá.</p>
+      </section>
+    );
+  const page = pageNumber.catch(1).parse((await searchParams).page);
+  const result = await listQuotes(db, user, page);
+  return (
+    <section>
+      <h1>Yêu cầu báo giá</h1>
+      <p className="text-sm text-brand">
+        Theo dõi yêu cầu gửi tới xưởng, chào giá và tiến độ thực hiện.
+      </p>
+      <QuoteBoard items={result.items} buyer={false} categories={[]} />
+      <nav aria-label="Trang báo giá" className="mt-5 flex flex-wrap gap-4">
+        {page > 1 && <Link href={`?page=${page - 1}`}>← Trang trước</Link>}
+        <span>Trang {page}</span>
+        {result.hasNext && <Link href={`?page=${page + 1}`}>Trang sau →</Link>}
+      </nav>
+    </section>
+  );
+}

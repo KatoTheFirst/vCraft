@@ -1,6 +1,8 @@
 "use client";
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
+import { QuoteForm, QuoteFieldError } from "./quote-form";
 import type { listQuotes } from "@/services/quotations";
 type Quote = Awaited<ReturnType<typeof listQuotes>>["items"][number];
 const labels = {
@@ -12,6 +14,7 @@ const labels = {
   DELIVERED: "Đã giao hàng",
 };
 const money = (value: string) => BigInt(value).toLocaleString("vi-VN") + " ₫";
+const money = (value: string) => BigInt(value).toLocaleString("vi-VN") + " ₫";
 const day = (value: string) =>
   new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 function dateValue(value: string) {
@@ -20,7 +23,8 @@ function dateValue(value: string) {
     .slice(0, 10);
 }
 function endOfDay(value: FormDataEntryValue | null) {
-  return new Date(value + "T23:59:59+07:00").toISOString();
+  const date = new Date(value + "T23:59:59+07:00");
+  return Number.isFinite(date.getTime()) ? date.toISOString() : "";
 }
 function DraftFields({ q }: { q?: Quote }) {
   return (
@@ -34,6 +38,7 @@ function DraftFields({ q }: { q?: Quote }) {
           required
           maxLength={120}
         />
+        <QuoteFieldError name="category" />
       </label>
       <label>
         Quy cách và yêu cầu
@@ -43,6 +48,7 @@ function DraftFields({ q }: { q?: Quote }) {
           required
           maxLength={5000}
         />
+        <QuoteFieldError name="description" />
       </label>
       <label>
         Số lượng cần đặt
@@ -53,6 +59,7 @@ function DraftFields({ q }: { q?: Quote }) {
           defaultValue={q?.quantity}
           required
         />
+        <QuoteFieldError name="quantity" />
       </label>
       <label>
         Ngân sách dự kiến (₫)
@@ -62,6 +69,7 @@ function DraftFields({ q }: { q?: Quote }) {
           min="1"
           defaultValue={q?.budget ?? ""}
         />
+        <QuoteFieldError name="budget" />
       </label>
       <label>
         Hạn giao
@@ -71,6 +79,7 @@ function DraftFields({ q }: { q?: Quote }) {
           defaultValue={q && dateValue(q.deadline)}
           required
         />
+        <QuoteFieldError name="deadline" />
       </label>
     </>
   );
@@ -87,8 +96,13 @@ export function QuoteBoard({
   const router = useRouter();
   const [busy, setBusy] = useState(false),
     [pending, refresh] = useTransition(),
-    [message, setMessage] = useState("");
+    [messages, setMessages] = useState<Record<string, string>>({});
+  const [expanded, setExpanded] = useState<string | null>(null);
   async function save(data: Record<string, unknown>, q?: Quote) {
+    if (busy || pending) return false;
+    const key = q?.id ?? "new";
+    const setMessage = (message: string) =>
+      setMessages((previous) => ({ ...previous, [key]: message }));
     setBusy(true);
     setMessage("");
     try {
@@ -130,16 +144,16 @@ export function QuoteBoard({
   }
   return (
     <>
-      <p role="status">{message}</p>
       <fieldset disabled={busy || pending}>
         <legend>{buyer ? "Mua sỉ" : "Chào giá và tiến độ"}</legend>
         {buyer && (
           <details>
             <summary>Tạo yêu cầu mua sỉ</summary>
-            <form onSubmit={(e) => submitDraft(e)}>
+            <QuoteForm onSubmit={(e) => submitDraft(e)}>
               <DraftFields />
               <button>Lưu bản nháp</button>
-            </form>
+              <p role="status">{messages.new}</p>
+            </QuoteForm>
           </details>
         )}
         <datalist id="quote-categories">
@@ -155,158 +169,192 @@ export function QuoteBoard({
           </p>
         )}
         {items.map((q) => (
-          <article key={q.id + "-" + q.version}>
-            <h2>{q.description}</h2>
-            <p>
-              {labels[q.state]} · {q.category} · {q.quantity} sản phẩm · Giao
-              trước {day(q.deadline)}
-            </p>
-            {q.mockPaidAmount ? (
-              <p>Đã thanh toán mô phỏng · {money(q.mockPaidAmount)}</p>
-            ) : (
-              buyer &&
-              ["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(
-                q.state,
-              ) && (
-                <button onClick={() => save({ action: "pay" }, q)}>
-                  Thanh toán mô phỏng ·{" "}
-                  {BigInt(
-                    q.recipients.reduce(
-                      (sum, r) =>
-                        sum +
-                        (r.bid
-                          ? BigInt(r.bid.unitPrice) *
-                            BigInt(r.bid.acceptedQuantity)
-                          : BigInt(0)),
-                      BigInt(0),
-                    ),
-                  ).toLocaleString("vi-VN")}{" "}
-                  ₫
-                </button>
-              )
-            )}
-            {q.budget && <p>Ngân sách {money(q.budget)}</p>}
-            {buyer && q.state === "DRAFT_REQUEST" && (
-              <>
-                <details>
-                  <summary>Sửa bản nháp</summary>
-                  <form onSubmit={(e) => submitDraft(e, q)}>
-                    <DraftFields q={q} />
-                    <button>Lưu thay đổi</button>
-                  </form>
-                </details>
-                <button onClick={() => save({ action: "send" }, q)}>
-                  Gửi tới xưởng phù hợp
-                </button>
-              </>
-            )}
-            {q.recipients.length > 0 && (
-              <ul>
-                {q.recipients.map(({ name, bid }, i) => (
-                  <li key={bid?.id ?? i}>
-                    <strong>{name}</strong> ·{" "}
-                    {bid ? (
-                      <>
-                        {money(bid.unitPrice)}/sản phẩm · Nhận {bid.quantity} ·
-                        Hoàn thành {day(bid.completionDate)}
-                        {bid.acceptedQuantity > 0 && (
-                          <p>
-                            Đã nhận {bid.acceptedQuantity} · Đã giao{" "}
-                            {bid.deliveredQuantity}
-                          </p>
-                        )}
-                        {buyer && q.state === "ARTISANS_BIDDING" && (
-                          <button
-                            disabled={
-                              bid.quantity < q.quantity ||
-                              Date.parse(bid.completionDate) <= Date.now()
-                            }
-                            onClick={() =>
-                              save({ action: "accept", bidId: bid.id }, q)
-                            }
-                          >
-                            Chọn xưởng
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      "Chưa chào giá"
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!buyer &&
-              ["SENT_TO_ARTISANS", "ARTISANS_BIDDING"].includes(q.state) && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const f = new FormData(e.currentTarget);
-                    void save(
-                      {
-                        action: "bid",
-                        unitPrice: Number(f.get("price")),
-                        quantity: Number(f.get("capacity")),
-                        completionDate: endOfDay(f.get("date")),
-                      },
-                      q,
-                    );
-                  }}
-                >
-                  <label>
-                    Đơn giá (₫)
-                    <input
-                      name="price"
-                      type="number"
-                      min="1"
-                      required
-                      defaultValue={q.recipients[0]?.bid?.unitPrice}
-                    />
-                  </label>
-                  <label>
-                    Số lượng có thể nhận
-                    <input
-                      name="capacity"
-                      type="number"
-                      min="1"
-                      max={q.quantity}
-                      defaultValue={
-                        q.recipients[0]?.bid?.quantity ?? q.quantity
-                      }
-                      required
-                    />
-                  </label>
-                  <label>
-                    Ngày hoàn thành
-                    <input
-                      name="date"
-                      type="date"
-                      required
-                      max={dateValue(q.deadline)}
-                      defaultValue={
-                        q.recipients[0]?.bid
-                          ? dateValue(q.recipients[0].bid.completionDate)
-                          : undefined
-                      }
-                    />
-                  </label>
-                  <button>Gửi chào giá</button>
-                </form>
+          <article
+            key={q.id}
+            className="my-2 rounded-xl border border-clay/30 bg-peach/20 px-4"
+          >
+            <h2 className="m-0! text-base!">
+              <button
+                type="button"
+                aria-expanded={expanded === q.id}
+                aria-controls={`quote-${q.id}`}
+                onClick={() => setExpanded(expanded === q.id ? null : q.id)}
+                className="flex w-full items-center gap-3 bg-transparent! p-0! text-left text-brand!"
+              >
+                <span className="min-w-0 flex-1 truncate">{q.description}</span>
+                <span className="shrink-0 rounded-full bg-white px-2 py-1 text-xs">
+                  {labels[q.state]}
+                </span>
+                <ChevronDown
+                  size={18}
+                  aria-hidden="true"
+                  className={`shrink-0 transition-transform ${expanded === q.id ? "rotate-180" : ""}`}
+                />
+              </button>
+            </h2>
+            <div
+              id={`quote-${q.id}`}
+              hidden={expanded !== q.id}
+              className="mt-4 border-t border-clay/30 pt-3"
+            >
+              <p className="whitespace-pre-wrap break-words">{q.description}</p>
+              <p role="status" className="text-sm">
+                {messages[q.id]}
+              </p>
+              <p>
+                {labels[q.state]} · {q.category} · {q.quantity} sản phẩm · Giao
+                trước {day(q.deadline)}
+              </p>
+              {q.mockPaidAmount ? (
+                <p>Đã thanh toán mô phỏng · {money(q.mockPaidAmount)}</p>
+              ) : (
+                buyer &&
+                ["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(
+                  q.state,
+                ) && (
+                  <button onClick={() => save({ action: "pay" }, q)}>
+                    Thanh toán mô phỏng ·{" "}
+                    {BigInt(
+                      q.recipients.reduce(
+                        (sum, r) =>
+                          sum +
+                          (r.bid
+                            ? BigInt(r.bid.unitPrice) *
+                              BigInt(r.bid.acceptedQuantity)
+                            : BigInt(0)),
+                        BigInt(0),
+                      ),
+                    ).toLocaleString("vi-VN")}{" "}
+                    ₫
+                  </button>
+                )
               )}
-            {!buyer &&
-              q.recipients.some(
-                (r) =>
-                  r.bid && r.bid.acceptedQuantity > r.bid.deliveredQuantity,
-              ) &&
-              (q.state === "BUYER_ACCEPTED" ? (
-                <button onClick={() => save({ action: "start" }, q)}>
-                  Bắt đầu sản xuất
-                </button>
-              ) : q.state === "IN_PRODUCTION" ? (
-                <button onClick={() => save({ action: "deliver" }, q)}>
-                  Xác nhận đã giao hàng
-                </button>
-              ) : null)}
+              {q.budget && <p>Ngân sách {money(q.budget)}</p>}
+              {buyer && q.state === "DRAFT_REQUEST" && (
+                <>
+                  <details>
+                    <summary>Sửa bản nháp</summary>
+                    <QuoteForm onSubmit={(e) => submitDraft(e, q)}>
+                      <DraftFields q={q} />
+                      <button>Lưu thay đổi</button>
+                    </QuoteForm>
+                  </details>
+                  <button onClick={() => save({ action: "send" }, q)}>
+                    Gửi tới xưởng phù hợp
+                  </button>
+                </>
+              )}
+              {q.recipients.length > 0 && (
+                <ul>
+                  {q.recipients.map(({ name, bid }, i) => (
+                    <li key={bid?.id ?? i}>
+                      <strong>{name}</strong> ·{" "}
+                      {bid ? (
+                        <>
+                          {money(bid.unitPrice)}/sản phẩm · Nhận {bid.quantity}{" "}
+                          · Hoàn thành {day(bid.completionDate)}
+                          {bid.acceptedQuantity > 0 && (
+                            <p>
+                              Đã nhận {bid.acceptedQuantity} · Đã giao{" "}
+                              {bid.deliveredQuantity}
+                            </p>
+                          )}
+                          {buyer && q.state === "ARTISANS_BIDDING" && (
+                            <button
+                              disabled={
+                                bid.quantity < q.quantity ||
+                                Date.parse(bid.completionDate) <= Date.now()
+                              }
+                              onClick={() =>
+                                save({ action: "accept", bidId: bid.id }, q)
+                              }
+                            >
+                              Chọn xưởng
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        "Chưa chào giá"
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!buyer &&
+                ["SENT_TO_ARTISANS", "ARTISANS_BIDDING"].includes(q.state) && (
+                  <QuoteForm
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget);
+                      void save(
+                        {
+                          action: "bid",
+                          unitPrice: Number(f.get("price")),
+                          quantity: Number(f.get("capacity")),
+                          completionDate: endOfDay(f.get("date")),
+                        },
+                        q,
+                      );
+                    }}
+                  >
+                    <label>
+                      Đơn giá (₫)
+                      <input
+                        name="price"
+                        type="number"
+                        min="1"
+                        required
+                        defaultValue={q.recipients[0]?.bid?.unitPrice}
+                      />
+                      <QuoteFieldError name="price" />
+                    </label>
+                    <label>
+                      Số lượng có thể nhận
+                      <input
+                        name="capacity"
+                        type="number"
+                        min="1"
+                        max={q.quantity}
+                        defaultValue={
+                          q.recipients[0]?.bid?.quantity ?? q.quantity
+                        }
+                        required
+                      />
+                      <QuoteFieldError name="capacity" />
+                    </label>
+                    <label>
+                      Ngày hoàn thành
+                      <input
+                        name="date"
+                        type="date"
+                        required
+                        max={dateValue(q.deadline)}
+                        defaultValue={
+                          q.recipients[0]?.bid
+                            ? dateValue(q.recipients[0].bid.completionDate)
+                            : undefined
+                        }
+                      />
+                      <QuoteFieldError name="date" />
+                    </label>
+                    <button>Gửi chào giá</button>
+                  </QuoteForm>
+                )}
+              {!buyer &&
+                q.recipients.some(
+                  (r) =>
+                    r.bid && r.bid.acceptedQuantity > r.bid.deliveredQuantity,
+                ) &&
+                (q.state === "BUYER_ACCEPTED" ? (
+                  <button onClick={() => save({ action: "start" }, q)}>
+                    Bắt đầu sản xuất
+                  </button>
+                ) : q.state === "IN_PRODUCTION" ? (
+                  <button onClick={() => save({ action: "deliver" }, q)}>
+                    Xác nhận đã giao hàng
+                  </button>
+                ) : null)}
+            </div>
           </article>
         ))}
       </fieldset>

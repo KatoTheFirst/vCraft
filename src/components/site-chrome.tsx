@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { Search } from "lucide-react";
+import { currentUser } from "@/services/auth";
+import { Logout } from "@/components/logout";
+import { destinations } from "@/lib/policy";
+
+export async function SiteHeader() {
+  const user = await currentUser();
+
+  return (
+    <header className="sticky top-0 z-50 bg-brand group-has-[[data-login-page]]/site:hidden max-lg:group-has-[[data-dashboard]]/site:static">
+      <nav
+        className="mx-auto flex max-w-[70rem] flex-wrap items-center gap-4 px-[clamp(1rem,4vw,3rem)] py-3 text-white [&_a]:font-bold [&_a]:text-white [&_a]:no-underline"
+        aria-label="Điều hướng chính"
+      >
+        <Link href="/" className="mr-auto text-2xl">
+          vCraft
+        </Link>
+        <form
+          action="/products"
+          method="get"
+          role="search"
+          className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#b5651d]"
+        >
+          <input
+            className="min-w-0 flex-1 rounded-full! border-0! bg-transparent! text-ink! focus:outline-none!"
+            type="search"
+            name="q"
+            maxLength={120}
+            placeholder="Tìm kiếm sản phẩm"
+            aria-label="Tìm kiếm"
+          />
+          <button
+            type="submit"
+            aria-label="Tìm kiếm sản phẩm"
+            className="bg-transparent p-2 text-brand"
+          >
+            <Search size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </form>
+        <div className="order-4 flex w-full justify-between gap-4 text-sm md:order-none md:w-auto">
+          <Link href="/">Trang chủ</Link>
+          <Link href="/products">Sản phẩm</Link>
+          <Link href="/news">Tin tức</Link>
+        </div>
+        {user ? (
+          <>
+            <Link href={destinations[user.role]} className="max-w-44 text-sm">
+              <span className="block truncate">{user.name}</span>
+              <span className="block text-xs font-normal">
+                {user.role === "ARTISAN"
+                  ? "Nghệ nhân"
+                  : user.role === "ADMIN"
+                    ? "Quản trị viên"
+                    : "Khách hàng"}
+              </span>
+            </Link>
+            <Logout />
+          </>
+        ) : (
+          <>
+            <Link href="/login">Đăng nhập</Link>
+          </>
+        )}
+      </nav>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="flex justify-between bg-brand px-[max(1.25rem,calc((100%-58rem)/2))] py-6 text-white uppercase [&_span]:normal-case group-has-[[data-login-page]]/site:hidden group-has-[[data-dashboard]]/site:py-3 group-has-[[data-dashboard]]/site:text-sm">
+      <strong>VCRAFT</strong>
+      <span>footer đơn giản</span>
+    </footer>
+  );
+}
