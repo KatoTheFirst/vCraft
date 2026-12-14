@@ -18,3 +18,8 @@ export function hasPosition(
     Math.abs(a.longitude) <= 180
   );
 }
+// The only place a Google Maps URL is built. It takes numbers that already
+// passed hasPosition(), so nothing else can reach the query string.
+export function directionsUrl(a: { latitude: number; longitude: number }) {
+  return `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: `${a.latitude},${a.longitude}` })}`;
+}

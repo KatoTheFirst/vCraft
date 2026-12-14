@@ -5,7 +5,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import { divIcon, latLngBounds, type Marker as LeafletMarker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { ArtisanMapProps } from "./artisan-map";
-import { hasPosition, type MapArtisan } from "./types";
+import { directionsUrl, hasPosition, type MapArtisan } from "./types";
 const icon = divIcon({
   className: "vcraft-map-pin",
   html: '<span style="display:block;width:22px;height:22px;border:3px solid white;border-radius:50%;background:#754d41;box-shadow:0 1px 5px #333"></span>',
@@ -67,7 +67,7 @@ function Pin({
           </Link>
           {(directory || showDirections) && (
             <a
-              href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: `${artisan.latitude},${artisan.longitude}` })}`}
+              href={directionsUrl(artisan)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block rounded bg-brand px-3 py-2 text-center text-white! no-underline!"
