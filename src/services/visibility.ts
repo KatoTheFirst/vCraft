@@ -17,7 +17,11 @@ const logs = {
 const workshop = {
   select: { slug: true, name: true, village: { select: { name: true } } },
 } satisfies Prisma.ArtisanProfileDefaultArgs;
+// Ids are cuids. Anything else (NUL, markup, paths) is just "not found" and
+// never reaches PostgreSQL, which rejects NUL with an error.
+const productId = /^[A-Za-z0-9_-]{1,64}$/;
 export async function publicProduct(client: Client, id: string) {
+  if (!productId.test(id)) return null;
   const product = await client.product.findFirst({
     where: { id, ...publicProductWhere },
     select: {
