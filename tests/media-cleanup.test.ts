@@ -1,4 +1,5 @@
 import test from "node:test";
+import { dbReachable } from "./db-reachable";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, readdir, rm, utimes, writeFile } from "node:fs/promises";
@@ -9,7 +10,8 @@ import { cleanupMedia } from "../src/services/media-cleanup";
 test(
   "cleanup lists by default and with --apply only removes old, unreferenced images",
   { skip: !process.env.TEST_DATABASE_URL },
-  async () => {
+  async (t) => {
+    if (!(await dbReachable())) return t.skip("database not reachable");
     const client = new PrismaClient({
       datasourceUrl: process.env.TEST_DATABASE_URL,
     });
