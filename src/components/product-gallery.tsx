@@ -1,4 +1,5 @@
 "use client";
+import { NoImage } from "./no-image";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -27,12 +28,7 @@ export function ProductGallery({
   useEffect(() => {
     thumbApi?.scrollTo(selected);
   }, [thumbApi, selected]);
-  if (!images.length)
-    return (
-      <div className="grid min-h-64 place-items-center rounded-xl bg-white text-brand">
-        Sản phẩm chưa có hình ảnh.
-      </div>
-    );
+  if (!images.length) return <NoImage className="min-h-64 w-full" />;
   return (
     <section
       aria-label={`Hình ảnh ${name}`}

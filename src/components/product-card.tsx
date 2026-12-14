@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { NoImage } from "./no-image";
 
 export type ProductCardData = {
   id: string;
@@ -27,9 +28,7 @@ export function ProductCard({
           className="aspect-square w-full rounded-lg object-cover"
         />
       ) : (
-        <div className="grid aspect-square place-items-center rounded-lg bg-peach p-3 text-center text-sm text-brand">
-          Chưa có hình ảnh
-        </div>
+        <NoImage className="aspect-square w-full" />
       )}
       <h3 className="my-2 break-words text-sm font-normal">{product.name}</h3>
       <p className="mt-auto mb-2 text-lg text-brand">
