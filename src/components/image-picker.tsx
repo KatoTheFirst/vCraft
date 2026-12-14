@@ -24,49 +24,61 @@ export function ImagePicker({
   return (
     <fieldset disabled={disabled || busy}>
       <legend>{label}</legend>
-      <input
-        type="file"
-        multiple
-        aria-label={"Tải " + label.toLowerCase()}
-        accept="image/jpeg,image/png,image/webp"
-        onChange={async (e) => {
-          if (disabled || busy) return;
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = "";
-          if (!files.length) return;
-          if (
-            files.length > 6 ||
-            files.some((f) => f.size > 5 * 1024 * 1024) ||
-            urls.length + files.length > max
-          )
-            return setStatus(`Tối đa 6 ảnh/lượt, 5 MiB/ảnh và ${max} ảnh.`);
-          setBusy(true);
-          onBusyChange?.(true);
-          setStatus("Đang xử lý ảnh…");
-          try {
-            const form = new FormData();
-            form.set("purpose", purpose);
-            files.forEach((f) => form.append("files", f));
-            const r = await fetch("/api/v1/uploads", {
-              method: "POST",
-              body: form,
-            });
-            const result = await r.json();
-            if (!r.ok) throw new Error(result.message);
-            onChange([
-              ...urls,
-              ...result.data.map((a: { url: string }) => a.url),
-            ]);
-            setStatus("Đã tải ảnh. Nhấn Lưu để cập nhật.");
-          } catch (err) {
-            setStatus(err instanceof Error ? err.message : "Tải ảnh thất bại.");
-          } finally {
-            setBusy(false);
-            onBusyChange?.(false);
-          }
-        }}
-      />
-      <div className="flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
+      {/* The native file input is English and clips on 375px: show a label-button. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <label className="inline-block cursor-pointer rounded-lg border border-clay bg-white px-3 py-2 text-sm font-bold text-brand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#b5651d]">
+          Chọn ảnh
+          <input
+            className="sr-only"
+            type="file"
+            multiple
+            aria-label={"Tải " + label.toLowerCase()}
+            accept="image/jpeg,image/png,image/webp"
+            onChange={async (e) => {
+              if (disabled || busy) return;
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (!files.length) return;
+              if (
+                files.length > 6 ||
+                files.some((f) => f.size > 5 * 1024 * 1024) ||
+                urls.length + files.length > max
+              )
+                return setStatus(`Tối đa 6 ảnh/lượt, 5 MiB/ảnh và ${max} ảnh.`);
+              setBusy(true);
+              onBusyChange?.(true);
+              setStatus("Đang xử lý ảnh…");
+              try {
+                const form = new FormData();
+                form.set("purpose", purpose);
+                files.forEach((f) => form.append("files", f));
+                const r = await fetch("/api/v1/uploads", {
+                  method: "POST",
+                  body: form,
+                });
+                const result = await r.json();
+                if (!r.ok) throw new Error(result.message);
+                onChange([
+                  ...urls,
+                  ...result.data.map((a: { url: string }) => a.url),
+                ]);
+                setStatus("Đã tải ảnh. Nhấn Lưu để cập nhật.");
+              } catch (err) {
+                setStatus(
+                  err instanceof Error ? err.message : "Tải ảnh thất bại.",
+                );
+              } finally {
+                setBusy(false);
+                onBusyChange?.(false);
+              }
+            }}
+          />
+        </label>
+        <span className="text-sm whitespace-nowrap" aria-live="polite">
+          {urls.length ? `Đã chọn ${urls.length} ảnh` : "Chưa chọn ảnh"}
+        </span>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-4 [&_figure]:m-0 [&_img]:block [&_img]:max-w-full [&_img]:object-contain">
         {urls.map((url, i) => (
           <figure key={url} className="relative inline-block">
             <Image
