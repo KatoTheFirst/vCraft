@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { QuoteForm, QuoteFieldError } from "./quote-form";
 import type { listQuotes } from "@/services/quotations";
+import { categories } from "@/lib/product-categories";
 type Quote = Awaited<ReturnType<typeof listQuotes>>["items"][number];
 const labels = {
   DRAFT_REQUEST: "Bản nháp",
@@ -30,13 +31,32 @@ function DraftFields({ q }: { q?: Quote }) {
     <>
       <label>
         Phân loại sản phẩm
-        <input
+        <select
           name="category"
-          list="quote-categories"
-          defaultValue={q?.category ?? ""}
+          defaultValue={
+            q?.category &&
+            (categories as readonly string[]).includes(q.category)
+              ? q.category
+              : ""
+          }
           required
-          maxLength={120}
-        />
+        >
+          <option value="" disabled>
+            Chọn phân loại
+          </option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        {q?.category &&
+          !(categories as readonly string[]).includes(q.category) && (
+            <small>
+              Phân loại cũ “{q.category}” không còn trong danh sách. Hãy chọn
+              lại.
+            </small>
+          )}
         <QuoteFieldError name="category" />
       </label>
       <label>
@@ -86,11 +106,9 @@ function DraftFields({ q }: { q?: Quote }) {
 export function QuoteBoard({
   items,
   buyer,
-  categories,
 }: {
   items: Quote[];
   buyer: boolean;
-  categories: string[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false),
@@ -155,11 +173,6 @@ export function QuoteBoard({
             </QuoteForm>
           </details>
         )}
-        <datalist id="quote-categories">
-          {categories.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
         {!items.length && (
           <p>
             {buyer

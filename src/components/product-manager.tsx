@@ -57,26 +57,32 @@ function submit(handler: (form: HTMLFormElement) => Promise<unknown>) {
 }
 function ProductForm({ product }: { product?: Product }) {
   const [images, setImages] = useState(product?.images ?? []);
+  const [pickError, setPickError] = useState("");
   const { busy, message, send } = useSend();
+  const current = product ? [product.category, ...product.extraCategories] : [];
+  // Categories saved before the fixed list may not be on it any more.
+  const legacy = current.filter(
+    (c) => !(categories as readonly string[]).includes(c),
+  );
   return (
     <form
       onSubmit={submit(async (form) => {
         const f = new FormData(form);
-        const names = [
-          ...new Set(
-            String(f.get("category"))
-              .split(",")
-              .map((n) => n.trim())
-              .filter(Boolean),
-          ),
-        ];
+        const picked = f.getAll("categories").map(String);
+        if (!picked.length) return setPickError("Chọn ít nhất một phân loại.");
+        setPickError("");
+        // Keep the stored primary category when it is still selected.
+        const primary =
+          product && picked.includes(product.category)
+            ? product.category
+            : picked[0];
         const ok = await send(
           product ? "/api/v1/products/" + product.id : "/api/v1/products",
           product ? "PUT" : "POST",
           {
             name: f.get("name"),
-            category: names[0],
-            extraCategories: names.slice(1),
+            category: primary,
+            extraCategories: picked.filter((c) => c !== primary),
             price: Number(f.get("price")),
             story: f.get("story"),
             published: f.has("published"),
@@ -101,19 +107,34 @@ function ProductForm({ product }: { product?: Product }) {
             defaultValue={product?.name}
           />
         </label>
-        <label>
-          Phân loại (phân cách bằng dấu phẩy)
-          <input
-            name="category"
-            required
-            maxLength={1220}
-            list="product-categories"
-            defaultValue={
-              product &&
-              [product.category, ...product.extraCategories].join(", ")
-            }
-          />
-        </label>
+        <fieldset
+          aria-describedby={pickError ? "category-error" : undefined}
+          className="my-3"
+        >
+          <legend>Phân loại (chọn ít nhất một)</legend>
+          {categories.map((c) => (
+            <label key={c} className="my-1 flex items-center gap-2">
+              <input
+                type="checkbox"
+                name="categories"
+                value={c}
+                defaultChecked={current.includes(c)}
+              />
+              {c}
+            </label>
+          ))}
+          {legacy.length > 0 && (
+            <p>
+              Phân loại cũ không còn trong danh sách: {legacy.join(", ")}. Hãy
+              chọn lại ở trên rồi lưu.
+            </p>
+          )}
+          {pickError && (
+            <p id="category-error" role="alert">
+              {pickError}
+            </p>
+          )}
+        </fieldset>
         <label>
           Giá tham khảo (VND)
           <input
@@ -306,11 +327,6 @@ export function ProductManager({ products }: { products: Product[] }) {
       <p className="text-sm text-brand">
         Quản lý sản phẩm, lô sản xuất và các mốc chế tác của xưởng.
       </p>
-      <datalist id="product-categories">
-        {categories.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
       <datalist id="production-steps">
         {steps.map((s) => (
           <option key={s} value={s} />
