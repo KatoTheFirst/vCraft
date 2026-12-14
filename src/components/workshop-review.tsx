@@ -38,7 +38,7 @@ export function OpenOrdersWarning({ count }: { count: number }) {
   if (!count) return null;
   return (
     <p className="warning">
-      Xưởng đang có {count} đơn sỉ dở dang (BUYER_ACCEPTED/IN_PRODUCTION). Nếu
+      Xưởng đang có {count} đơn sỉ dở dang (đã chốt hoặc đang sản xuất). Nếu
       khóa, các đơn này sẽ dừng lại cho tới khi xưởng được mở khóa.
     </p>
   );
@@ -182,11 +182,19 @@ export function WorkshopReviewList({ items }: { items: Workshop[] }) {
                 {w.user.name}
                 <br />
                 <small>
-                  {w.user.email}
+                  {/* Break at dots and before "@", never inside a word. */}
+                  {w.user.email.split(/(?=[.@])/).map((part, i) => (
+                    <span key={i}>
+                      {i > 0 && <wbr />}
+                      {part}
+                    </span>
+                  ))}
                   {w.user.phone && " · " + w.user.phone}
                 </small>
               </td>
-              <td data-label="Đăng ký">{dateVN(w.createdAt)}</td>
+              <td data-label="Đăng ký" className="md:whitespace-nowrap">
+                {dateVN(w.createdAt)}
+              </td>
               <td data-label="Chứng nhận" className="num">
                 {w.certificates.length}
               </td>
@@ -197,7 +205,7 @@ export function WorkshopReviewList({ items }: { items: Workshop[] }) {
               </td>
               <td data-label="Thao tác">
                 <Link
-                  className="inline-block min-h-11 rounded-lg border border-clay px-3 py-2 text-sm no-underline"
+                  className="inline-block min-h-11 rounded-lg border border-clay px-3 py-2 text-sm whitespace-nowrap no-underline"
                   href={"/admin/workshops/" + w.id}
                 >
                   Xem hồ sơ
