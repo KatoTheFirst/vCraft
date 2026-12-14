@@ -1,11 +1,12 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { publicNews } from "./news";
+import { publicProductWhere } from "./visibility";
 
 export async function landingContent() {
   const [products, news] = await Promise.all([
     db.product.findMany({
-      where: { published: true },
+      where: publicProductWhere,
       orderBy: { createdAt: "desc" },
       take: 10,
       select: {
