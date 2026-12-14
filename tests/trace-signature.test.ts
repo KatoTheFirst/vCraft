@@ -65,7 +65,7 @@ test(
       assert.ok(!r.text.includes(step), "no timeline " + path);
     }
     // The artisan dashboard links to the signed page, built on the server.
-    const dashboard = await call("/dashboard/artisan");
+    const dashboard = await call("/dashboard/artisan/products");
     assert.ok(
       dashboard.text.includes(`href="${a.path}"`),
       "signed dashboard link",

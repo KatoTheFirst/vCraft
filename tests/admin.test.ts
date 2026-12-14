@@ -112,10 +112,10 @@ test(
         "/admin/workshops?q=" + encodeURIComponent(a.email),
       );
       assert.equal(listPage.status, 200);
-      assert.match(
-        listPage.text,
-        /<option[^>]*value="PENDING"[^>]*>Chờ duyệt<\/option>/,
-      );
+      // The status filter is a pair of tabs now (was a <select>): the pending
+      // tab is the default and the searched workshop shows up in the table.
+      assert.ok(listPage.text.includes("Chờ duyệt"), "pending tab label");
+      assert.ok(listPage.text.includes(a.email), "searched row is listed");
       const detailPage = await admin("/admin/workshops/" + id);
       assert.equal(detailPage.status, 200);
       assert.ok(
@@ -474,10 +474,18 @@ test("admin pages answer real 404 and 307 status codes", { skip }, async () => {
     await admin("/api/v1/auth/login", "POST", { email, password });
     // Streaming under loading.tsx used to send 200 before notFound()/redirect().
     assert.equal((await admin("/admin/workshops/khong-ton-tai")).status, 404);
+    // /admin is the overview page now (it used to redirect to the list).
     const home = await admin("/admin");
-    assert.equal(home.status, 307);
-    assert.match(home.location ?? "", /\/admin\/workshops$/);
+    assert.equal(home.status, 200);
+    assert.ok(home.text.includes("Quản trị hệ thống"));
     assert.equal((await admin("/admin/workshops")).status, 200);
+    // Outsiders still get a real redirect, never a streamed 200.
+    const outsider = client();
+    for (const path of ["/admin", "/admin/workshops", "/admin/workshops/x"]) {
+      const r = await outsider(path);
+      assert.equal(r.status, 307, path);
+      assert.match(r.location ?? "", /\/login$/);
+    }
   } finally {
     await db.$disconnect();
   }

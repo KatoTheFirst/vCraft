@@ -234,7 +234,7 @@ test(
         "admin page html " + page,
       );
       assert.equal(
-        (await buyer.call("/dashboard/quotes?page=" + page)).status,
+        (await buyer.call("/dashboard/buyer/quotes?page=" + page)).status,
         200,
         "quotes page html " + page,
       );

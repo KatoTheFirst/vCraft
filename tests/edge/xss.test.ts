@@ -94,11 +94,17 @@ test(
       "pname",
       "log",
     ]);
-    assertEscaped(await call("/dashboard/artisan"), "dashboard nghệ nhân", [
-      "ws",
-      "pname",
-      "log",
-    ]);
+    // The dashboard was split: workshop text lives on /profile, products on /products.
+    assertEscaped(
+      await call("/dashboard/artisan/profile"),
+      "dashboard hồ sơ xưởng",
+      ["ws", "story", "history"],
+    );
+    assertEscaped(
+      await call("/dashboard/artisan/products"),
+      "dashboard sản phẩm",
+      ["pname", "log"],
+    );
     // Quotes: description and category shown to the buyer.
     const buyer = await newUser("BUYER", "PENDING", payload("buyer"));
     assert.equal(
@@ -116,10 +122,11 @@ test(
       ).status,
       201,
     );
-    assertEscaped(await buyer.call("/dashboard/quotes"), "trang báo giá", [
-      "qcat",
-      "qdesc",
-    ]);
+    assertEscaped(
+      await buyer.call("/dashboard/buyer/quotes"),
+      "trang báo giá",
+      ["qcat", "qdesc"],
+    );
     assertEscaped(await buyer.call("/dashboard/buyer"), "dashboard khách", [
       "buyer",
     ]);
@@ -163,7 +170,7 @@ test(
     const evil = encodeURIComponent(payload("url"));
     const pages: [string, ReturnType<typeof client>][] = [
       [`/admin/workshops?q=${evil}&status=${evil}&page=${evil}`, admin],
-      [`/dashboard/quotes?page=${evil}`, buyer.call],
+      [`/dashboard/buyer/quotes?page=${evil}`, buyer.call],
       [`/login?registered=${evil}`, client()],
     ];
     for (const [path, call] of pages) {
