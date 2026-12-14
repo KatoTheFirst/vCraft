@@ -96,3 +96,60 @@ test(
     assert.match(ok.text, /href="\/products\?[^"]*sort=price-asc/);
   },
 );
+test(
+  "the timeline lists steps by date on the product page and the signed trace page",
+  { skip },
+  async () => {
+    const owner = await newUser("ARTISAN", "APPROVED");
+    const id = (
+      await owner.call("/api/v1/products", { method: "POST", json: product() })
+    ).json.data.id as string;
+    const code = (
+      await owner.call(`/api/v1/products/${id}/batches`, {
+        method: "POST",
+        json: { quantity: 9 },
+      })
+    ).json.data.code as string;
+    // Entered out of order on purpose.
+    const steps: [string, number][] = [
+      ["Nung lò xếp thứ ba", -2],
+      ["Luyện đất xếp thứ nhất", -9],
+      ["Vẽ men xếp thứ hai", -5],
+    ];
+    for (const [title, d] of steps)
+      await owner.call(`/api/v1/batches/${code}/logs`, {
+        method: "POST",
+        json: {
+          occurredAt: new Date(Date.now() + d * 864e5).toISOString(),
+          title,
+          images: [],
+        },
+      });
+    const signed = new URL(
+      (
+        await owner.call(`/api/v1/batches/${code}/qr`, {
+          method: "POST",
+          json: {},
+        })
+      ).json.data.traceUrl,
+    ).pathname;
+    const order = [
+      "Luyện đất xếp thứ nhất",
+      "Vẽ men xếp thứ hai",
+      "Nung lò xếp thứ ba",
+    ];
+    for (const path of [`/products/${id}`, signed, `/trace/${code}`]) {
+      const html = (await client()(path)).text;
+      const at = order.map((t) => html.indexOf(t));
+      assert.ok(
+        at.every((i) => i >= 0),
+        `${path}: all steps shown`,
+      );
+      assert.deepEqual(
+        at,
+        [...at].sort((a, b) => a - b),
+        `${path}: oldest step first`,
+      );
+    }
+  },
+);

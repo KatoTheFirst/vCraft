@@ -260,6 +260,28 @@ test("route × role matrix", { skip }, async () => {
       undefined,
       [404, 404, 404, 404, 404, 404, 200, 404],
     ],
+    // Account (buyers only) and public news.
+    [
+      "Đổi thông tin tài khoản (body rỗng)",
+      "PATCH",
+      "/api/v1/account",
+      {},
+      [401, 400, 400, 403, 403, 403, 403, 403],
+    ],
+    [
+      "Đổi mật khẩu (body rỗng)",
+      "POST",
+      "/api/v1/account/password",
+      {},
+      [401, 400, 400, 403, 403, 403, 403, 403],
+    ],
+    [
+      "Tìm tin tức",
+      "GET",
+      "/api/v1/news?q=gom",
+      undefined,
+      [200, 200, 200, 200, 200, 200, 200, 200],
+    ],
     // Pages. A redirect (307) is the guard: anonymous goes to /login, a wrong
     // role goes to its own dashboard. Pending and suspended artisans may open
     // the artisan pages, which show a notice instead of the forms.
