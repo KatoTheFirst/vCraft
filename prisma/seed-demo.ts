@@ -256,7 +256,7 @@ const products: {
     price: 180000,
     published: true,
     story: "Chậu có lỗ thoát nước, đáy phẳng.",
-    photos: ["13", "24"],
+    photos: ["24", "13"],
   },
   {
     key: "binh-ngoc-cao",
@@ -276,7 +276,7 @@ const products: {
     price: 95000,
     published: true,
     story: "Cốc dày vừa phải, giữ nóng tốt.",
-    photos: ["03", "24"],
+    photos: ["18", "03"],
   },
   {
     key: "hu-gia-vi",
@@ -286,7 +286,7 @@ const products: {
     price: 160000,
     published: true,
     story: "Hũ nhỏ có nắp, đậy kín.",
-    photos: ["13"],
+    photos: ["23"],
   },
   {
     key: "tuong-lon",
@@ -326,7 +326,7 @@ const products: {
     price: 210000,
     published: true,
     story: "Bát tô cho canh, phở.",
-    photos: ["03"],
+    photos: ["19"],
   },
   {
     key: "chau-lan",
@@ -347,7 +347,7 @@ const products: {
     price: 130000,
     published: true,
     story: "Sản phẩm của xưởng đang bị tạm khóa, khách không thấy.",
-    photos: ["13"],
+    photos: ["28"],
   },
 ];
 
@@ -504,7 +504,7 @@ async function main() {
   };
   const admin = await person(
     "admin.demo@example.test",
-    "Ban quản lý làng nghề (demo)",
+    "BQL làng nghề",
     "ADMIN",
   );
   const buyers = {

@@ -51,7 +51,7 @@ export function DashboardNavigation({
               strokeWidth={1.7}
               aria-hidden="true"
             />
-            <span>{item.label}</span>
+            <span className="text-balance">{item.label}</span>
           </Link>
         );
       })}

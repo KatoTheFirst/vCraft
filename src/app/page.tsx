@@ -48,6 +48,11 @@ export default async function Home() {
           sizes="100vw"
           className="z-0 object-cover object-center brightness-[0.76]"
         />
+        {/* Dark gradient under the title keeps white text above 4.5:1 on any part of the photo. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-0 bg-linear-to-r from-[#24130f]/80 via-[#24130f]/50 to-[#24130f]/10 max-md:bg-linear-to-b max-md:from-[#24130f]/70 max-md:to-[#24130f]/30"
+        />
         <div className="relative z-1 mx-auto flex h-full min-h-[inherit] max-w-280 flex-col justify-center px-[clamp(1.25rem,7vw,4rem)] py-[clamp(6rem,18vw,12rem)] font-serif italic uppercase [text-shadow:0_2px_4px_#24130f] [&_p]:m-0 [&_h1]:m-0 [&_h1]:mt-[0.2rem] [&_p]:max-w-108 [&_h1]:max-w-108 [&_p]:text-[clamp(1.4rem,7vw,2.1rem)] [&_h1]:text-[clamp(1.4rem,7vw,2.1rem)] md:[&_p]:text-[clamp(1.75rem,5vw,3.2rem)] md:[&_h1]:text-[clamp(1.75rem,5vw,3.2rem)] [&_p]:leading-[1.05] [&_h1]:leading-[1.05]">
           <p>Làng nghề truyền thống</p>
           <h1>- Nét đẹp văn hóa Việt Nam</h1>

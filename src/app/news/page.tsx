@@ -24,7 +24,7 @@ export default async function NewsPage() {
               ))}
             </aside>
           </section>
-          <p className="mt-8 text-sm text-brand">
+          <p className="mt-8 text-sm text-ink">
             Phân loại tin tức sẽ được bổ sung sau. Các mục bên dưới hiện hiển
             thị những bài viết mới nhất.
           </p>

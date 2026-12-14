@@ -41,7 +41,7 @@ export default async function ProductsPage({
               name="q"
               defaultValue={query.q}
               maxLength={120}
-              placeholder="Tên sản phẩm hoặc xưởng"
+              placeholder="Sản phẩm, xưởng…"
             />
           </label>
           <details open className="border-b border-line py-3">
@@ -79,6 +79,7 @@ export default async function ProductsPage({
                 max="999999999999"
                 step="1"
                 name="min"
+                placeholder="Từ (đ)"
                 defaultValue={query.min}
               />
             </label>
@@ -90,6 +91,7 @@ export default async function ProductsPage({
                 max="999999999999"
                 step="1"
                 name="max"
+                placeholder="Đến (đ)"
                 defaultValue={query.max}
               />
             </label>

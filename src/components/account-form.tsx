@@ -59,7 +59,7 @@ export function AccountForm({ register = false }: { register?: boolean }) {
                 name="phone"
                 type="tel"
                 autoComplete="tel"
-                placeholder="0912345678"
+                placeholder="VD: 0912 345 678"
                 required
               />
             </label>
