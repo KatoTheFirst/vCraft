@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 export default function AdminError({ reset }: { reset: () => void }) {
   return (
     <section role="alert">
@@ -6,7 +7,8 @@ export default function AdminError({ reset }: { reset: () => void }) {
       <p>Có lỗi khi đọc dữ liệu. Thử lại, nếu vẫn lỗi hãy báo kỹ thuật.</p>
       <button type="button" onClick={reset}>
         Thử lại
-      </button>
+      </button>{" "}
+      <Link href="/">Về trang chủ</Link>
     </section>
   );
 }
