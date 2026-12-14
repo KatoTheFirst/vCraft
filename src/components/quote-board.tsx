@@ -14,7 +14,6 @@ const labels = {
   DELIVERED: "Đã giao hàng",
 };
 const money = (value: string) => BigInt(value).toLocaleString("vi-VN") + " ₫";
-const money = (value: string) => BigInt(value).toLocaleString("vi-VN") + " ₫";
 const day = (value: string) =>
   new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 function dateValue(value: string) {
