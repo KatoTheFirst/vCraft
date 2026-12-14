@@ -13,6 +13,8 @@ npm run db:seed
 npm run dev
 ```
 
+Dữ liệu và kịch bản demo (xưởng, sản phẩm, lô, báo giá, tem QR in được): `npm run db:seed:demo` và `npm run demo:qr`, xem [docs/demo.md](docs/demo.md).
+
 Truy cập `/artisan/xuong-gom-demo`, `/trace/BATCH-001` hoặc `/api/v1/villages/bat-trang`. Seed thêm dữ liệu minh họa trong transaction, giữ nguyên các bản ghi đã có. Ba tài khoản demo dùng cho liên kết dữ liệu. Để bật đăng nhập cho các tài khoản demo local, đặt DEMO_PASSWORD trước khi seed. Script chỉ đặt mật khẩu cho các tài khoản demo chưa có mật khẩu.
 
 ## Kiểm tra và triển khai

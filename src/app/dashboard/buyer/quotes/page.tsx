@@ -12,28 +12,12 @@ export default async function Quotes({
   const user = await requireBuyer();
   const page = pageNumber.catch(1).parse((await searchParams).page);
   const result = await listQuotes(db, user, page);
-  const categories =
-    user.role === "BUYER"
-      ? await db.product.groupBy({
-          by: ["category", "extraCategories"],
-          where: { published: true, artisan: { approval: "APPROVED" } },
-          orderBy: { category: "asc" },
-        })
-      : [];
   return (
     <>
       <h1>
         {user.role === "BUYER" ? "Yêu cầu báo giá" : "Yêu cầu gửi tới xưởng"}
       </h1>
-      <QuoteBoard
-        items={result.items}
-        buyer={user.role === "BUYER"}
-        categories={[
-          ...new Set(
-            categories.flatMap((c) => [c.category, ...c.extraCategories]),
-          ),
-        ].sort()}
-      />
+      <QuoteBoard items={result.items} buyer={user.role === "BUYER"} />
       <nav aria-label="Trang báo giá">
         {page > 1 && <Link href={"?page=" + (page - 1)}>Trang trước</Link>}
         {result.hasNext && <Link href={"?page=" + (page + 1)}>Trang sau</Link>}

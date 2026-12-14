@@ -111,7 +111,7 @@ test(
       await buyer.call("/api/v1/quotes", {
         method: "POST",
         json: {
-          category: "Cốc",
+          category: "Cốc và tách",
           description: NUL,
           quantity: 1,
           budget: null,
@@ -234,7 +234,7 @@ test(
         "admin page html " + page,
       );
       assert.equal(
-        (await buyer.call("/dashboard/quotes?page=" + page)).status,
+        (await buyer.call("/dashboard/buyer/quotes?page=" + page)).status,
         200,
         "quotes page html " + page,
       );
@@ -286,7 +286,7 @@ test(
     for (const deadline of ["2026-02-30T00:00:00Z", "hôm nay", null])
       await bad(
         {
-          category: "Cốc",
+          category: "Cốc và tách",
           description: "x",
           quantity: 1,
           budget: null,
@@ -298,7 +298,7 @@ test(
       );
     await bad(
       {
-        category: "Cốc",
+        category: "Cốc và tách",
         description: "x",
         quantity: 3e9,
         budget: null,
@@ -310,7 +310,7 @@ test(
     );
     await bad(
       {
-        category: "Cốc",
+        category: "Cốc và tách",
         description: "x",
         quantity: 1,
         budget: -100,

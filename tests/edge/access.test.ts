@@ -45,6 +45,29 @@ type Row = [
   body: unknown,
   expected: number[],
 ];
+// Expected status per role, in the order of `roles`.
+type Statuses = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+const ARTISAN_PAGE: Statuses = [307, 307, 307, 200, 200, 200, 200, 307];
+const BUYER_PAGE: Statuses = [307, 200, 200, 307, 307, 307, 307, 307];
+const ADMIN_PAGE: Statuses = [307, 307, 307, 307, 307, 307, 307, 200];
+const PUBLIC_PAGE: Statuses = [200, 200, 200, 200, 200, 200, 200, 200];
+const pageRows = (...specs: [string, Statuses][]): Row[] =>
+  specs.map(([path, expected]) => [
+    "Trang " + path.replace(/\/[a-z0-9]{20,}$/, "/{id}"),
+    "GET",
+    path,
+    undefined,
+    expected,
+  ]);
 async function world() {
   const owner = await newUser("ARTISAN", "APPROVED");
   const other = await newUser("ARTISAN", "APPROVED");
@@ -108,6 +131,7 @@ async function world() {
     media,
     quote,
     target: pending.profile!.id,
+    slug: owner.profile!.slug,
     owner,
   };
 }
@@ -236,48 +260,55 @@ test("route × role matrix", { skip }, async () => {
       undefined,
       [404, 404, 404, 404, 404, 404, 200, 404],
     ],
+    // Account (buyers only) and public news.
     [
-      "Trang dashboard nghệ nhân",
-      "GET",
-      "/dashboard/artisan",
-      undefined,
-      [307, 307, 307, 200, 200, 200, 200, 307],
+      "Đổi thông tin tài khoản (body rỗng)",
+      "PATCH",
+      "/api/v1/account",
+      {},
+      [401, 400, 400, 403, 403, 403, 403, 403],
     ],
     [
-      "Trang dashboard khách",
-      "GET",
-      "/dashboard/buyer",
-      undefined,
-      [307, 200, 200, 307, 307, 307, 307, 307],
+      "Đổi mật khẩu (body rỗng)",
+      "POST",
+      "/api/v1/account/password",
+      {},
+      [401, 400, 400, 403, 403, 403, 403, 403],
     ],
     [
-      "Trang dashboard admin",
+      "Tìm tin tức",
       "GET",
-      "/dashboard/admin",
+      "/api/v1/news?q=gom",
       undefined,
-      [307, 307, 307, 307, 307, 307, 307, 200],
+      [200, 200, 200, 200, 200, 200, 200, 200],
     ],
-    [
-      "Trang báo giá",
-      "GET",
-      "/dashboard/quotes",
-      undefined,
-      [307, 200, 200, 307, 307, 200, 200, 307],
-    ],
-    [
-      "Trang kiểm duyệt",
-      "GET",
-      "/admin/workshops",
-      undefined,
-      [307, 307, 307, 307, 307, 307, 307, 200],
-    ],
-    [
-      "Trang chi tiết kiểm duyệt",
-      "GET",
-      `/admin/workshops/${w.target}`,
-      undefined,
-      [307, 307, 307, 307, 307, 307, 307, 200],
-    ],
+    // Pages. A redirect (307) is the guard: anonymous goes to /login, a wrong
+    // role goes to its own dashboard. Pending and suspended artisans may open
+    // the artisan pages, which show a notice instead of the forms.
+    ...pageRows(
+      ["/dashboard", [307, 307, 307, 307, 307, 307, 307, 307]],
+      ["/dashboard/artisan", ARTISAN_PAGE],
+      ["/dashboard/artisan/profile", ARTISAN_PAGE],
+      ["/dashboard/artisan/products", ARTISAN_PAGE],
+      ["/dashboard/artisan/quotes", ARTISAN_PAGE],
+      ["/dashboard/buyer", BUYER_PAGE],
+      ["/dashboard/buyer/quotes", BUYER_PAGE],
+      ["/dashboard/buyer/orders", BUYER_PAGE],
+      // Old URLs now only redirect.
+      ["/dashboard/admin", [307, 307, 307, 307, 307, 307, 307, 307]],
+      ["/dashboard/quotes", [307, 307, 307, 307, 307, 307, 307, 307]],
+      ["/admin", ADMIN_PAGE],
+      ["/admin/workshops", ADMIN_PAGE],
+      [`/admin/workshops/${w.target}`, ADMIN_PAGE],
+      ["/admin/news", ADMIN_PAGE],
+      ["/admin/homepage", ADMIN_PAGE],
+      ["/products", PUBLIC_PAGE],
+      [`/products/${w.pid}`, PUBLIC_PAGE],
+      ["/map", PUBLIC_PAGE],
+      ["/news", PUBLIC_PAGE],
+      [`/artisan/${w.slug}`, PUBLIC_PAGE],
+      [`/trace/${w.code}`, PUBLIC_PAGE],
+    ),
   ];
   const failures: string[] = [];
   for (const [label, method, path, body, expected] of rows)
@@ -362,7 +393,7 @@ test(
         "POST",
         "/api/v1/quotes",
         {
-          category: "Cốc",
+          category: "Cốc và tách",
           description: "x",
           quantity: 1,
           budget: null,

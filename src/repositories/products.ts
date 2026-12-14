@@ -8,11 +8,16 @@ const cardFields = {
   price: true,
   images: true,
 } satisfies Prisma.ProductSelect;
+// A product belongs to its primary category and to each extra one (Đạt's
+// multi-category products), so every category filter must match both.
+export const inCategory = (category: string): Prisma.ProductWhereInput => ({
+  OR: [{ category }, { extraCategories: { has: category } }],
+});
 export function catalogWhere(query: CatalogQuery): Prisma.ProductWhereInput {
   const literal = query.q.replace(/[\\%_]/g, (character) => "\\" + character);
   return {
     ...publicProductWhere,
-    ...(query.category && { category: query.category }),
+    ...(query.category && { AND: [inCategory(query.category)] }),
     price: { gte: query.min, lte: query.max },
     ...(query.q && {
       OR: [
@@ -78,7 +83,7 @@ export async function relatedProducts(
       .then((items) => items.map((p) => ({ ...p, price: p.price.toString() })));
   const [manufacturer, similar] = await Promise.all([
     query({ artisan: { slug: artisanSlug } }),
-    query({ category }),
+    query(inCategory(category)),
   ]);
   return { manufacturer, similar };
 }
@@ -93,7 +98,9 @@ export async function artisanProducts(
   return db.$transaction(
     async (tx) => {
       const base = { ...publicProductWhere, AND: [{ artisan: { slug } }] };
-      const where = { ...base, ...(category && { category }) };
+      const where = category
+        ? { ...base, AND: [...base.AND, inCategory(category)] }
+        : base;
       const total = await tx.product.count({ where });
       const page = Math.min(
         requestedPage,

@@ -8,6 +8,7 @@ import {
 } from "../src/validations/catalog";
 import {
   catalogWhere,
+  inCategory,
   searchProducts,
   relatedProducts,
 } from "../src/repositories/products";
@@ -58,7 +59,8 @@ test("search constraints never bypass published and approved visibility", () => 
     user: { role: "ARTISAN" },
   });
   assert.deepEqual(where.price, { gte: 10, lte: 100 });
-  assert.equal(where.category, "Bình hoa");
+  // Category matches the primary or an extra category; q keeps its own OR.
+  assert.deepEqual(where.AND, [inCategory("Bình hoa")]);
   assert.equal(where.OR?.length, 2);
 });
 test("search clamps pages, uses stable sorting and returns exact prices", async () => {
@@ -134,7 +136,7 @@ test("related sections exclude current product and enforce visibility and limits
     });
   }
   assert.deepEqual(calls[0].where?.AND, [{ artisan: { slug: "workshop" } }]);
-  assert.deepEqual(calls[1].where?.AND, [{ category: "Bình hoa" }]);
+  assert.deepEqual(calls[1].where?.AND, [inCategory("Bình hoa")]);
 });
 
 test("artisan storefront scopes both lists and paginates only the filtered catalog", async () => {
@@ -161,12 +163,21 @@ test("artisan storefront scopes both lists and paginates only the filtered catal
       approval: "APPROVED",
       user: { role: "ARTISAN" },
     });
-    assert.deepEqual(call.where?.AND, [{ artisan: { slug: "hoa-sen" } }]);
+    assert.deepEqual((call.where?.AND as Prisma.ProductWhereInput[])[0], {
+      artisan: { slug: "hoa-sen" },
+    });
     assert.deepEqual(call.orderBy, [{ createdAt: "desc" }, { id: "asc" }]);
   }
   assert.equal(calls[0].take, 10);
-  assert.equal(calls[0].where?.category, undefined);
+  assert.equal(
+    (calls[0].where?.AND as Prisma.ProductWhereInput[]).length,
+    1,
+    "the latest list is not filtered",
+  );
   assert.equal(calls[1].take, 40);
   assert.equal(calls[1].skip, 40);
-  assert.equal(calls[1].where?.category, "Bình hoa");
+  assert.deepEqual(
+    (calls[1].where?.AND as Prisma.ProductWhereInput[])[1],
+    inCategory("Bình hoa"),
+  );
 });

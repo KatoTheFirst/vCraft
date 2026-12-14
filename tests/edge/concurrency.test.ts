@@ -2,7 +2,6 @@
 // database must stay consistent with the state machine afterwards.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import {
   days,
   newAdmin,
@@ -24,8 +23,9 @@ const okOr409 = (rs: Res[], label: string) =>
 const wins = (rs: Res[]) => rs.filter((r) => r.status < 300).length;
 type Quote = { id: string; version: number };
 async function market() {
-  // A category nobody else uses, so "send" invites exactly these two workshops.
-  const category = "Biên-" + randomUUID().slice(0, 8);
+  // Categories are a fixed list now, so other workshops with a published product
+  // here are invited too; they never bid, and the invariants below still hold.
+  const category = "Chậu cây";
   const a = await newUser("ARTISAN", "APPROVED");
   const b = await newUser("ARTISAN", "APPROVED");
   for (const w of [a, b])

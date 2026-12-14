@@ -65,7 +65,7 @@ export async function listQuotes(
       ...r,
       mockPaidAt: r.mockPaidAt?.toISOString() ?? null,
       mockPaidAmount:
-        actor.role === "BUYER" ? (r.mockPaidAmount?.toString() ?? null) : null,
+        actor.role === "BUYER" ? (r.mockPaidAmount?.toFixed(0) ?? null) : null,
       budget: r.budget?.toString() ?? null,
       deadline: r.deadline.toISOString(),
       recipients: r.recipients.map(({ artisan, bid }) => ({
@@ -198,12 +198,16 @@ export async function changeQuote(
         const bids = await tx.quoteBid.findMany({
           where: { requestId: id, acceptedQuantity: { gt: 0 } },
         });
-        const amount = bids.reduce(
-          (sum, b) => sum.plus(b.unitPrice.times(b.acceptedQuantity)),
-          new Prisma.Decimal(0),
+        // BigInt, not Decimal arithmetic: decimal.js keeps only 20 significant
+        // digits, and price (14 digits) x quantity (10 digits) can have 24.
+        const total = bids.reduce(
+          (sum, b) =>
+            sum + BigInt(b.unitPrice.toFixed(0)) * BigInt(b.acceptedQuantity),
+          BigInt(0),
         );
-        if (!amount.isPositive())
+        if (total <= BigInt(0))
           throw conflict("Đơn chưa có giá trị thanh toán.");
+        const amount = new Prisma.Decimal(total.toString());
         await tx.quoteRequest.update({
           where: { id },
           data: { mockPaidAt: new Date(), mockPaidAmount: amount },

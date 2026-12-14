@@ -23,7 +23,7 @@ export default async function QuotesPage({
       <p className="text-sm text-brand">
         Theo dõi yêu cầu gửi tới xưởng, chào giá và tiến độ thực hiện.
       </p>
-      <QuoteBoard items={result.items} buyer={false} categories={[]} />
+      <QuoteBoard items={result.items} buyer={false} />
       <nav aria-label="Trang báo giá" className="mt-5 flex flex-wrap gap-4">
         {page > 1 && <Link href={`?page=${page - 1}`}>← Trang trước</Link>}
         <span>Trang {page}</span>

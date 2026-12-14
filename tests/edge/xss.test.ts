@@ -57,7 +57,6 @@ test(
       method: "POST",
       json: product({
         name: payload("pname"),
-        category: payload("cat").slice(0, 60),
         story: payload("pstory"),
       }),
     });
@@ -94,11 +93,17 @@ test(
       "pname",
       "log",
     ]);
-    assertEscaped(await call("/dashboard/artisan"), "dashboard nghệ nhân", [
-      "ws",
-      "pname",
-      "log",
-    ]);
+    // The dashboard was split: workshop text lives on /profile, products on /products.
+    assertEscaped(
+      await call("/dashboard/artisan/profile"),
+      "dashboard hồ sơ xưởng",
+      ["ws", "story", "history"],
+    );
+    assertEscaped(
+      await call("/dashboard/artisan/products"),
+      "dashboard sản phẩm",
+      ["pname", "log"],
+    );
     // Quotes: description and category shown to the buyer.
     const buyer = await newUser("BUYER", "PENDING", payload("buyer"));
     assert.equal(
@@ -106,7 +111,7 @@ test(
         await buyer.call("/api/v1/quotes", {
           method: "POST",
           json: {
-            category: payload("qcat").slice(0, 120),
+            category: "Bình hoa",
             description: payload("qdesc"),
             quantity: 3,
             budget: null,
@@ -116,10 +121,11 @@ test(
       ).status,
       201,
     );
-    assertEscaped(await buyer.call("/dashboard/quotes"), "trang báo giá", [
-      "qcat",
-      "qdesc",
-    ]);
+    assertEscaped(
+      await buyer.call("/dashboard/buyer/quotes"),
+      "trang báo giá",
+      ["qdesc"],
+    );
     assertEscaped(await buyer.call("/dashboard/buyer"), "dashboard khách", [
       "buyer",
     ]);
@@ -163,7 +169,7 @@ test(
     const evil = encodeURIComponent(payload("url"));
     const pages: [string, ReturnType<typeof client>][] = [
       [`/admin/workshops?q=${evil}&status=${evil}&page=${evil}`, admin],
-      [`/dashboard/quotes?page=${evil}`, buyer.call],
+      [`/dashboard/buyer/quotes?page=${evil}`, buyer.call],
       [`/login?registered=${evil}`, client()],
     ];
     for (const [path, call] of pages) {
@@ -237,3 +243,43 @@ test("javascript: URLs cannot be stored as image links", { skip }, async () => {
     0,
   );
 });
+test(
+  "markup in a category is rejected, never stored or shown",
+  { skip },
+  async () => {
+    const evil = "<script>alert(1)</script>";
+    const owner = await newUser("ARTISAN", "APPROVED");
+    const buyer = await newUser("BUYER");
+    for (const body of [
+      product({ category: evil }),
+      product({ extraCategories: [evil] }),
+      product({ category: "Bình hoa", extraCategories: ["Trà cụ", evil] }),
+    ])
+      assert.equal(
+        (await owner.call("/api/v1/products", { method: "POST", json: body }))
+          .status,
+        400,
+        JSON.stringify(body).slice(0, 80),
+      );
+    const quote = {
+      category: evil,
+      description: "x",
+      quantity: 1,
+      budget: null,
+      deadline: days(5),
+    };
+    assert.equal(
+      (await buyer.call("/api/v1/quotes", { method: "POST", json: quote }))
+        .status,
+      400,
+    );
+    assert.equal(
+      await prisma().product.count({ where: { category: evil } }),
+      0,
+    );
+    assert.equal(
+      await prisma().quoteRequest.count({ where: { category: evil } }),
+      0,
+    );
+  },
+);

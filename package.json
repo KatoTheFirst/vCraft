@@ -12,6 +12,8 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:demo": "tsx --conditions=react-server prisma/seed-demo.ts",
+    "demo:qr": "tsx --conditions=react-server scripts/demo-qr.ts",
     "media:cleanup": "tsx scripts/media-cleanup.ts"
   },
   "repository": {

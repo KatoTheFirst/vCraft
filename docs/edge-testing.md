@@ -1,6 +1,6 @@
 # Kiểm thử biên và bảo mật đầu vào (8.2, phần 1)
 
-Bộ test nằm ở `tests/edge/*.test.ts` và chạy cùng `npm test`. Mỗi phản hồi đi qua một helper chung. Helper này cho test fail nếu gặp mã 500, trang lỗi của khu quản trị, hoặc thông báo lộ stack trace / tên lớp Prisma. Phần 2 của 8.2 (dữ liệu demo, tài khoản demo, kịch bản vấn đáp) chưa làm, vì cần 5.1, 5.2, 7.2 và 8.1 xong trước.
+Bộ test nằm ở `tests/edge/*.test.ts` và chạy cùng `npm test`. Mỗi phản hồi đi qua một helper chung. Helper này cho test fail nếu gặp mã 500, trang lỗi của khu quản trị, hoặc thông báo lộ stack trace / tên lớp Prisma. Phần 2 của 8.2 (dữ liệu demo, tài khoản demo, kịch bản vấn đáp) nằm ở `docs/demo.md`.
 
 ## Cách chạy
 
@@ -13,13 +13,14 @@ Bộ test nằm ở `tests/edge/*.test.ts` và chạy cùng `npm test`. Mỗi ph
 
 Không có `TEST_DATABASE_URL` thì các test cần database tự skip.
 
-## Kết quả (29/11/2026, PostgreSQL 17, app build production)
+## Kết quả (14/12/2026, PostgreSQL 17, app build production, sau khi gộp `main` mới)
 
-| Lần chạy                       | Kết quả                                                                    |
-| ------------------------------ | -------------------------------------------------------------------------- |
-| `npm test` có database         | 76 test: 75 pass, 0 fail, 1 skip (tái hiện lỗi Đ-7 đang chờ sửa, xem dưới) |
-| `npm test` không có database   | 76 test: 46 pass, 0 fail, 30 skip                                          |
-| Log server sau toàn bộ bộ test | 0 dòng lỗi, không có lỗi chưa xử lý                                        |
+| Lần chạy                       | Kết quả                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `npm test` có database         | 128 test: 127 pass, 0 fail, 1 skip (tái hiện lỗi Đ-7 đang chờ sửa, xem dưới) |
+| Log server sau toàn bộ bộ test | 0 dòng lỗi, không có lỗi chưa xử lý                                          |
+
+Trên `main` ngay sau khi gộp (trước mọi bản sửa): không build được, `npm test` có database không chạy được; 8 test fail khi chỉ sửa dòng lỗi build, xem mục "Lỗi tìm được và đã sửa".
 
 ## 1. Upload (`upload.test.ts`)
 
@@ -116,6 +117,21 @@ Test đọc toàn bộ HTML, kể cả dữ liệu RSC trong thẻ `<script>`: k
 
 Mọi thông báo lỗi validate bằng tiếng Việt.
 
+## 6. Module mới sau khi gộp `main` (14/12/2026)
+
+| File                                                         | Nội dung kiểm                                                                                                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `edge/access.test.ts`                                        | Bảng route × vai trò mở rộng cho mọi trang mới: `/dashboard/{artisan,buyer,admin}/*`, `/admin/*`, `/map`, `/news`, `/products`, `/api/v1/account`, `/api/v1/account/password`, `/api/v1/news` |
+| `edge/products.test.ts`                                      | `/products/{id}` 404 cho sản phẩm không tồn tại, nháp, của xưởng bị khóa, id lạ; `returnTo` độc hại; thứ tự mốc theo thời gian                                                                |
+| `edge/catalog.test.ts`                                       | Lọc phân loại gồm cả phân loại phụ; chỉ sản phẩm công khai; `%` `_` tìm đúng nghĩa đen; 36 tham số lạ; sắp xếp và khoảng giá                                                                  |
+| `edge/payments.test.ts`                                      | Thanh toán mô phỏng: chỉ buyer chủ đơn, chỉ một lần (2 request cùng lúc đúng 1 thành công), số tiền rất lớn chính xác, đơn chưa chốt bị từ chối                                               |
+| `edge/account.test.ts`, `news.test.ts`, `public-api.test.ts` | Hồ sơ buyer, đổi mật khẩu (thu hồi phiên cũ, giới hạn thử), tin tức, API công khai: không 500, không lộ dữ liệu                                                                               |
+| `edge/dashboards.test.ts`                                    | Xưởng chờ duyệt, bị khóa, bị từ chối thấy thông báo thay vì form; chuyển hướng theo vai trò                                                                                                   |
+| `edge/map.test.ts`, `maps.test.ts`                           | Bản đồ chỉ hiện xưởng công khai có tọa độ; `/map?slug=lạ` không lỗi; liên kết chỉ đường                                                                                                       |
+| `categories.test.ts`                                         | Phân loại cố định: server chỉ nhận 7 giá trị, markup trong phân loại bị từ chối                                                                                                               |
+
+Bảng ở mục 2 là bản gốc; các hàng `/dashboard/*` hiện nay đã được test bằng các trang con tương ứng trong `access.test.ts`.
+
 ## Lỗi tìm được và đã sửa
 
 | Commit             | Lỗi trước khi sửa                                                                                                  |
@@ -124,6 +140,10 @@ Mọi thông báo lỗi validate bằng tiếng Việt.
 | `fe03121` fix(3.1) | Thông báo validate mặc định bằng tiếng Anh                                                                         |
 | `556fd79` fix(7.1) | Tìm `%` hoặc `_` ra mọi hồ sơ; NUL trong ô tìm kiếm làm trang admin lỗi; id lạ chạm tới database                   |
 | `71c4b70` fix(7.1) | Trang admin trả 200 cho hồ sơ không tồn tại và cho chuyển hướng `/admin`, do `loading.tsx` stream trước            |
+| `c49a541` fix(6.2) | `main` không build: `money` khai báo hai lần trong `quote-board.tsx`                                               |
+| `2d5424d` fix(5.1) | `/products/{id}` trả 200 (soft-404) cho sản phẩm không tồn tại, nháp, của xưởng khóa; id có NUL gây lỗi DB         |
+| `0432b4a` fix(5.1) | Lọc phân loại, "sản phẩm tương tự", gian hàng xưởng bỏ qua phân loại phụ                                           |
+| `7f1bb68` fix(6.2) | Tổng thanh toán mô phỏng bị làm tròn khi vượt 20 chữ số và trả dạng khoa học                                       |
 
 Mỗi bản sửa có test tái hiện, đã chạy và fail trên code trước đó.
 
