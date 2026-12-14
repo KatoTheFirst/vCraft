@@ -20,17 +20,25 @@ export function TraceView({
         <div>
           <p className="eyebrow">Truy xuất nguồn gốc · Lô {batch.code}</p>
           <StampStatus verification={verification} />
-          <h1>{product.name}</h1>
-          <p>
-            {[product.category, ...(product.extraCategories ?? [])].join(", ")}{" "}
-            · {batch.quantity} sản phẩm cùng lô dùng chung mã này
+          <h1 className="text-balance">{product.name}</h1>
+          <p className="text-pretty">
+            {[product.category, ...(product.extraCategories ?? [])].join(", ")}
+            <br className="sm:hidden" />
+            <span className="max-sm:hidden"> · </span>
+            <span className="whitespace-nowrap">
+              {batch.quantity} sản phẩm
+            </span>{" "}
+            cùng lô dùng chung <span className="whitespace-nowrap">mã này</span>
           </p>
-          <p>
+          <p className="text-pretty">
             Làm tại{" "}
             <Link href={"/artisan/" + product.artisan.slug}>
               {product.artisan.name}
             </Link>
-            , {product.artisan.village.name}
+            ,{" "}
+            <span className="whitespace-nowrap">
+              {product.artisan.village.name}
+            </span>
           </p>
           {logs.length > 0 && (
             <p>
@@ -107,7 +115,12 @@ export function InvalidStamp() {
         </p>
         <p>
           Hãy quét lại mã QR gốc trên sản phẩm. Nếu vẫn báo lỗi, đừng dựa vào
-          tem này và liên hệ xưởng hoặc Ban quản lý để xác minh.
+          tem này. Nếu bạn mua sản phẩm này, hãy liên hệ Ban quản lý làng nghề
+          để xác minh.
+        </p>
+        <p>
+          <Link href="/">Về trang chủ</Link> ·{" "}
+          <Link href="/products">Xem sản phẩm của các xưởng</Link>
         </p>
       </div>
     </article>

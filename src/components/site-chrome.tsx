@@ -27,7 +27,7 @@ export async function SiteHeader() {
             type="search"
             name="q"
             maxLength={120}
-            placeholder="Tìm kiếm sản phẩm"
+            placeholder="Tìm sản phẩm, xưởng…"
             aria-label="Tìm kiếm"
           />
           <button
@@ -45,7 +45,11 @@ export async function SiteHeader() {
         </div>
         {user ? (
           <>
-            <Link href={destinations[user.role]} className="max-w-44 text-sm">
+            <Link
+              href={destinations[user.role]}
+              className="max-w-44 text-sm"
+              title={user.name}
+            >
               <span className="block truncate">{user.name}</span>
               <span className="block text-xs font-normal">
                 {user.role === "ARTISAN"
@@ -69,9 +73,40 @@ export async function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="flex justify-between bg-brand px-[max(1.25rem,calc((100%-58rem)/2))] py-6 text-white uppercase [&_span]:normal-case group-has-[[data-login-page]]/site:hidden group-has-[[data-dashboard]]/site:py-3 group-has-[[data-dashboard]]/site:text-sm">
-      <strong>VCRAFT</strong>
-      <span>footer đơn giản</span>
+    <footer className="bg-brand text-white group-has-[[data-login-page]]/site:hidden [&_a]:text-white">
+      <div className="mx-auto grid max-w-[70rem] gap-6 px-[clamp(1rem,4vw,3rem)] py-8 text-sm sm:grid-cols-[1.4fr_1fr_1fr] group-has-[[data-dashboard]]/site:py-4">
+        <div>
+          <strong className="text-lg">vCraft</strong>
+          <p className="my-2 text-pretty">
+            Làng gốm trực tuyến: giới thiệu xưởng, sản phẩm và hành trình chế
+            tác của làng nghề Bát Tràng.
+          </p>
+        </div>
+        <nav aria-label="Liên kết chính">
+          <strong>Khám phá</strong>
+          <ul className="m-0 mt-2 list-none space-y-1 p-0">
+            <li>
+              <Link href="/products">Sản phẩm</Link>
+            </li>
+            <li>
+              <Link href="/map">Bản đồ xưởng</Link>
+            </li>
+            <li>
+              <Link href="/news">Tin tức</Link>
+            </li>
+            <li>
+              <Link href="/credits">Nguồn ảnh</Link>
+            </li>
+          </ul>
+        </nav>
+        <div>
+          <strong>Liên hệ</strong>
+          <ul className="m-0 mt-2 list-none space-y-1 p-0">
+            <li className="break-words">Email: abc.vcraft@gmail.com</li>
+            <li>LH: 0123 456 789</li>
+          </ul>
+        </div>
+      </div>
     </footer>
   );
 }

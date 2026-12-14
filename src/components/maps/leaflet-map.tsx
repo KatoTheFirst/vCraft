@@ -16,12 +16,14 @@ function View({ artisans, selected }: ArtisanMapProps) {
   const map = useMap();
   useEffect(() => {
     const points = artisans.filter(hasPosition);
+    // The container may have been laid out after mount: measure before fitting.
+    map.invalidateSize();
     const focus = points.find((a) => a.slug === selected);
     if (focus) map.setView([focus.latitude, focus.longitude], 15);
     else if (points.length)
       map.fitBounds(
         latLngBounds(points.map((a) => [a.latitude, a.longitude])),
-        { padding: [30, 30], maxZoom: 15 },
+        { padding: [50, 50], maxZoom: 15 },
       );
   }, [map, artisans, selected]);
   useEffect(() => {

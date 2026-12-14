@@ -47,9 +47,9 @@ async function certificateImage() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640">
     <rect width="900" height="640" fill="#fbf6ea"/>
     <rect x="24" y="24" width="852" height="592" fill="none" stroke="#8a6d3b" stroke-width="6"/>
-    <text x="450" y="150" font-size="44" text-anchor="middle" fill="#5b4420" font-family="sans-serif">GIAY CHUNG NHAN (MINH HOA)</text>
-    <text x="450" y="250" font-size="30" text-anchor="middle" fill="#5b4420" font-family="sans-serif">Co so san xuat gom Bat Trang</text>
-    <text x="450" y="560" font-size="24" text-anchor="middle" fill="#8a6d3b" font-family="sans-serif">Tai lieu gia lap cho demo</text></svg>`;
+    <text x="450" y="150" font-size="44" font-weight="bold" text-anchor="middle" fill="#3b2a0d" font-family="sans-serif">GIAY CHUNG NHAN (MINH HOA)</text>
+    <text x="450" y="250" font-size="40" text-anchor="middle" fill="#3b2a0d" font-family="sans-serif">Co so san xuat gom Bat Trang</text>
+    <text x="450" y="560" font-size="32" text-anchor="middle" fill="#8a6d3b" font-family="sans-serif">Tai lieu gia lap cho demo</text></svg>`;
   const png = await sharp(Buffer.from(svg)).png().toBuffer();
   return new File([png], "chung-nhan-minh-hoa.png", { type: "image/png" });
 }
@@ -256,7 +256,7 @@ const products: {
     price: 180000,
     published: true,
     story: "Chậu có lỗ thoát nước, đáy phẳng.",
-    photos: ["13", "24"],
+    photos: ["24", "13"],
   },
   {
     key: "binh-ngoc-cao",
@@ -276,7 +276,7 @@ const products: {
     price: 95000,
     published: true,
     story: "Cốc dày vừa phải, giữ nóng tốt.",
-    photos: ["03", "24"],
+    photos: ["18", "03"],
   },
   {
     key: "hu-gia-vi",
@@ -286,7 +286,7 @@ const products: {
     price: 160000,
     published: true,
     story: "Hũ nhỏ có nắp, đậy kín.",
-    photos: ["13"],
+    photos: ["23"],
   },
   {
     key: "tuong-lon",
@@ -326,7 +326,7 @@ const products: {
     price: 210000,
     published: true,
     story: "Bát tô cho canh, phở.",
-    photos: ["03"],
+    photos: ["19"],
   },
   {
     key: "chau-lan",
@@ -347,7 +347,7 @@ const products: {
     price: 130000,
     published: true,
     story: "Sản phẩm của xưởng đang bị tạm khóa, khách không thấy.",
-    photos: ["13"],
+    photos: ["28"],
   },
 ];
 
@@ -504,7 +504,7 @@ async function main() {
   };
   const admin = await person(
     "admin.demo@example.test",
-    "Ban quản lý làng nghề (demo)",
+    "BQL làng nghề",
     "ADMIN",
   );
   const buyers = {

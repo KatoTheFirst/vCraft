@@ -14,6 +14,22 @@ const labels = {
   IN_PRODUCTION: "Đang sản xuất",
   DELIVERED: "Đã giao hàng",
 };
+// A workshop that was not chosen must not read "Đã chốt xưởng" as if it won.
+export function statusLabel(
+  q: Pick<Quote, "state" | "recipients">,
+  buyer: boolean,
+) {
+  const closed = ["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(
+    q.state,
+  );
+  if (
+    !buyer &&
+    closed &&
+    !q.recipients.some((r) => (r.bid?.acceptedQuantity ?? 0) > 0)
+  )
+    return "Đã chốt xưởng khác";
+  return labels[q.state];
+}
 const money = (value: string) => BigInt(value).toLocaleString("vi-VN") + " ₫";
 const day = (value: string) =>
   new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -25,6 +41,31 @@ function dateValue(value: string) {
 function endOfDay(value: FormDataEntryValue | null) {
   const date = new Date(value + "T23:59:59+07:00");
   return Number.isFinite(date.getTime()) ? date.toISOString() : "";
+}
+// The native date input follows the browser language (mm/dd/yyyy); lang="vi"
+// helps, and the chosen day is also written as dd/mm/yyyy below it.
+function DeadlineField({ initial }: { initial?: string }) {
+  const [value, setValue] = useState(initial ?? "");
+  const [y, m, d] = value.split("-");
+  return (
+    <label>
+      Hạn giao
+      <input
+        name="deadline"
+        type="date"
+        lang="vi"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        required
+      />
+      {value && (
+        <span className="block text-sm" aria-live="polite">
+          Đã chọn: {d}/{m}/{y}
+        </span>
+      )}
+      <QuoteFieldError name="deadline" />
+    </label>
+  );
 }
 function DraftFields({ q }: { q?: Quote }) {
   return (
@@ -90,16 +131,7 @@ function DraftFields({ q }: { q?: Quote }) {
         />
         <QuoteFieldError name="budget" />
       </label>
-      <label>
-        Hạn giao
-        <input
-          name="deadline"
-          type="date"
-          defaultValue={q && dateValue(q.deadline)}
-          required
-        />
-        <QuoteFieldError name="deadline" />
-      </label>
+      <DeadlineField initial={q && dateValue(q.deadline)} />
     </>
   );
 }
@@ -193,9 +225,14 @@ export function QuoteBoard({
                 onClick={() => setExpanded(expanded === q.id ? null : q.id)}
                 className="flex w-full items-center gap-3 bg-transparent! p-0! text-left text-brand!"
               >
-                <span className="min-w-0 flex-1 truncate">{q.description}</span>
-                <span className="shrink-0 rounded-full bg-white px-2 py-1 text-xs">
-                  {labels[q.state]}
+                <span
+                  className="line-clamp-2 min-w-0 flex-1 break-words"
+                  title={q.description}
+                >
+                  {q.description}
+                </span>
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-2 py-1 text-xs">
+                  {statusLabel(q, buyer)}
                 </span>
                 <ChevronDown
                   size={18}
@@ -214,8 +251,8 @@ export function QuoteBoard({
                 {messages[q.id]}
               </p>
               <p>
-                {labels[q.state]} · {q.category} · {q.quantity} sản phẩm · Giao
-                trước {day(q.deadline)}
+                {statusLabel(q, buyer)} · {q.category} · {q.quantity} sản phẩm ·
+                Giao trước {day(q.deadline)}
               </p>
               {q.mockPaidAmount ? (
                 <p>Đã thanh toán mô phỏng · {money(q.mockPaidAmount)}</p>
@@ -339,6 +376,7 @@ export function QuoteBoard({
                       <input
                         name="date"
                         type="date"
+                        lang="vi"
                         required
                         max={dateValue(q.deadline)}
                         defaultValue={

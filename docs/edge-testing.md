@@ -128,6 +128,8 @@ Mọi thông báo lỗi validate bằng tiếng Việt.
 | `edge/account.test.ts`, `news.test.ts`, `public-api.test.ts` | Hồ sơ buyer, đổi mật khẩu (thu hồi phiên cũ, giới hạn thử), tin tức, API công khai: không 500, không lộ dữ liệu                                                                               |
 | `edge/dashboards.test.ts`                                    | Xưởng chờ duyệt, bị khóa, bị từ chối thấy thông báo thay vì form; chuyển hướng theo vai trò                                                                                                   |
 | `edge/map.test.ts`, `maps.test.ts`                           | Bản đồ chỉ hiện xưởng công khai có tọa độ; `/map?slug=lạ` không lỗi; liên kết chỉ đường                                                                                                       |
+| `edge/home.test.ts`                                          | Trang chủ không nêu sản phẩm của xưởng bị khóa hoặc chờ duyệt                                                                                                                                 |
+| `edge/chrome.test.ts`                                        | 404 tiếng Việt, footer liên kết `/credits`, trang tem lỗi có lối thoát và không lộ mã lô có tồn tại hay không, số hồ sơ chờ duyệt ở Tổng quan admin                                           |
 | `categories.test.ts`                                         | Phân loại cố định: server chỉ nhận 7 giá trị, markup trong phân loại bị từ chối                                                                                                               |
 
 Bảng ở mục 2 là bản gốc; các hàng `/dashboard/*` hiện nay đã được test bằng các trang con tương ứng trong `access.test.ts`.
@@ -143,6 +145,7 @@ Bảng ở mục 2 là bản gốc; các hàng `/dashboard/*` hiện nay đã đ
 | `c49a541` fix(6.2) | `main` không build: `money` khai báo hai lần trong `quote-board.tsx`                                               |
 | `2d5424d` fix(5.1) | `/products/{id}` trả 200 (soft-404) cho sản phẩm không tồn tại, nháp, của xưởng khóa; id có NUL gây lỗi DB         |
 | `0432b4a` fix(5.1) | Lọc phân loại, "sản phẩm tương tự", gian hàng xưởng bỏ qua phân loại phụ                                           |
+| `980a2f9` fix(4.x) | Trang chủ nêu sản phẩm của xưởng bị khóa hoặc chờ duyệt (bỏ qua kiểm tra xưởng)                                    |
 | `7f1bb68` fix(6.2) | Tổng thanh toán mô phỏng bị làm tròn khi vượt 20 chữ số và trả dạng khoa học                                       |
 
 Mỗi bản sửa có test tái hiện, đã chạy và fail trên code trước đó.
