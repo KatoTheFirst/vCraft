@@ -47,7 +47,7 @@ async function certificateImage() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640">
     <rect width="900" height="640" fill="#fbf6ea"/>
     <rect x="24" y="24" width="852" height="592" fill="none" stroke="#8a6d3b" stroke-width="6"/>
-    <text x="450" y="150" font-size="56" font-weight="bold" text-anchor="middle" fill="#3b2a0d" font-family="sans-serif">GIAY CHUNG NHAN (MINH HOA)</text>
+    <text x="450" y="150" font-size="44" font-weight="bold" text-anchor="middle" fill="#3b2a0d" font-family="sans-serif">GIAY CHUNG NHAN (MINH HOA)</text>
     <text x="450" y="250" font-size="40" text-anchor="middle" fill="#3b2a0d" font-family="sans-serif">Co so san xuat gom Bat Trang</text>
     <text x="450" y="560" font-size="32" text-anchor="middle" fill="#8a6d3b" font-family="sans-serif">Tai lieu gia lap cho demo</text></svg>`;
   const png = await sharp(Buffer.from(svg)).png().toBuffer();
