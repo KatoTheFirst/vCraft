@@ -57,7 +57,6 @@ test(
       method: "POST",
       json: product({
         name: payload("pname"),
-        category: payload("cat").slice(0, 60),
         story: payload("pstory"),
       }),
     });
@@ -112,7 +111,7 @@ test(
         await buyer.call("/api/v1/quotes", {
           method: "POST",
           json: {
-            category: payload("qcat").slice(0, 120),
+            category: "Bình hoa",
             description: payload("qdesc"),
             quantity: 3,
             budget: null,
@@ -125,7 +124,7 @@ test(
     assertEscaped(
       await buyer.call("/dashboard/buyer/quotes"),
       "trang báo giá",
-      ["qcat", "qdesc"],
+      ["qdesc"],
     );
     assertEscaped(await buyer.call("/dashboard/buyer"), "dashboard khách", [
       "buyer",
@@ -244,3 +243,43 @@ test("javascript: URLs cannot be stored as image links", { skip }, async () => {
     0,
   );
 });
+test(
+  "markup in a category is rejected, never stored or shown",
+  { skip },
+  async () => {
+    const evil = "<script>alert(1)</script>";
+    const owner = await newUser("ARTISAN", "APPROVED");
+    const buyer = await newUser("BUYER");
+    for (const body of [
+      product({ category: evil }),
+      product({ extraCategories: [evil] }),
+      product({ category: "Bình hoa", extraCategories: ["Trà cụ", evil] }),
+    ])
+      assert.equal(
+        (await owner.call("/api/v1/products", { method: "POST", json: body }))
+          .status,
+        400,
+        JSON.stringify(body).slice(0, 80),
+      );
+    const quote = {
+      category: evil,
+      description: "x",
+      quantity: 1,
+      budget: null,
+      deadline: days(5),
+    };
+    assert.equal(
+      (await buyer.call("/api/v1/quotes", { method: "POST", json: quote }))
+        .status,
+      400,
+    );
+    assert.equal(
+      await prisma().product.count({ where: { category: evil } }),
+      0,
+    );
+    assert.equal(
+      await prisma().quoteRequest.count({ where: { category: evil } }),
+      0,
+    );
+  },
+);

@@ -49,7 +49,9 @@ test(
       const buyer = await account("BUYER"),
         other = await account("BUYER"),
         shop = await account("ARTISAN");
-      const category = "Men thử " + randomUUID();
+      // A fixed category that no other test file uses, so nobody else is invited
+      // yet; the workshop is matched through its EXTRA category.
+      const category = "Đồ gia dụng";
       const info = {
         description: "Cốc 300 ml in logo",
         category,
@@ -87,16 +89,14 @@ test(
       const product = await call("/api/v1/products", shop.cookie, "POST", {
         name: "Cốc mẫu",
         price: 70000,
-        category: "Cốc",
-        extraCategories: [category.toUpperCase()],
+        category: "Cốc và tách",
+        extraCategories: [category],
         published: true,
         story: "",
         images: [],
       });
       assert.equal(product.status, 201);
-      assert.deepEqual(product.body.data.extraCategories, [
-        category.toUpperCase(),
-      ]);
+      assert.deepEqual(product.body.data.extraCategories, [category]);
       const sent = await change(buyer.cookie, { action: "send" });
       assert.equal(sent.body.data.state, "SENT_TO_ARTISANS");
       version = sent.body.data.version;
@@ -147,6 +147,14 @@ test(
         "DELIVERED",
       );
     } finally {
+      // Take this workshop out of the category again, so a later run on the same
+      // database still starts with nobody to invite.
+      await db.artisanProfile.updateMany({
+        where: {
+          products: { some: { extraCategories: { has: "Đồ gia dụng" } } },
+        },
+        data: { approval: "SUSPENDED" },
+      });
       await db.$disconnect();
     }
   },

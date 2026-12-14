@@ -393,7 +393,7 @@ test(
         "POST",
         "/api/v1/quotes",
         {
-          category: "Cốc",
+          category: "Cốc và tách",
           description: "x",
           quantity: 1,
           budget: null,

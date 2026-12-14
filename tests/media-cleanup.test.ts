@@ -49,7 +49,7 @@ test(
         data: {
           artisanId: profile.id,
           name: "SP",
-          category: "Cốc",
+          category: "Cốc và tách",
           price: 1,
           images: [url(ids.productPhoto)],
         },

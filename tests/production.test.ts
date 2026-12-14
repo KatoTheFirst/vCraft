@@ -256,7 +256,7 @@ test("ownProducts gives each batch a server-built trace link", async () => {
     {
       id: "p1",
       name: "SP",
-      category: "Cốc",
+      category: "Cốc và tách",
       price: new Prisma.Decimal(1000),
       story: null,
       images: [],

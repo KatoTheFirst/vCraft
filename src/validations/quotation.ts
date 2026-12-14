@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { category } from "./production";
 const count = z.number().int().positive().max(2147483647);
 const date = z.iso.datetime({ offset: true }).transform((v) => new Date(v));
 export const draft = z
   .object({
-    category: z.string().trim().min(1).max(120),
+    category,
     description: z.string().trim().min(1).max(5000),
     quantity: count,
     budget: z.number().int().positive().safe().nullable(),

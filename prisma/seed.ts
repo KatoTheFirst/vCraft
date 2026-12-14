@@ -64,7 +64,7 @@ async function seed() {
       create: {
         id: "demo-coc-men-lam",
         name: "Cốc men lam",
-        category: "Cốc",
+        category: "Cốc và tách",
         price: 85000,
         published: true,
         artisanId: artisan.id,
@@ -100,7 +100,7 @@ async function seed() {
         description: "500 cốc men lam in logo, giao theo lô.",
         quantity: 500,
         budget: 40000000,
-        category: "Cốc",
+        category: "Cốc và tách",
         deadline: new Date("2027-02-01T00:00:00+07:00"),
         state: "ARTISANS_BIDDING",
       },
