@@ -177,3 +177,69 @@ export const product = (extra: Record<string, unknown> = {}) => ({
   published: true,
   ...extra,
 });
+// The seven fixed product categories (src/lib/product-categories.ts).
+export const CATEGORIES = [
+  "Trà cụ",
+  "Đồ bàn ăn",
+  "Bình hoa",
+  "Cốc và tách",
+  "Gốm trang trí",
+  "Chậu cây",
+  "Đồ gia dụng",
+] as const;
+type Quote = { id: string; version: number };
+// A wholesale order with one approved workshop that has bid on it. Each test
+// file uses its own category: "send" invites every approved workshop that has a
+// published product there, so extra invitees (who never bid) are expected.
+export async function quoteWorld(
+  category: string,
+  opts: { quantity?: number; unitPrice?: number } = {},
+) {
+  const { quantity = 60, unitPrice = 420_000 } = opts;
+  const artisan = await newUser("ARTISAN", "APPROVED");
+  const listed = await artisan.call("/api/v1/products", {
+    method: "POST",
+    json: product({ category }),
+  });
+  assert.equal(listed.status, 201, listed.text);
+  const buyer = await newUser("BUYER");
+  const patch = (c: Client, q: Quote, body: Record<string, unknown>) =>
+    c(`/api/v1/quotes/${q.id}`, {
+      method: "PATCH",
+      json: { ...body, version: q.version },
+    });
+  const draft = await buyer.call("/api/v1/quotes", {
+    method: "POST",
+    json: {
+      category,
+      description: "Đơn sỉ kiểm thử",
+      quantity,
+      budget: null,
+      deadline: days(30),
+    },
+  });
+  assert.equal(draft.status, 201, draft.text);
+  const bid = (q: Quote, price = unitPrice) =>
+    patch(artisan.call, q, {
+      action: "bid",
+      unitPrice: price,
+      quantity,
+      completionDate: days(10),
+    });
+  const bidId = async (q: Quote) =>
+    (
+      await prisma().quoteBid.findFirstOrThrow({
+        where: { requestId: q.id, artisanId: artisan.profile!.id },
+      })
+    ).id;
+  return {
+    artisan,
+    buyer,
+    draft: draft.json.data as Quote,
+    patch,
+    bid,
+    bidId,
+    quantity,
+    unitPrice,
+  };
+}
