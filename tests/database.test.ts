@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import { dbReachable } from "./db-reachable";
 import { PrismaClient } from "@prisma/client";
 import { VillageRepository } from "../src/repositories/villages";
 test(
   "PostgreSQL seed roles and repository CRUD",
   { skip: !process.env.TEST_DATABASE_URL },
-  async () => {
+  async (t) => {
+    if (!(await dbReachable())) return t.skip("database not reachable");
     const db = new PrismaClient({
       datasourceUrl: process.env.TEST_DATABASE_URL,
     });
@@ -46,7 +48,8 @@ test(
 test(
   "allocation cap serializes competing bids and enforces delivery progress",
   { skip: !process.env.TEST_DATABASE_URL },
-  async () => {
+  async (t) => {
+    if (!(await dbReachable())) return t.skip("database not reachable");
     const db = new PrismaClient({
       datasourceUrl: process.env.TEST_DATABASE_URL,
     });
