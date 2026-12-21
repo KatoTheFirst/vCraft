@@ -44,7 +44,7 @@ export async function listQuotes(
         where: scope,
         orderBy: { artisanId: "asc" },
         select: {
-          artisan: { select: { name: true } },
+          artisan: { select: { name: true, approval: true } },
           bid: {
             select: {
               id: true,
@@ -68,6 +68,15 @@ export async function listQuotes(
       mockPaidAmount:
         actor.role === "BUYER" ? (r.mockPaidAmount?.toFixed(0) ?? null) : null,
       budget: r.budget?.toString() ?? null,
+      // The buyer may choose again only while the chosen workshop is not active.
+      canReselect:
+        actor.role === "BUYER" &&
+        r.state === "BUYER_ACCEPTED" &&
+        !r.mockPaidAt &&
+        r.recipients.some(
+          ({ artisan, bid }) =>
+            (bid?.acceptedQuantity ?? 0) > 0 && artisan.approval !== "APPROVED",
+        ),
       deadline: r.deadline.toISOString(),
       recipients: r.recipients.map(({ artisan, bid }) => ({
         name: artisan.name,
@@ -101,7 +110,9 @@ export async function changeQuote(
 ) {
   const actor = participant(user);
   const cmd = command.parse(raw);
-  const buyerAction = ["edit", "send", "accept", "pay"].includes(cmd.action);
+  const buyerAction = ["edit", "send", "accept", "pay", "reselect"].includes(
+    cmd.action,
+  );
   authorize(actor, buyerAction ? "BUYER" : "ARTISAN", !buyerAction);
   return client.$transaction(async (tx) => {
     // All writers acquire the same order lock before inspecting bids or state.
@@ -252,6 +263,33 @@ export async function changeQuote(
           data: { acceptedQuantity: q.quantity },
         });
         state = "BUYER_ACCEPTED";
+        break;
+      }
+      // Đ-3: the chosen workshop was suspended before production started, so the
+      // buyer may open the order to bids again. Other bids stay as they were.
+      case "reselect": {
+        if (state !== "BUYER_ACCEPTED")
+          throw conflict(
+            "Chỉ chọn lại xưởng khi đơn đã chốt nhưng chưa sản xuất.",
+          );
+        if (q.mockPaidAt)
+          throw conflict(
+            "Đơn đã thanh toán mô phỏng nên không thể chọn lại xưởng.",
+          );
+        const chosen = await tx.quoteBid.findMany({
+          where: { requestId: id, acceptedQuantity: { gt: 0 } },
+          select: { artisan: { select: { approval: true } } },
+        });
+        if (
+          !chosen.length ||
+          chosen.some((b) => b.artisan.approval === "APPROVED")
+        )
+          throw conflict("Xưởng đã chốt vẫn đang hoạt động.");
+        await tx.quoteBid.updateMany({
+          where: { requestId: id, acceptedQuantity: { gt: 0 } },
+          data: { acceptedQuantity: 0 },
+        });
+        state = "ARTISANS_BIDDING";
         break;
       }
       case "start":
