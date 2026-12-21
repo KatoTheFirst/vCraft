@@ -8,3 +8,6 @@ next-env.d.ts
 .vcraft-media/
 .vcraft-local/
 .vscode
+
+# Playwright output
+/test-results/
