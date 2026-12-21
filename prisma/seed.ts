@@ -164,13 +164,14 @@ async function seed() {
     });
     await tx.communityNews.upsert({
       where: { id: "demo-thong-bao-trien-lam" },
-      update: {},
+      update: { imageUrl: "/images/gom_bat_trang.jpeg" },
       create: {
         id: "demo-thong-bao-trien-lam",
         authorId: admin.id,
         title: "Thông báo triển lãm gốm (minh họa)",
         content:
           "Các xưởng chuẩn bị sản phẩm và nhật ký lô cho buổi giới thiệu nghề gốm.",
+        imageUrl: "/images/gom_bat_trang.jpeg",
         pinned: true,
         publishedAt: new Date("2026-11-24T08:00:00+07:00"),
       },

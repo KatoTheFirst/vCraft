@@ -31,6 +31,7 @@ test("news search is bounded, literal, case-insensitive and stably sorted", asyn
     { content: { contains: "gốm\\%\\_", mode: "insensitive" } },
   ]);
   assert.ok(args?.where?.publishedAt);
+  assert.equal(args?.select?.imageUrl, true);
 });
 test("news detail applies publication visibility and returns missing as null", async () => {
   let args: Prisma.CommunityNewsFindFirstArgs | undefined;
@@ -46,6 +47,7 @@ test("news detail applies publication visibility and returns missing as null", a
   assert.equal(args?.where?.id, "missing");
   assert.ok(args?.where?.publishedAt);
   assert.deepEqual(args?.select?.author, { select: { name: true } });
+  assert.equal(args?.select?.imageUrl, true);
 });
 test("news date always uses the later timestamp", () => {
   const early = new Date("2026-01-01"),

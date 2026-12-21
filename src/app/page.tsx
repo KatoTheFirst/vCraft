@@ -21,6 +21,7 @@ const fallbackNews = [
     title: "What is Lorem Ipsum?",
     content:
       "Khám phá câu chuyện nghề, những người thợ và các sản phẩm gốm được làm tại Bát Tràng.",
+    imageUrl: null as string | null,
   },
 ];
 
@@ -103,10 +104,15 @@ export default async function Home() {
               >
                 <figure className="m-0 p-1">
                   <Image
-                    src="/images/gom_bat_trang.jpeg"
-                    alt="Không gian làm gốm Bát Tràng"
+                    src={item.imageUrl || "/images/gom_bat_trang.jpeg"}
+                    alt={
+                      item.imageUrl
+                        ? item.title
+                        : "Không gian làm gốm Bát Tràng"
+                    }
                     width={360}
                     height={220}
+                    unoptimized={Boolean(item.imageUrl)}
                     className="block h-44 w-full rounded-lg object-cover md:h-32"
                   />
                 </figure>
