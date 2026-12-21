@@ -53,6 +53,15 @@ Mỗi kịch bản tự tạo tài khoản riêng (đăng ký qua API). Mỗi fi
 6. Xưởng được chọn: bắt đầu sản xuất → giao hàng → người mua thanh toán giả lập (số tiền = đơn giá × số lượng).
 7. Trạng thái cuối `DELIVERED` nhất quán ở người mua, cả 2 xưởng và trong DB; trang người mua hiện "Đã giao hàng".
 
+## Kịch bản B.1 — Chia đơn cho nhiều xưởng (`tests/e2e/shared-order.test.ts`)
+
+1. Đơn 120 sản phẩm; hai xưởng mỗi xưởng chỉ chào được 80. Chốt một xưởng nhận hết bị 409.
+2. Chia 70/50: tổng sai (110) bị 400; đúng thì đơn sang BUYER_ACCEPTED, mỗi xưởng thấy đúng phần của mình, người mua thấy cả hai.
+3. Một xưởng bắt đầu → IN_PRODUCTION; xưởng A giao phần của mình, đơn vẫn IN_PRODUCTION (người mua thấy "Đã giao 70"); xưởng B giao → DELIVERED.
+4. Thanh toán giả lập = 70 × 50.000 + 50 × 45.000.
+
+(Bất biến, kiểm tra tổng/vượt năng lực/đồng thời nằm trong `tests/edge/concurrency.test.ts`, các ca "B.1".)
+
 ## Mức trình duyệt (`tests/browser/scenarios.spec.ts`)
 
 - Kịch bản 1: admin đăng nhập bằng form, bấm Khóa (hộp thoại + lý do) và Mở khóa; trang cập nhật không tải lại, trang công khai 404 rồi 200.
@@ -63,7 +72,7 @@ Mỗi kịch bản tự tạo tài khoản riêng (đăng ký qua API). Mỗi fi
 
 | Lệnh | Kết quả |
 | --- | --- |
-| `npm test` có DB | 142 test: 141 đạt, 0 lỗi, 1 skip (kịch bản 1 phần tin tức, `chờ 7.2`) |
+| `npm test` có DB | 151 test: 150 đạt, 0 lỗi, 1 skip (kịch bản 1 phần tin tức, `chờ 7.2`) |
 | `npm run test:e2e:browser` (Edge, ẩn) | 3/3 đạt |
 | `HEADED=1 … test:e2e:browser` (Edge có giao diện) | 3/3 đạt; ảnh trang truy xuất hiển thị đúng dấu ("Hành trình chế tác", "Nhào đất", "Đã xác thực bởi BQL Làng nghề") |
 | `BROWSER_CHANNEL=chrome … test:e2e:browser` | 3/3 đạt |

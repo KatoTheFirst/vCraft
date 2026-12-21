@@ -110,9 +110,14 @@ export async function changeQuote(
 ) {
   const actor = participant(user);
   const cmd = command.parse(raw);
-  const buyerAction = ["edit", "send", "accept", "pay", "reselect"].includes(
-    cmd.action,
-  );
+  const buyerAction = [
+    "edit",
+    "send",
+    "accept",
+    "split",
+    "pay",
+    "reselect",
+  ].includes(cmd.action);
   authorize(actor, buyerAction ? "BUYER" : "ARTISAN", !buyerAction);
   return client.$transaction(async (tx) => {
     // All writers acquire the same order lock before inspecting bids or state.
@@ -136,7 +141,12 @@ export async function changeQuote(
     }
     // A bid does not depend on the order version (other workshops' bids bump it);
     // it is checked against the workshop's own bid below.
-    if (cmd.action !== "bid" && q.version !== cmd.version)
+    // Bids and deliveries of different workshops touch different rows.
+    if (
+      cmd.action !== "bid" &&
+      cmd.action !== "deliver" &&
+      q.version !== cmd.version
+    )
       throw conflict("Yêu cầu đã thay đổi. Hãy tải lại để xem báo giá mới.");
     let state = q.state;
     switch (cmd.action) {
@@ -265,6 +275,39 @@ export async function changeQuote(
         state = "BUYER_ACCEPTED";
         break;
       }
+      // B.1: split the order among several workshops; quantities add up to the order.
+      case "split": {
+        if (state !== "ARTISANS_BIDDING")
+          throw conflict("Yêu cầu chưa mở hoặc đã chốt.");
+        const total = cmd.allocations.reduce((s, a) => s + a.quantity, 0);
+        if (total !== q.quantity)
+          throw new Problem(
+            400,
+            `Tổng số lượng phân bổ (${total}) phải bằng số lượng đơn (${q.quantity}).`,
+          );
+        const bids = await tx.quoteBid.findMany({
+          where: {
+            id: { in: cmd.allocations.map((a) => a.bidId) },
+            requestId: id,
+            artisan: { approval: "APPROVED" },
+          },
+        });
+        if (bids.length !== cmd.allocations.length)
+          throw conflict("Có báo giá không còn hiệu lực.");
+        for (const a of cmd.allocations) {
+          const bid = bids.find((b) => b.id === a.bidId)!;
+          if (a.quantity > bid.quantity || bid.completionDate <= new Date())
+            throw conflict(
+              "Phần phân bổ vượt năng lực hoặc báo giá hết hiệu lực.",
+            );
+          await tx.quoteBid.update({
+            where: { id: bid.id },
+            data: { acceptedQuantity: a.quantity },
+          });
+        }
+        state = "BUYER_ACCEPTED";
+        break;
+      }
       // Đ-3: the chosen workshop was suspended before production started, so the
       // buyer may open the order to bids again. Other bids stay as they were.
       case "reselect": {
@@ -282,7 +325,7 @@ export async function changeQuote(
         });
         if (
           !chosen.length ||
-          chosen.some((b) => b.artisan.approval === "APPROVED")
+          chosen.every((b) => b.artisan.approval === "APPROVED")
         )
           throw conflict("Xưởng đã chốt vẫn đang hoạt động.");
         await tx.quoteBid.updateMany({

@@ -33,6 +33,24 @@ export const command = z.discriminatedUnion("action", [
       version,
     })
     .strict(),
+  z
+    .object({
+      action: z.literal("split"),
+      // B.1: share one large order among several bidding workshops.
+      allocations: z
+        .array(
+          z
+            .object({ bidId: z.string().min(1).max(160), quantity: count })
+            .strict(),
+        )
+        .min(2)
+        .max(20)
+        .refine((a) => new Set(a.map((x) => x.bidId)).size === a.length, {
+          message: "Mỗi chào giá chỉ được phân bổ một lần.",
+        }),
+      version,
+    })
+    .strict(),
   z.object({ action: z.enum(["start", "deliver"]), version }).strict(),
 ]);
 export const pageNumber = z.coerce.number().int().min(1).max(1000000);
