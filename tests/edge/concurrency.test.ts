@@ -428,6 +428,8 @@ test(
     // The buyer's list says the order can be reselected.
     const items = (await m.buyer.call("/api/v1/quotes")).json.data.items;
     assert.equal(items.find((x: Quote) => x.id === r.q.id).canReselect, true);
+    const page = await m.buyer.call("/dashboard/buyer/quotes");
+    assert.ok(page.text.includes("Chọn lại xưởng"), "button on the buyer page");
     // The suspended workshop cannot move the order on; a stale version is refused.
     assert.equal(
       (await m.patch(m.a.call, accepted, { action: "start" })).status,
@@ -446,6 +448,12 @@ test(
     });
     assert.equal(bids.length, 2, "the other bids are kept");
     assert.ok(bids.every((x) => x.acceptedQuantity === 0));
+    assert.ok(
+      !(await m.buyer.call("/dashboard/buyer/quotes")).text.includes(
+        "Chọn lại xưởng",
+      ),
+      "button gone after reselect",
+    );
     await m.invariants(r.q.id);
     // The suspended workshop's bid can no longer be chosen; the other can.
     const v = reopened.json.data as Quote;

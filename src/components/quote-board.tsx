@@ -329,6 +329,20 @@ export function QuoteBoard({
                   ))}
                 </ul>
               )}
+              {buyer && q.canReselect && (
+                <>
+                  <p className="warning" role="alert">
+                    Xưởng đã chọn đang bị tạm khóa nên chưa thể sản xuất đơn
+                    này. Bạn có thể chọn lại xưởng khác trong số các chào giá.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => save({ action: "reselect" }, q)}
+                  >
+                    Chọn lại xưởng
+                  </button>
+                </>
+              )}
               {!buyer &&
                 ["SENT_TO_ARTISANS", "ARTISANS_BIDDING"].includes(q.state) && (
                   <QuoteForm
