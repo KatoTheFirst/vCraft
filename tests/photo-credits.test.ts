@@ -31,3 +31,19 @@ test("every file in prisma/demo-assets has exactly one credit entry", () => {
   const missing = files.filter((f) => !listed.includes(f));
   assert.deepEqual(missing, [], "photos without a credit: " + missing);
 });
+
+// Resized copies shown on news cards come from credited photos; each one must
+// be listed under its source entry (field newsCopy).
+test("every file in public/images/news is credited via newsCopy", () => {
+  const copies = credits.flatMap((c) =>
+    "newsCopy" in c ? [String(c.newsCopy)] : [],
+  );
+  const dir = path.join("public", "images", "news");
+  const files = readdirSync(dir).map((f) => "public/images/news/" + f);
+  assert.deepEqual(
+    files.filter((f) => !copies.includes(f)),
+    [],
+    "news images without a credit",
+  );
+  for (const f of copies) assert.ok(existsSync(f), f);
+});

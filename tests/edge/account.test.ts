@@ -2,6 +2,7 @@
 // input, throttled, and a password change revokes every session.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { freshWindow } from "../fresh-window";
 import {
   client,
   login,
@@ -205,6 +206,7 @@ test(
   "password change allows 5 attempts per 15 minutes, then 429",
   { skip },
   async () => {
+    await freshWindow();
     const buyer = await newUser("BUYER");
     const statuses: number[] = [];
     for (let i = 0; i < 6; i++)

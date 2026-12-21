@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import sharp from "sharp";
 import { PrismaClient } from "@prisma/client";
+import { freshWindow } from "./fresh-window";
 const base = process.env.TEST_BASE_URL!;
 const skip = !process.env.TEST_BASE_URL || !process.env.TEST_DATABASE_URL;
 const password = "Hanmuc1-" + randomUUID();
@@ -62,6 +63,7 @@ test(
   "the 21st upload request in 15 minutes answers 429",
   { skip },
   async () => {
+    await freshWindow();
     const a = await artisan();
     const statuses = [];
     for (let i = 0; i < 21; i++) statuses.push((await a.upload(1)).status);
