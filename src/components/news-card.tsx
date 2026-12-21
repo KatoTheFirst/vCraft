@@ -4,7 +4,12 @@ export function NewsCard({
   article,
   featured = false,
 }: {
-  article: { id: string; title: string; content: string };
+  article: {
+    id: string;
+    title: string;
+    content: string;
+    imageUrl?: string | null;
+  };
   featured?: boolean;
 }) {
   return (
@@ -14,10 +19,11 @@ export function NewsCard({
         className="block text-brand no-underline"
       >
         <Image
-          src="/images/gom_bat_trang.jpeg"
-          alt="Ảnh minh họa gốm Bát Tràng"
+          src={article.imageUrl || "/images/gom_bat_trang.jpeg"}
+          alt={article.imageUrl ? article.title : "Ảnh minh họa gốm Bát Tràng"}
           width={700}
           height={420}
+          unoptimized={Boolean(article.imageUrl)}
           className={`w-full rounded-lg object-cover ${featured ? "h-64 md:h-80" : "h-36"}`}
         />
         <h2 className={`font-sans ${featured ? "text-2xl" : "text-lg"}`}>

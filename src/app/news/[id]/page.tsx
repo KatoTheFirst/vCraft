@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicNewsDetail } from "@/services/news";
@@ -26,6 +27,16 @@ export default async function NewsArticlePage({
             </time>
           </p>
         </div>
+        {article.imageUrl && (
+          <Image
+            src={article.imageUrl}
+            alt={article.title}
+            width={900}
+            height={500}
+            unoptimized
+            className="mb-8 h-auto max-h-[28rem] w-full rounded-lg object-cover"
+          />
+        )}
         <div className="whitespace-pre-wrap break-words leading-8 text-ink">
           {article.content}
         </div>
