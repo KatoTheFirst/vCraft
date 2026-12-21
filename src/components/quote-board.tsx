@@ -341,6 +341,7 @@ export function QuoteBoard({
                           unitPrice: Number(f.get("price")),
                           quantity: Number(f.get("capacity")),
                           completionDate: endOfDay(f.get("date")),
+                          bidUpdatedAt: q.recipients[0]?.bid?.updatedAt,
                         },
                         q,
                       );

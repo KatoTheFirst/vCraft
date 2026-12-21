@@ -56,7 +56,6 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 ## Giới hạn đã biết (nói trước)
 
 - **Đ-3:** khóa xưởng khi có đơn sỉ đã chốt làm đơn kẹt (xưởng không bắt đầu/giao được); trang kiểm duyệt chỉ cảnh báo số đơn dở dang.
-- **Đ-7:** hai xưởng chào giá cùng lúc trên một đơn thì một xưởng nhận 409 và phải tải lại.
 - Chữ ký HMAC chống tem làm giả/sửa mã, **không chống sao chép nguyên một tem thật** dán lên hàng khác.
 - Chưa có chức năng đăng tin của Admin; thanh toán chỉ mô phỏng.
 - Ảnh hiện vật bảo tàng dùng minh họa sản phẩm (xem credits), không phải hàng của xưởng hư cấu.

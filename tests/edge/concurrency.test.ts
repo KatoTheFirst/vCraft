@@ -283,11 +283,11 @@ test(
     }
   },
 );
-// Reproduces Đ-7 (6.2, Đạt): bids from different workshops share the order's
-// version, so one of two simultaneous bids is rejected. Skipped until fixed.
+// Đ-7 (6.2, Đạt), fixed: bids from different workshops used to share the
+// order's version, so one of two simultaneous bids was rejected.
 test(
   "Đ-7: two workshops bidding at the same moment are both accepted",
-  { skip: "Đ-7 (6.2) — chờ Đạt sửa" },
+  { skip, timeout: 240_000 },
   async () => {
     const m = await market();
     const category = (
@@ -295,23 +295,98 @@ test(
         where: { artisanId: m.a.profile!.id },
       })
     ).category;
-    const created = await m.buyer.call("/api/v1/quotes", {
-      method: "POST",
-      json: {
-        category,
-        description: "Đ-7",
-        quantity: 10,
-        budget: null,
-        deadline: days(30),
-      },
-    });
-    const q = (
-      await m.patch(m.buyer.call, created.json.data, { action: "send" })
-    ).json.data;
-    const rs = await Promise.all([m.bid(m.a.call, q), m.bid(m.b.call, q)]);
-    assert.deepEqual(
-      rs.map((r) => r.status),
-      [200, 200],
-    );
+    for (let i = 0; i < ROUNDS; i++) {
+      const created = await m.buyer.call("/api/v1/quotes", {
+        method: "POST",
+        json: {
+          category,
+          description: "Đ-7 vòng " + i,
+          quantity: 10,
+          budget: null,
+          deadline: days(30),
+        },
+      });
+      const q = (
+        await m.patch(m.buyer.call, created.json.data, { action: "send" })
+      ).json.data;
+      const rs = await Promise.all([m.bid(m.a.call, q), m.bid(m.b.call, q)]);
+      assert.deepEqual(
+        rs.map((r) => r.status),
+        [200, 200],
+        "round " + i,
+      );
+      assert.equal(
+        await prisma().quoteBid.count({ where: { requestId: q.id } }),
+        2,
+      );
+      // The buyer, still holding the version from before the bids, must reload.
+      const stale = await m.patch(m.buyer.call, q, {
+        action: "accept",
+        bidId: (
+          await prisma().quoteBid.findFirstOrThrow({
+            where: { requestId: q.id },
+          })
+        ).id,
+      });
+      assert.equal(stale.status, 409, "buyer with a stale version");
+      await m.invariants(q.id);
+    }
+  },
+);
+// The same workshop revising its own bid twice from the same copy: the second
+// request is working from an outdated bid and must not overwrite the first.
+test(
+  "Đ-7: the same workshop's two concurrent revisions do not overwrite each other",
+  { skip, timeout: 240_000 },
+  async () => {
+    const m = await market();
+    const category = (
+      await prisma().product.findFirstOrThrow({
+        where: { artisanId: m.a.profile!.id },
+      })
+    ).category;
+    for (let i = 0; i < ROUNDS; i++) {
+      const created = await m.buyer.call("/api/v1/quotes", {
+        method: "POST",
+        json: {
+          category,
+          description: "Sửa đồng thời " + i,
+          quantity: 10,
+          budget: null,
+          deadline: days(30),
+        },
+      });
+      let q = (
+        await m.patch(m.buyer.call, created.json.data, { action: "send" })
+      ).json.data;
+      q = (await m.bid(m.a.call, q)).json.data;
+      const own = await prisma().quoteBid.findFirstOrThrow({
+        where: { requestId: q.id, artisanId: m.a.profile!.id },
+      });
+      const revise = (unitPrice: number) =>
+        m.patch(m.a.call, q, {
+          action: "bid",
+          unitPrice,
+          quantity: 10,
+          completionDate: days(10),
+          bidUpdatedAt: own.updatedAt.toISOString(),
+        });
+      const rs = await Promise.all([revise(41000), revise(42000)]);
+      assert.deepEqual(
+        rs.map((r) => r.status).sort(),
+        [200, 409],
+        "round " + i,
+      );
+      const saved = await prisma().quoteBid.findUniqueOrThrow({
+        where: { id: own.id },
+      });
+      const winner = rs[0].status === 200 ? 41000 : 42000;
+      assert.equal(
+        Number(saved.unitPrice),
+        winner,
+        "the 200 revision is the stored one",
+      );
+      await m.invariants(q.id);
+    }
   },
 );

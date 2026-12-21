@@ -22,6 +22,8 @@ export const command = z.discriminatedUnion("action", [
       quantity: count,
       completionDate: date,
       version,
+      // updatedAt of the workshop's own earlier bid, when it is revising it.
+      bidUpdatedAt: z.iso.datetime({ offset: true }).optional(),
     })
     .strict(),
   z
