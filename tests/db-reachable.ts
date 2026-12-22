@@ -7,7 +7,10 @@ export function dbReachable(): Promise<boolean> {
   if (!raw) return Promise.resolve(false);
   const url = new URL(raw);
   return new Promise((resolve) => {
-    const socket = connect({ host: url.hostname, port: Number(url.port || 5432) });
+    const socket = connect({
+      host: url.hostname,
+      port: Number(url.port || 5432),
+    });
     const done = (ok: boolean) => {
       socket.destroy();
       resolve(ok);

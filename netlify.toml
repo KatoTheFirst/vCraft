@@ -1,0 +1,7 @@
+# Migrations and seeds never run here: see docs/DEPLOY.md.
+[build]
+  command = "npx prisma generate && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

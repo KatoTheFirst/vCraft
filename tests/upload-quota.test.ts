@@ -60,15 +60,27 @@ const db = () =>
 const assets = (client: PrismaClient, email: string) =>
   client.mediaAsset.count({ where: { artisan: { user: { email } } } });
 test(
-  "the 21st upload request in 15 minutes answers 429",
+  "a workshop may send 120 pictures in 15 minutes, however they are split",
   { skip },
   async () => {
     await freshWindow();
-    const a = await artisan();
-    const statuses = [];
-    for (let i = 0; i < 21; i++) statuses.push((await a.upload(1)).status);
-    assert.deepEqual(statuses.slice(0, 20), Array(20).fill(201));
-    assert.equal(statuses[20], 429);
+    const client = db();
+    try {
+      const a = await artisan();
+      // Approved: room for 600 pictures, so only the rate limit can stop this.
+      await client.artisanProfile.updateMany({
+        where: { user: { email: a.email } },
+        data: { approval: "APPROVED" },
+      });
+      for (let i = 0; i < 19; i++)
+        assert.equal((await a.upload(6)).status, 201);
+      // 114 so far, then six single pictures.
+      for (let i = 0; i < 6; i++) assert.equal((await a.upload(1)).status, 201);
+      assert.equal((await a.upload(1)).status, 429);
+      assert.equal(await assets(client, a.email), 120);
+    } finally {
+      await client.$disconnect();
+    }
   },
 );
 test(

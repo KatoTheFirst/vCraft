@@ -2,6 +2,7 @@
 import { errorText } from "@/lib/form-errors";
 import { useState } from "react";
 import Image from "next/image";
+import { shrinkImage, uploadError } from "@/lib/image-upload";
 // Uploads through the shared 4.2 endpoint and keeps the returned URLs.
 const UPLOADED = "Đã tải ảnh. Nhấn Lưu để cập nhật.";
 export function ImagePicker({
@@ -41,41 +42,53 @@ export function ImagePicker({
               const files = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (!files.length) return;
-              if (
-                files.length > 6 ||
-                files.some((f) => f.size > 5 * 1024 * 1024) ||
-                urls.length + files.length > max
-              )
-                return setStatus(`Tối đa 6 ảnh/lượt, 5 MiB/ảnh và ${max} ảnh.`);
+              if (files.length > 6 || urls.length + files.length > max)
+                return setStatus(`Tối đa 6 ảnh/lượt và ${max} ảnh.`);
               setBusy(true);
               onBusyChange?.(true);
-              setStatus("Đang xử lý ảnh…");
-              try {
-                const form = new FormData();
-                form.set("purpose", purpose);
-                files.forEach((f) => form.append("files", f));
-                // News pictures have their own admin-only route.
-                const target =
-                  purpose === "news"
-                    ? "/api/v1/admin/news/images"
-                    : "/api/v1/uploads";
-                const r = await fetch(target, {
-                  method: "POST",
-                  body: form,
-                });
-                const result = await r.json();
-                if (!r.ok) throw new Error(result.message);
-                onChange([
-                  ...urls,
-                  ...result.data.map((a: { url: string }) => a.url),
-                ]);
-                setStatus(UPLOADED);
-              } catch (err) {
-                setStatus(errorText(err, "Tải ảnh thất bại."));
-              } finally {
-                setBusy(false);
-                onBusyChange?.(false);
+              // News pictures have their own admin-only route.
+              const target =
+                purpose === "news"
+                  ? "/api/v1/admin/news/images"
+                  : "/api/v1/uploads";
+              // One request per picture: hosts limit the size of a request,
+              // and a failure then costs only that picture.
+              let done = urls;
+              const failed: string[] = [];
+              for (const [i, file] of files.entries()) {
+                setStatus(
+                  files.length > 1
+                    ? `Đang xử lý ảnh ${i + 1}/${files.length}…`
+                    : "Đang xử lý ảnh…",
+                );
+                try {
+                  if (file.size > 5 * 1024 * 1024)
+                    throw new Error("Ảnh quá 5 MiB.");
+                  const form = new FormData();
+                  form.set("purpose", purpose);
+                  form.append("files", await shrinkImage(file));
+                  const r = await fetch(target, { method: "POST", body: form });
+                  const result = await r.json().catch(() => null);
+                  if (!r.ok || !result)
+                    throw new Error(uploadError(r.status, result?.message));
+                  done = [...done, result.data[0].url];
+                  onChange(done);
+                } catch (err) {
+                  const reason = errorText(err, "Tải ảnh thất bại.");
+                  failed.push(
+                    files.length > 1 ? `${file.name}: ${reason}` : reason,
+                  );
+                }
               }
+              const sent = done.length - urls.length;
+              setStatus(
+                !failed.length
+                  ? UPLOADED
+                  : (sent ? `Đã tải ${sent}/${files.length} ảnh. ` : "") +
+                      failed.join(" "),
+              );
+              setBusy(false);
+              onBusyChange?.(false);
             }}
           />
         </label>

@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { cleanupMedia } from "../src/services/media-cleanup";
+import { diskStorage } from "../src/lib/storage";
 test(
   "cleanup lists by default and with --apply only removes old, unreferenced images",
   { skip: !process.env.TEST_DATABASE_URL },
@@ -101,14 +102,25 @@ test(
         }
       await writeFile(path.join(dir, "README.txt"), "not an image");
       const all = (await readdir(dir)).length;
-      const dry = await cleanupMedia({ client, dir, days: 7, apply: false });
+      const storage = diskStorage(dir);
+      const dry = await cleanupMedia({
+        client,
+        storage,
+        days: 7,
+        apply: false,
+      });
       assert.deepEqual(
         dry.unused.map((u) => u.id).sort(),
         [ids.oldLoose, ids.orphanFile].sort(),
       );
       assert.deepEqual(dry.deleted, []);
       assert.equal((await readdir(dir)).length, all);
-      const applied = await cleanupMedia({ client, dir, days: 7, apply: true });
+      const applied = await cleanupMedia({
+        client,
+        storage,
+        days: 7,
+        apply: true,
+      });
       assert.deepEqual(
         applied.deleted.sort(),
         [ids.oldLoose, ids.orphanFile].sort(),

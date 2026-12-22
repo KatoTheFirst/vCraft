@@ -1,6 +1,5 @@
-import { readdir, stat, unlink } from "node:fs/promises";
-import path from "node:path";
 import type { PrismaClient } from "@prisma/client";
+import type { Storage } from "../lib/storage";
 type Client = Pick<
   PrismaClient,
   | "artisanProfile"
@@ -32,21 +31,20 @@ export async function referencedIds(client: Client) {
   ];
   return new Set(urls.map((u) => ID.exec(u)?.[1]).filter(Boolean) as string[]);
 }
-// Age comes from file modification time: MediaAsset has no createdAt column.
+// Age comes from the stored file's modification time: MediaAsset has no createdAt column.
 export async function findUnused(
   client: Client,
-  dir: string,
+  storage: Storage,
   days: number,
   now = Date.now(),
 ) {
   const groups = new Map<string, { files: string[]; newest: number }>();
-  for (const name of await readdir(dir)) {
+  for (const { name, modified } of await storage.list()) {
     const id = FILE.exec(name)?.[1];
     if (!id) continue;
-    const file = path.join(dir, name);
     const g = groups.get(id) ?? { files: [], newest: 0 };
-    g.files.push(file);
-    g.newest = Math.max(g.newest, (await stat(file)).mtimeMs);
+    g.files.push(name);
+    g.newest = Math.max(g.newest, modified);
     groups.set(id, g);
   }
   const used = await referencedIds(client);
@@ -57,13 +55,13 @@ export async function findUnused(
 }
 export async function cleanupMedia(options: {
   client: Client;
-  dir: string;
+  storage: Storage;
   days: number;
   apply: boolean;
   now?: number;
 }) {
-  const { client, dir, days, apply, now } = options;
-  const unused = await findUnused(client, dir, days, now);
+  const { client, storage, days, apply, now } = options;
+  const unused = await findUnused(client, storage, days, now);
   if (!apply || !unused.length) return { unused, deleted: [] as string[] };
   // Re-read references just before deleting, so an image attached since the
   // scan is kept.
@@ -72,7 +70,7 @@ export async function cleanupMedia(options: {
   for (const item of unused.filter((u) => !used.has(u.id))) {
     // Row first: once it is gone the image can no longer be attached.
     await client.mediaAsset.deleteMany({ where: { id: item.id } });
-    await Promise.all(item.files.map((f) => unlink(f)));
+    await storage.remove(item.files);
     deleted.push(item.id);
   }
   return { unused, deleted };

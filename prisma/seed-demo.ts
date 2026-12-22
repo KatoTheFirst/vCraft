@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { PrismaClient, type Approval, type QuoteState } from "@prisma/client";
+import { storage } from "../src/lib/storage";
 import { ImageUploadService, type Purpose } from "../src/services/media";
 
 const db = new PrismaClient();
@@ -27,7 +28,7 @@ function target() {
   console.log(
     `Đích ghi: ${url.hostname}:${url.port || "5432"}${url.pathname} (người dùng và mật khẩu không in ra)`,
   );
-  console.log("Thư mục ảnh:", process.env.MEDIA_STORAGE_DIR ?? ".vcraft-media");
+  console.log("Nơi lưu ảnh:", storage().where);
   if (!local && !process.argv.includes("--confirm-remote"))
     throw new Error(
       "Đích không phải localhost. Nếu đúng là DB muốn ghi, thêm --confirm-remote.",

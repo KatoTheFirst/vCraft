@@ -21,6 +21,7 @@ export async function throttle(
   subject: string,
   limit = 10,
   message = "Vui lòng thử lại sau 15 phút.",
+  amount = 1,
 ) {
   const { key, expiresAt } = attemptKey(action, subject);
   await client.authAttempt.deleteMany({
@@ -28,8 +29,8 @@ export async function throttle(
   });
   const attempt = await client.authAttempt.upsert({
     where: { key },
-    create: { key, count: 1, expiresAt },
-    update: { count: { increment: 1 } },
+    create: { key, count: amount, expiresAt },
+    update: { count: { increment: amount } },
   });
   if (attempt.count > limit) throw new Problem(429, message);
 }

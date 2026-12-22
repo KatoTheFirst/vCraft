@@ -2,7 +2,12 @@ import { endpoint, Problem } from "@/lib/endpoint";
 import { canFulfil } from "@/lib/workshop-access";
 import { json } from "@/lib/http";
 import { formFiles, multipart } from "@/lib/multipart";
-import { ImageUploadService, admitUpload, purposes } from "@/services/media";
+import {
+  ImageUploadService,
+  admitUpload,
+  countUploads,
+  purposes,
+} from "@/services/media";
 import { workshopId } from "@/services/workshop";
 import { z } from "zod";
 export function POST(req: Request) {
@@ -16,10 +21,13 @@ export function POST(req: Request) {
     const purpose = z.enum(purposes).parse(form.get("purpose"));
     if (purpose === "product" || purpose === "production-log")
       await workshopId(canFulfil);
+    // admitUpload counted one image; count the rest before processing them.
+    const files = formFiles(form);
+    if (files.length > 1) await countUploads(id, files.length - 1);
     return json(
       201,
       "Đã xử lý ảnh.",
-      await new ImageUploadService().upload(id, purpose, formFiles(form)),
+      await new ImageUploadService().upload(id, purpose, files),
     );
   });
 }

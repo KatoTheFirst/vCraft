@@ -57,7 +57,7 @@ test("default limit stays 10 attempts per window with the same message", async (
   await throttle(client, "login", "b@example.test");
   await throttle(client, "register", "a@example.test");
 });
-test("uploads allow 20 requests per workshop, the 21st answers 429", async () => {
+test("a limit of 20 lets 20 through, the 21st answers 429", async () => {
   const { client } = counter();
   for (let i = 0; i < 20; i++)
     await throttle(client, "upload", "w1", 20, "Quá nhiều");

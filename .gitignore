@@ -13,3 +13,9 @@ next-env.d.ts
 /test-results/
 # npm run demo:qr output
 /demo-output/
+!.env.supabase.example
+
+# Deploy: chứa khóa và bản sao lưu dữ liệu, không commit
+.env.supabase
+netlify.env
+.hoangan/backup/

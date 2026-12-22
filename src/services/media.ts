@@ -2,10 +2,9 @@ import "server-only";
 import { isPublic } from "../lib/workshop-access";
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile, unlink, readFile } from "node:fs/promises";
-import path from "node:path";
 import type { Approval, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { storage } from "@/lib/storage";
 import { Problem } from "@/lib/endpoint";
 import { publishedNewsWhere } from "@/repositories/news";
 import { throttle } from "./rate-limit";
@@ -26,7 +25,9 @@ const formats: Record<string, string> = {
 };
 // Per-workshop limits (Đ-1). Pending workshops still get room for workshop
 // photos and certificates, which they need in order to be approved.
-export const UPLOAD_REQUESTS_PER_15_MIN = 20;
+export const UPLOAD_REQUESTS_PER_15_MIN = 20; // admin news: one image each
+// Workshops are counted per image: the browser now sends one per request.
+export const UPLOAD_IMAGES_PER_15_MIN = 20 * 6;
 export const MEDIA_QUOTA_PENDING = 30;
 export const MEDIA_QUOTA_APPROVED = 600;
 export const MEDIA_QUOTA_NEWS = 600;
@@ -49,14 +50,18 @@ function overQuota(approval: Approval, used: number, adding: number) {
   );
 }
 // Cheap checks before the request body (up to 30 MiB) is read.
-export async function admitUpload(artisanId: string) {
-  await throttle(
+export function countUploads(artisanId: string, images = 1) {
+  return throttle(
     db,
     "upload",
     artisanId,
-    UPLOAD_REQUESTS_PER_15_MIN,
+    UPLOAD_IMAGES_PER_15_MIN,
     "Bạn tải ảnh quá nhiều lần. Vui lòng thử lại sau 15 phút.",
+    images,
   );
+}
+export async function admitUpload(artisanId: string) {
+  await countUploads(artisanId);
   const p = await db.artisanProfile.findUniqueOrThrow({
     where: { id: artisanId },
     select: { approval: true, _count: { select: { assets: true } } },
@@ -86,16 +91,7 @@ async function saveWithinQuota(rows: Prisma.MediaAssetCreateManyInput[]) {
     await tx.mediaAsset.createMany({ data: rows });
   });
 }
-function root() {
-  const dir = process.env.MEDIA_STORAGE_DIR;
-  if (dir && path.isAbsolute(dir)) return dir;
-  if (process.env.NODE_ENV === "production" || dir)
-    throw new Error("MEDIA_STORAGE_DIR");
-  return path.resolve(".vcraft-media");
-}
-function filename(id: string, variant: string) {
-  return path.join(root(), id + "-" + variant + ".webp");
-}
+const filename = (id: string, variant: string) => id + "-" + variant + ".webp";
 export class ImageUploadService {
   async upload(
     artisanId: string | null,
@@ -104,10 +100,10 @@ export class ImageUploadService {
   ) {
     if (!files.length || files.length > 6)
       throw new Problem(400, "Chọn từ 1 đến 6 ảnh.");
+    const store = storage();
     const written: string[] = [];
     const rows = [];
     try {
-      await mkdir(root(), { recursive: true });
       for (const file of files) {
         if (!file.size || file.size > 5 * 1024 * 1024)
           throw new Problem(413, "Mỗi ảnh phải từ 1 byte đến 5 MiB.");
@@ -158,8 +154,9 @@ export class ImageUploadService {
           ["thumb", thumb],
         ] as const) {
           const target = filename(id, variant);
+          // Recorded first: a write whose answer is lost is still removed.
           written.push(target);
-          await writeFile(target, bytes, { flag: "wx" });
+          await store.put(target, bytes);
         }
         rows.push({
           id,
@@ -181,7 +178,7 @@ export class ImageUploadService {
         thumbnailUrl: "/media/" + id + "/thumb",
       }));
     } catch (e) {
-      await Promise.allSettled(written.map((p) => unlink(p)));
+      await store.remove(written).catch(() => {});
       throw e;
     }
   }
@@ -220,7 +217,7 @@ export async function mediaBytes(
         where: { imageUrl: url, ...publishedNewsWhere() },
         select: { id: true },
       }));
-    return published ? readFile(filename(id, variant)) : null;
+    return published ? storage().get(filename(id, variant)) : null;
   }
   const a = asset.artisan;
   if (!a || !asset.artisanId) return null;
@@ -248,5 +245,5 @@ export async function mediaBytes(
       }));
     if (!published) return null;
   }
-  return readFile(filename(id, variant));
+  return storage().get(filename(id, variant));
 }

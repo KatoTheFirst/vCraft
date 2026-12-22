@@ -17,7 +17,9 @@ test("email is trimmed and lowercased before validation", () => {
     registration.parse({ ...account, email: "\tB@Example.test\n" }).email,
     "b@example.test",
   );
-  assert.throws(() => credentials.parse({ email: "not-an-email", password: "x" }));
+  assert.throws(() =>
+    credentials.parse({ email: "not-an-email", password: "x" }),
+  );
 });
 test("registration enforces phone, password strength and allowed roles", () => {
   assert.ok(registration.parse(account));

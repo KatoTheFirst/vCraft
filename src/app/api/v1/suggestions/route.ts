@@ -19,7 +19,12 @@ export function GET(req: Request) {
     const q = query.parse(new URL(req.url).searchParams.get("q") ?? "");
     if (!q) return json(200, "Thành công", []);
     const address =
-      req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "";
+      req.headers
+        // Netlify names the visitor in its own header (CLIENT_IP_HEADER).
+        .get(process.env.CLIENT_IP_HEADER || "x-forwarded-for")
+        ?.split(",")
+        .at(-1)
+        ?.trim() ?? "";
     // Address first: a blocked one does not use up the shared ceiling.
     await throttle(db, "suggest", address, PER_ADDRESS);
     await throttle(db, "suggest-all", "", ALL_ADDRESSES);

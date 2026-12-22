@@ -1,8 +1,8 @@
 // Usage: npm run media:cleanup -- [--days 7] [--apply]
 // Without --apply it only lists unused images (dry run).
 import "dotenv/config";
-import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { storage } from "../src/lib/storage";
 import { cleanupMedia } from "../src/services/media-cleanup";
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
@@ -10,21 +10,13 @@ const daysArg = args.indexOf("--days");
 const days = daysArg >= 0 ? Number(args[daysArg + 1]) : 7;
 if (!Number.isFinite(days) || days < 0)
   throw new Error("--days phải là số ≥ 0");
-// Same storage rule as src/services/media.ts.
-const configured = process.env.MEDIA_STORAGE_DIR;
-if (
-  configured
-    ? !path.isAbsolute(configured)
-    : process.env.NODE_ENV === "production"
-)
-  throw new Error("MEDIA_STORAGE_DIR phải là đường dẫn tuyệt đối");
-const dir = configured || path.resolve(".vcraft-media");
 async function main() {
+  const store = storage();
   const client = new PrismaClient();
   try {
     const { unused, deleted } = await cleanupMedia({
       client,
-      dir,
+      storage: store,
       days,
       apply,
     });
@@ -34,8 +26,8 @@ async function main() {
       );
     console.log(
       apply
-        ? `Đã xóa ${deleted.length}/${unused.length} ảnh không dùng quá ${days} ngày trong ${dir}.`
-        : `Chạy thử: ${unused.length} ảnh không dùng quá ${days} ngày trong ${dir}. Thêm --apply để xóa.`,
+        ? `Đã xóa ${deleted.length}/${unused.length} ảnh không dùng quá ${days} ngày trong ${store.where}.`
+        : `Chạy thử: ${unused.length} ảnh không dùng quá ${days} ngày trong ${store.where}. Thêm --apply để xóa.`,
     );
   } finally {
     await client.$disconnect();
