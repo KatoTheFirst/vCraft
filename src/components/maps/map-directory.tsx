@@ -1,15 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArtisanMap } from "./artisan-map";
-import { hasPosition, type MapArtisan } from "./types";
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase();
+import {
+  directionsUrl,
+  filterArtisans,
+  formatDistance,
+  hasPosition,
+  type MapArtisan,
+  type Point,
+} from "./types";
+import { categories } from "@/lib/product-categories";
 export function MapDirectory({
   artisans,
   slug,
@@ -20,9 +21,37 @@ export function MapDirectory({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(slug);
   const rows = useRef(new Map<string, HTMLDivElement>());
-  const filtered = artisans.filter((a) =>
-    normalize(a.name + " " + a.village.name).includes(normalize(query.trim())),
+  const [openOnly, setOpenOnly] = useState(false);
+  const [category, setCategory] = useState("");
+  const [origin, setOrigin] = useState<Point>();
+  // Set by hand: then the map is clickable and Google gets this start point.
+  const [picking, setPicking] = useState(false);
+  const [locating, setLocating] = useState("");
+  const filtered = useMemo(
+    () => filterArtisans(artisans, { query, openOnly, category, origin }),
+    [artisans, query, openOnly, category, origin],
   );
+  function pickByHand(reason: string) {
+    setPicking(true);
+    setLocating(reason + " Bấm lên bản đồ để chọn điểm xuất phát.");
+  }
+  function locate() {
+    if (!navigator.geolocation)
+      return pickByHand("Trình duyệt không hỗ trợ định vị.");
+    setLocating("Đang xác định vị trí…");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setPicking(false);
+        setOrigin({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        });
+        setLocating("Đã sắp xếp xưởng theo khoảng cách từ vị trí của bạn.");
+      },
+      () => pickByHand("Không lấy được vị trí (bị từ chối hoặc không sẵn có)."),
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }
   useEffect(() => {
     if (selected)
       Array.from(rows.current.values())
@@ -46,6 +75,44 @@ export function MapDirectory({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Nhập tên xưởng hoặc làng nghề"
         />
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            className="w-auto!"
+            checked={openOnly}
+            onChange={(e) => setOpenOnly(e.target.checked)}
+          />
+          Chỉ xưởng đang mở cửa
+        </label>
+        <label>
+          Dòng sản phẩm
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={locate}>
+            Vị trí của tôi
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => pickByHand("Chọn thủ công.")}
+          >
+            Chọn điểm trên bản đồ
+          </button>
+        </div>
+        <p role="status" className="text-sm">
+          {locating}
+        </p>
         <p role="status">{filtered.length} xưởng</p>
         {slug && !artisans.some((a) => a.slug === slug) && (
           <p role="status">Không tìm thấy xưởng được chọn.</p>
@@ -59,6 +126,17 @@ export function MapDirectory({
         selected={selected}
         onSelect={setSelected}
         directory
+        origin={origin}
+        onPick={
+          picking
+            ? (point) => {
+                setOrigin(point);
+                setLocating(
+                  "Đã sắp xếp xưởng theo khoảng cách từ điểm đã chọn.",
+                );
+              }
+            : undefined
+        }
       />
       <div className="rounded-xl bg-white p-4 lg:hidden">{list(true)}</div>
     </div>
@@ -83,20 +161,35 @@ export function MapDirectory({
             className="block w-full bg-transparent! p-0! text-left text-brand!"
           >
             <strong>{a.name}</strong>
-            <span className="block text-sm">{a.village.name}</span>
+            <span className="block text-sm">
+              {a.village.name} · {a.isOpen ? "Đang mở cửa" : "Đang đóng cửa"}
+            </span>
+            {a.distance !== undefined && (
+              <span className="block text-sm">
+                {formatDistance(a.distance)} (đường chim bay)
+              </span>
+            )}
             {!hasPosition(a) && (
               <span className="block text-sm">Chưa cập nhật vị trí</span>
             )}
           </button>
-          {
-            selected === a.slug ? 
-            <Link
-              href={`/artisan/${a.slug}`}
-              className="mt-2 inline-block text-sm text-brand"
-            >
-              {">> Xem trang xưởng gốm"}
-            </Link> : null
-          }
+          {selected === a.slug && (
+            <div className="mt-2 flex flex-wrap gap-3 text-sm">
+              <Link href={`/artisan/${a.slug}`} className="text-brand">
+                Xem trang xưởng gốm
+              </Link>
+              {hasPosition(a) && (
+                <a
+                  href={directionsUrl(a, origin)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand"
+                >
+                  Chỉ đường (Google Maps, tab mới)
+                </a>
+              )}
+            </div>
+          )}
         </div>
       ))
     ) : (

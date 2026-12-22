@@ -1,17 +1,43 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  Tooltip,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import { divIcon, latLngBounds, type Marker as LeafletMarker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { ArtisanMapProps } from "./artisan-map";
-import { directionsUrl, hasPosition, type MapArtisan } from "./types";
+import {
+  directionsUrl,
+  hasPosition,
+  type MapArtisan,
+  type Point,
+} from "./types";
 const icon = divIcon({
   className: "vcraft-map-pin",
   html: '<span style="display:block;width:22px;height:22px;border:3px solid white;border-radius:50%;background:#754d41;box-shadow:0 1px 5px #333"></span>',
   iconSize: [22, 22],
   iconAnchor: [11, 11],
 });
+const here = divIcon({
+  className: "vcraft-map-here",
+  html: '<span style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50%;background:#1d5fa8;box-shadow:0 1px 5px #333"></span>',
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+});
+function Picker({ onPick }: { onPick: (point: Point) => void }) {
+  useMapEvents({
+    click: (e) =>
+      onPick({ latitude: e.latlng.lat, longitude: e.latlng.wrap().lng }),
+  });
+  return null;
+}
 function View({ artisans, selected }: ArtisanMapProps) {
   const map = useMap();
   useEffect(() => {
@@ -39,6 +65,7 @@ function Pin({
   onSelect,
   directory,
   showDirections,
+  origin,
 }: { artisan: MapArtisan & { latitude: number; longitude: number } } & Omit<
   ArtisanMapProps,
   "artisans"
@@ -69,7 +96,7 @@ function Pin({
           </Link>
           {(directory || showDirections) && (
             <a
-              href={directionsUrl(artisan)}
+              href={directionsUrl(artisan, origin)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block rounded bg-brand px-3 py-2 text-center text-white! no-underline!"
@@ -108,6 +135,15 @@ export default function LeafletMap(props: ArtisanMapProps) {
           }}
         />
         <View {...props} />
+        {props.onPick && <Picker onPick={props.onPick} />}
+        {props.origin && (
+          <Marker
+            position={[props.origin.latitude, props.origin.longitude]}
+            icon={here}
+          >
+            <Tooltip>Điểm xuất phát</Tooltip>
+          </Marker>
+        )}
         {props.artisans.filter(hasPosition).map((a) => (
           <Pin
             key={a.id}
@@ -116,6 +152,7 @@ export default function LeafletMap(props: ArtisanMapProps) {
             onSelect={props.onSelect}
             directory={props.directory}
             showDirections={props.showDirections}
+            origin={props.origin}
           />
         ))}
       </MapContainer>

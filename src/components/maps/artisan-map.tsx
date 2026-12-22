@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import type { MapArtisan } from "./types";
+import type { MapArtisan, Point } from "./types";
 const LeafletMap = dynamic(() => import("./leaflet-map"), {
   ssr: false,
   loading: () => (
@@ -15,6 +15,9 @@ export type ArtisanMapProps = {
   onSelect?: (slug: string) => void;
   directory?: boolean;
   showDirections?: boolean;
+  // Where the visitor is, or the point they picked by hand.
+  origin?: Point;
+  onPick?: (point: Point) => void;
 };
 export function ArtisanMap(props: ArtisanMapProps) {
   return <LeafletMap {...props} />;

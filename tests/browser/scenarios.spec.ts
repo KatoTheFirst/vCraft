@@ -305,3 +305,57 @@ test("B.4: the overview shows the database counts; the product button opens the 
   await page.waitForURL(/\/dashboard\/buyer\/quotes\?category=/);
   await expect(page.getByLabel("Phân loại sản phẩm")).toHaveValue("Trà cụ");
 });
+
+test("B.2: open-only and category filters, my location, and picking by hand", async ({
+  page,
+  context,
+}) => {
+  const tag = "bd" + randomUUID().slice(0, 8);
+  const shop = async (name: string, isOpen: boolean, latitude: number) => {
+    const owner = await newUser("ARTISAN", "APPROVED");
+    await prisma().artisanProfile.update({
+      where: { id: owner.profile!.id },
+      data: { name: `${name} ${tag}`, isOpen, latitude, longitude: 105.9 },
+    });
+    await owner.call("/api/v1/products", {
+      method: "POST",
+      json: product({ category: "Chậu cây" }),
+    });
+  };
+  await shop("Xa", true, 21.5);
+  await shop("Đóng", false, 20.98);
+  await shop("Gần", true, 20.99);
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 20.99, longitude: 105.9 });
+  const sentLocation: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("20.99")) sentLocation.push(r.url());
+  });
+  await page.goto("/map");
+  await page.getByLabel("Tìm xưởng hoặc làng nghề").fill(tag);
+  const names = page.locator("aside [data-slug] strong");
+  await expect(names).toHaveCount(3);
+  await page.getByLabel("Chỉ xưởng đang mở cửa").check();
+  await expect(names).toHaveCount(2);
+  await page.getByLabel("Dòng sản phẩm").selectOption("Trà cụ");
+  await expect(names).toHaveCount(0);
+  await page.getByLabel("Dòng sản phẩm").selectOption("Chậu cây");
+  await page.getByRole("button", { name: "Vị trí của tôi" }).click();
+  await expect(names.first()).toHaveText("Gần " + tag);
+  await expect(page.locator("aside [data-slug]").first()).toContainText(
+    "đường chim bay",
+  );
+  expect(sentLocation).toEqual([]);
+
+  // Denied: the visitor picks the start on the map instead.
+  await context.clearPermissions();
+  await page.reload();
+  await page.getByRole("button", { name: "Vị trí của tôi" }).click();
+  await expect(page.getByText("Bấm lên bản đồ")).toBeVisible({
+    timeout: 20_000,
+  });
+  await page
+    .locator(".leaflet-container")
+    .click({ position: { x: 40, y: 250 } });
+  await expect(page.getByText("từ điểm đã chọn")).toBeVisible();
+});
