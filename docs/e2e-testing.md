@@ -76,7 +76,7 @@ Mỗi kịch bản tự tạo tài khoản riêng (đăng ký qua API). Mỗi fi
 
 | Lệnh | Kết quả |
 | --- | --- |
-| `npm test` có DB | 186 đạt, 0 lỗi, 0 skip |
+| `npm test` có DB | 190 đạt, 0 lỗi, 0 skip |
 | `HEADED=1 npm run test:e2e:browser` (Edge có giao diện) | 11/11 đạt |
 
 ## Kết quả cũ (21/12/2026)

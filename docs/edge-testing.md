@@ -69,7 +69,7 @@ Ngoài bảng trên:
 
 - Tự đăng ký với `role: "ADMIN"` hoặc gửi kèm `approval`, `passwordHash`, `id` đều trả 400 và không tạo tài khoản.
 - Gửi trường thừa (`approval`, `slug`, `artisanId`, `buyerId`, `state`, `role`) vào các API ghi trả 400, dữ liệu không đổi.
-- Giữ tiền (`escrow.test.ts`): xưởng không giải ngân được (403), người mua khác không xác nhận được đơn (404), chạy đua nhiều vòng (xác nhận hai lần, xác nhận cùng lúc admin hoàn tiền, cấm cùng lúc báo giao, cấm cùng lúc thanh toán), sau mỗi vòng kiểm tra đang giữ + đã giải ngân + đã hoàn = tổng đã trả.
+- Giữ tiền (`escrow.test.ts`): chỉ khiếu nại được phần chưa giao khi đã quá ngày hẹn của chính xưởng đó, không tự hoàn tiền; xưởng không giải ngân được (403), người mua khác không xác nhận được đơn (404), chạy đua nhiều vòng (xác nhận hai lần, xác nhận cùng lúc admin hoàn tiền, cấm cùng lúc báo giao, cấm cùng lúc thanh toán, admin hoàn tiền phần quá hẹn cùng lúc xưởng báo giao), sau mỗi vòng kiểm tra đang giữ + đã giải ngân + đã hoàn = tổng đã trả.
 - Mức xử lý xưởng (`levels.test.ts`): RESTRICTED/BANNED, lý do không lộ, khóa đúng lúc người mua chốt, đua đổi mức với chốt và chia đơn.
 - Origin lạ (`https://evil.example`, `null`, `http://localhost:3001.evil.example`) ở API ghi trả 403.
 - Cookie phiên dùng lại sau khi đăng xuất trả 401.
