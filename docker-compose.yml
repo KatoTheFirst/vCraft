@@ -1,0 +1,23 @@
+# Local PostgreSQL only. `npm run setup` writes .env and starts it.
+# Stop: docker compose stop    Delete all data: docker compose down -v
+name: vcraft
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vcraft
+      POSTGRES_DB: vcraft
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?chạy npm run setup để tạo .env}
+    ports:
+      # This machine only; change DB_PORT in .env if the port is taken.
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "vcraft", "-d", "vcraft"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  db-data:

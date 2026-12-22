@@ -11,3 +11,5 @@ next-env.d.ts
 
 # Playwright output
 /test-results/
+# npm run demo:qr output
+/demo-output/

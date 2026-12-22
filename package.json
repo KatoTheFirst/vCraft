@@ -5,6 +5,8 @@
   "scripts": {
     "test:e2e:browser": "playwright test",
     "test": "tsx --test tests/*.test.ts tests/edge/*.test.ts tests/e2e/*.test.ts",
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/doctor.mjs",
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",

@@ -242,7 +242,7 @@ Phản hồi thành công:
 | 429 | Vượt giới hạn đổi mật khẩu |
 | 500 | Lỗi nội bộ, trả thông báo chung |
 
-Trang `/dashboard/buyer` đọc thông tin tài khoản trực tiếp từ service trên server; chưa có `GET /api/v1/account`. Trang `/dashboard/buyer/orders` hiện là placeholder, chưa có API lịch sử mua hàng mới.
+Trang `/dashboard/buyer` đọc thông tin tài khoản trực tiếp từ service trên server; chưa có `GET /api/v1/account`. Trang `/dashboard/buyer/orders` liệt kê các đơn đã chọn xưởng, đọc trực tiếp từ service trên server.
 
 ## Tìm kiếm tin tức cộng đồng
 
