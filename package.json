@@ -17,7 +17,12 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:demo": "tsx --conditions=react-server prisma/seed-demo.ts",
     "demo:qr": "tsx --conditions=react-server scripts/demo-qr.ts",
-    "media:cleanup": "tsx scripts/media-cleanup.ts"
+    "media:cleanup": "tsx scripts/media-cleanup.ts",
+    "deploy:check": "tsx scripts/deploy/check.ts",
+    "deploy:db": "tsx scripts/deploy/db.ts",
+    "deploy:seed": "tsx scripts/deploy/seed.ts",
+    "deploy:env": "tsx scripts/deploy/env.ts",
+    "smoke": "tsx scripts/deploy/smoke.ts"
   },
   "repository": {
     "type": "git",

@@ -1,5 +1,7 @@
 # Đưa vCraft lên Supabase PostgreSQL
 
+> **Deploy bản web:** dùng các lệnh trong [docs/DEPLOY.md](../docs/DEPLOY.md) (`deploy:check`, `deploy:db`, `deploy:seed`). Chúng nhận ra database đã cài bằng các file SQL dưới đây ở mọi phiên bản và nâng cấp mà không xóa dữ liệu. Phần bên dưới chỉ cần khi cài tay bằng SQL Editor.
+
 [Dashboard Supabase của vCraft](https://supabase.com/dashboard/project/wnnfshywubkycmiihjvh)
 
 Bộ cài dành cho một project Supabase mới, tương ứng mười migration hiện tại. Trang web tiếp tục xác thực bằng cookie của Next.js và truy cập PostgreSQL bằng Prisma ở server.
