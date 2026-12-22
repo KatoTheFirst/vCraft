@@ -121,4 +121,7 @@ JOIN (VALUES(0,'Lịch mở xưởng cuối tuần','Các hộ đăng ký khung 
  (2,'Đăng ký trưng bày mẫu men','Ban quản lý tiếp nhận mẫu gốm kèm mã lô và mô tả kỹ thuật hoàn thiện.'),
  (3,'Đối chiếu kế hoạch giao hàng','Hộ nhận đơn sỉ kiểm tra số lượng đạt chuẩn và cập nhật tiến độ trước khi đóng kiện.')
 ) m(i,topic,body) ON i=(n-1)%4;
+-- When each finished share was delivered; the 7-day release counts from it.
+UPDATE "QuoteBid" SET "deliveredAt" = "updatedAt"
+WHERE id LIKE 'bt-%' AND "acceptedQuantity" > 0 AND "deliveredQuantity" = "acceptedQuantity";
 COMMIT;

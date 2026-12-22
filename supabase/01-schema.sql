@@ -12,7 +12,7 @@ CREATE TYPE "Role" AS ENUM ('ADMIN', 'ARTISAN', 'BUYER');
 CREATE TYPE "Approval" AS ENUM ('PENDING', 'APPROVED', 'SUSPENDED');
 
 -- CreateEnum
-CREATE TYPE "QuoteState" AS ENUM ('DRAFT_REQUEST', 'SENT_TO_ARTISANS', 'ARTISANS_BIDDING', 'BUYER_ACCEPTED', 'IN_PRODUCTION', 'DELIVERED');
+CREATE TYPE "QuoteState" AS ENUM ('DRAFT_REQUEST', 'SENT_TO_ARTISANS', 'ARTISANS_BIDDING', 'BUYER_ACCEPTED', 'IN_PRODUCTION', 'DELIVERED', 'CANCELLED');
 
 -- CreateTable
 CREATE TABLE "User" (
@@ -448,6 +448,75 @@ BEGIN
   FOREACH api_role IN ARRAY ARRAY['anon','authenticated'] LOOP
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = api_role) THEN
       EXECUTE format('REVOKE ALL ON TABLE public."WorkshopStatusChange" FROM %I', api_role);
+    END IF;
+  END LOOP;
+END $$;
+
+-- CreateEnum
+CREATE TYPE "EscrowStatus" AS ENUM ('HELD', 'RELEASED', 'REFUNDED');
+
+
+-- AlterTable
+ALTER TABLE "QuoteBid" ADD COLUMN     "cancelledAt" TIMESTAMPTZ(3),
+ADD COLUMN     "deliveredAt" TIMESTAMPTZ(3);
+
+-- CreateTable
+CREATE TABLE "PaymentHold" (
+    "id" TEXT NOT NULL,
+    "bidId" TEXT NOT NULL,
+    "amount" DECIMAL(30,0) NOT NULL,
+    "status" "EscrowStatus" NOT NULL DEFAULT 'HELD',
+    "heldAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "disputedAt" TIMESTAMPTZ(3),
+    "disputeNote" TEXT,
+    "settledAt" TIMESTAMPTZ(3),
+    "settledById" TEXT,
+    "settleReason" TEXT,
+
+    CONSTRAINT "PaymentHold_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "PaymentHold_bidId_idx" ON "PaymentHold"("bidId");
+
+-- CreateIndex
+CREATE INDEX "PaymentHold_status_idx" ON "PaymentHold"("status");
+
+-- CreateIndex
+CREATE INDEX "PaymentHold_settledById_idx" ON "PaymentHold"("settledById");
+
+-- AddForeignKey
+ALTER TABLE "PaymentHold" ADD CONSTRAINT "PaymentHold_bidId_fkey" FOREIGN KEY ("bidId") REFERENCES "QuoteBid"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PaymentHold" ADD CONSTRAINT "PaymentHold_settledById_fkey" FOREIGN KEY ("settledById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+
+ALTER TABLE "PaymentHold" ADD CONSTRAINT "hold_amount_positive" CHECK ("amount" > 0),
+  ADD CONSTRAINT "hold_settled_once" CHECK (("status" = 'HELD') = ("settledAt" IS NULL));
+-- A share has at most one payment that is held or released; refunded ones remain as history.
+CREATE UNIQUE INDEX "PaymentHold_one_live_per_bid" ON "PaymentHold"("bidId") WHERE "status" <> 'REFUNDED';
+-- A settled payment is final and no payment is ever removed.
+CREATE FUNCTION protect_payment_hold() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' OR OLD."status" <> 'HELD' THEN
+    RAISE EXCEPTION 'A settled payment cannot change';
+  END IF;
+  IF NEW."amount" <> OLD."amount" OR NEW."bidId" <> OLD."bidId" THEN
+    RAISE EXCEPTION 'A payment cannot change its share or amount';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER payment_hold_final BEFORE UPDATE OR DELETE ON "PaymentHold"
+  FOR EACH ROW EXECUTE FUNCTION protect_payment_hold();
+
+ALTER TABLE public."PaymentHold" ENABLE ROW LEVEL SECURITY;
+DO $$
+DECLARE api_role text;
+BEGIN
+  FOREACH api_role IN ARRAY ARRAY['anon','authenticated'] LOOP
+    IF EXISTS (SELECT FROM pg_roles WHERE rolname = api_role) THEN
+      EXECUTE format('REVOKE ALL ON TABLE public."PaymentHold" FROM %I', api_role);
     END IF;
   END LOOP;
 END $$;

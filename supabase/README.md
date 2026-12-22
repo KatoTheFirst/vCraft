@@ -2,11 +2,11 @@
 
 [Dashboard Supabase của vCraft](https://supabase.com/dashboard/project/wnnfshywubkycmiihjvh)
 
-Bộ cài dành cho một project Supabase mới, tương ứng tám migration hiện tại. Trang web tiếp tục xác thực bằng cookie của Next.js và truy cập PostgreSQL bằng Prisma ở server.
+Bộ cài dành cho một project Supabase mới, tương ứng mười migration hiện tại. Trang web tiếp tục xác thực bằng cookie của Next.js và truy cập PostgreSQL bằng Prisma ở server.
 
-1. Trong Supabase, mở **SQL Editor**, chạy toàn bộ [01-schema.sql](01-schema.sql) một lần. File tạo 14 bảng, khóa ngoại, index, ràng buộc số lượng và trigger đồng bộ phân bổ. RLS được bật cho cả 14 bảng. Quyền trực tiếp của hai role trình duyệt được thu hồi.
+1. Trong Supabase, mở **SQL Editor**, chạy toàn bộ [01-schema.sql](01-schema.sql) một lần. File tạo 15 bảng, khóa ngoại, index, ràng buộc số lượng và trigger đồng bộ phân bổ. RLS được bật cho cả 15 bảng. Quyền trực tiếp của hai role trình duyệt được thu hồi.
 2. Muốn nạp triển lãm minh họa, chạy [02-bat-trang-data.sql](02-bat-trang-data.sql) sau khi bước 1 thành công. Muốn bắt đầu với dữ liệu vận hành của nhóm, chỉ chạy bước 1. File dữ liệu chạy trong một transaction, gặp ID trùng sẽ rollback. Làng có slug `bat-trang` được tái sử dụng.
-3. Chạy [03-verify.sql](03-verify.sql). Với bộ mẫu đầy đủ, các cột kiểm tra vi phạm đều bằng 0, mỗi trạng thái báo giá có 120 đơn và cả 14 bảng phải có RLS.
+3. Chạy [03-verify.sql](03-verify.sql). Với bộ mẫu đầy đủ, các cột kiểm tra vi phạm đều bằng 0, mỗi trạng thái báo giá có 120 đơn và cả 15 bảng phải có RLS.
 4. Trong **Connect**, lấy URL Session pooler cổng 5432 (hoặc Direct connection nếu máy hỗ trợ IPv6). Đặt URL vào biến server `DATABASE_URL` của môi trường triển khai, dùng TLS và URL-encode ký tự đặc biệt trong mật khẩu. Backend cần kết nối bằng role sở hữu các bảng hoặc role backend được cấp quyền phù hợp với RLS. Dùng profile môi trường Supabase riêng khi chạy Prisma CLI. Với serverless, có thể dùng Transaction pooler cho runtime; giữ URL Direct/Session cho lệnh migration. [Supabase và Prisma](https://supabase.com/docs/guides/database/prisma)
 5. Khi cài schema bằng SQL Editor, ghi nhận baseline một lần từ thư mục dự án bằng các lệnh dưới đây với `DATABASE_URL` **đang trỏ đúng project Supabase**. Giữ Data API tắt khi ứng dụng chỉ dùng Prisma, kể cả khi Prisma tạo bảng lịch sử migration. [Cấu hình Data API](https://supabase.com/docs/guides/api/securing-your-api)
 
@@ -19,6 +19,8 @@ npx prisma migrate resolve --applied 202612080001_news_image
 npx prisma migrate resolve --applied 202612220001_news_category_admin_media
 npx prisma migrate resolve --applied 202612230001_workshop_levels
 npx prisma migrate resolve --applied 202612230002_workshop_history
+npx prisma migrate resolve --applied 202612230003_order_cancelled
+npx prisma migrate resolve --applied 202612230004_payment_hold
 npx prisma migrate status
 ```
 
