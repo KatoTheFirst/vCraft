@@ -8,25 +8,32 @@ export function SettleHold({
   id,
   release,
   refund,
+  seen,
 }: {
   id: string;
   release: boolean;
   refund: boolean;
+  // Sent back so a decision made on an outdated page is refused.
+  seen: { deliveredQuantity: number; disputed: boolean };
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [stale, setStale] = useState(false);
   async function send(action: string, reason: string) {
     setBusy(true);
     setMessage("");
+    setStale(false);
     try {
       const r = await fetch("/api/v1/admin/payments/" + id, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, reason }),
+        body: JSON.stringify({ action, reason, seen }),
       });
       setMessage((await r.json()).message);
-      if (r.ok || r.status === 409) router.refresh();
+      // A refusal stays on screen until the admin reloads.
+      if (r.ok) router.refresh();
+      else setStale(r.status === 409);
     } catch {
       setMessage("Không thể kết nối. Hãy tải lại để kiểm tra trạng thái.");
     } finally {
@@ -60,6 +67,19 @@ export function SettleHold({
         )}
       </fieldset>
       <p role="status">{message}</p>
+      {stale && (
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            setMessage("");
+            setStale(false);
+            router.refresh();
+          }}
+        >
+          Tải lại
+        </button>
+      )}
     </ValidForm>
   );
 }

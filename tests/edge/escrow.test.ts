@@ -134,11 +134,36 @@ async function money(id: string) {
     assert.ok(active.every((b) => b.deliveredQuantity === b.acceptedQuantity));
   return { state: q.state, sum, bids };
 }
-const settle = (c: Client, id: string, action: string) =>
+// What the admin's page shows for this share: sent back with the decision.
+async function seenNow(holdId: string) {
+  const h = await prisma().paymentHold.findUnique({
+    where: { id: holdId },
+    select: {
+      disputedAt: true,
+      bid: { select: { deliveredQuantity: true } },
+    },
+  });
+  return {
+    deliveredQuantity: h?.bid.deliveredQuantity ?? 0,
+    disputed: !!h?.disputedAt,
+  };
+}
+// Without `seen` the admin has just loaded the page.
+const settle = async (
+  c: Client,
+  id: string,
+  action: string,
+  seen?: Awaited<ReturnType<typeof seenNow>>,
+) =>
   c("/api/v1/admin/payments/" + id, {
     method: "POST",
-    json: { action, reason: "Kiểm thử giải ngân" },
+    json: {
+      action,
+      reason: "Kiểm thử giải ngân",
+      seen: seen ?? (await seenNow(id)),
+    },
   });
+const STALE = "Đơn vừa thay đổi. Tải lại để xem trạng thái mới.";
 
 test(
   "pay, hold, deliver, confirm or complain; only the right people",
@@ -378,9 +403,10 @@ test(
         }),
       );
       const hold = await d.o.holdOf(a);
+      const seen = await seenNow(hold);
       rs = await Promise.all([
         patch(buyer, q, d.confirm),
-        settle(admin, hold, "refund"),
+        settle(admin, hold, "refund", seen),
       ]);
       expect(rs, [200, 409], "confirm vs refund");
       assert.equal(rs.filter((r) => r.status === 200).length, 1);
@@ -504,22 +530,108 @@ test(
         }),
       );
       const hold = await o.holdOf(a);
+      const seen = await seenNow(hold);
       const [refund, deliver] = await Promise.all([
-        settle(admin, hold, "refund"),
+        settle(admin, hold, "refund", seen),
         patch(a.call, q, { action: "deliver" }),
       ]);
-      assert.equal(refund.status, 200, refund.text);
-      // 403: the refund won, so the share is off the order.
-      assert.ok([200, 403].includes(deliver.status), deliver.text);
       const m = await money(q.id);
-      assert.equal(m.sum.REFUNDED, BigInt(500000));
-      assert.equal(m.sum.HELD, undefined);
-      assert.equal(m.state, "CANCELLED");
-      assert.ok(m.bids[0].cancelledAt);
-      assert.equal(
-        m.bids[0].deliveredQuantity,
-        deliver.status === 200 ? 10 : 0,
-      );
+      if (deliver.status === 200) {
+        // Delivered first: the admin decided on a page that is now stale.
+        assert.equal(refund.status, 409, refund.text);
+        assert.equal(refund.json.message, STALE);
+        assert.equal(m.sum.HELD, BigInt(500000));
+        assert.equal(m.bids[0].cancelledAt, null);
+      } else {
+        // 403: the refund won, so the share is off the order.
+        assert.equal(deliver.status, 403, deliver.text);
+        assert.equal(refund.status, 200, refund.text);
+        assert.equal(m.sum.REFUNDED, BigInt(500000));
+        assert.equal(m.state, "CANCELLED");
+        assert.equal(m.bids[0].deliveredQuantity, 0);
+      }
     }
+  },
+);
+
+test(
+  "a decision made on a stale page is refused: delivery, complaint, money",
+  { skip, timeout: 240_000 },
+  async () => {
+    const admin = (await newAdmin()).call;
+    const a = await seller();
+    const buyer = (await newUser("BUYER")).call;
+    const refused = async (r: Res) => {
+      assert.equal(r.status, 409, r.text);
+      assert.equal(r.json.message, STALE);
+    };
+    async function lateDisputed() {
+      const o = await order(buyer, [a]);
+      let q = await ok(patch(buyer, o.q, { action: "pay" }));
+      q = await ok(patch(a.call, q, { action: "start" }));
+      await pastDue(o.bidOf(a));
+      q = await ok(
+        patch(buyer, q, {
+          action: "complain",
+          bidId: o.bidOf(a),
+          note: "Quá hẹn chưa thấy hàng",
+        }),
+      );
+      return { o, q, hold: await o.holdOf(a) };
+    }
+
+    // Delivery: the page showed nothing delivered, then the workshop delivered.
+    let d = await lateDisputed();
+    let page = await seenNow(d.hold);
+    await ok(patch(a.call, d.q, { action: "deliver" }));
+    await refused(await settle(admin, d.hold, "refund", page));
+    assert.equal((await money(d.q.id)).sum.HELD, BigInt(500000));
+    // Reloaded, the same decision goes through.
+    assert.equal((await settle(admin, d.hold, "refund")).status, 200);
+
+    // Money: the buyer confirmed while the admin was reading.
+    d = await lateDisputed();
+    await ok(patch(a.call, d.q, { action: "deliver" }));
+    page = await seenNow(d.hold);
+    await ok(
+      patch(buyer, await fresh(buyer, d.q.id), {
+        action: "confirm",
+        bidId: d.o.bidOf(a),
+      }),
+    );
+    await refused(await settle(admin, d.hold, "refund", page));
+
+    // Complaint: an overdue release, then the buyer complains.
+    const o = await order(buyer, [a]);
+    let q = await ok(patch(buyer, o.q, { action: "pay" }));
+    q = await ok(patch(a.call, q, { action: "start" }));
+    q = await ok(patch(a.call, q, { action: "deliver" }));
+    const long = new Date(Date.now() - 9 * 864e5);
+    const hold = await o.holdOf(a);
+    await prisma().quoteBid.update({
+      where: { id: o.bidOf(a) },
+      data: { deliveredAt: long },
+    });
+    await prisma().paymentHold.update({
+      where: { id: hold },
+      data: { heldAt: long },
+    });
+    page = await seenNow(hold);
+    await ok(
+      patch(buyer, await fresh(buyer, q.id), {
+        action: "complain",
+        bidId: o.bidOf(a),
+        note: "Chưa nhận được hàng",
+      }),
+    );
+    await refused(await settle(admin, hold, "release", page));
+    assert.equal((await money(q.id)).sum.RELEASED, undefined);
+
+    // The page state is not optional.
+    const bare = await admin("/api/v1/admin/payments/" + hold, {
+      method: "POST",
+      json: { action: "release", reason: "Kiểm thử giải ngân" },
+    });
+    assert.equal(bare.status, 400);
   },
 );

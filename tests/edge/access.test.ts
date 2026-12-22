@@ -313,7 +313,11 @@ test("route × role matrix", { skip }, async () => {
       "Giải ngân hoặc hoàn tiền (khoản không tồn tại)",
       "POST",
       "/api/v1/admin/payments/khong-co",
-      { action: "release", reason: "Kiểm thử quyền" },
+      {
+        action: "release",
+        reason: "Kiểm thử quyền",
+        seen: { deliveredQuantity: 0, disputed: false },
+      },
       [401, 403, 403, 403, 403, 403, 403, 404],
     ],
     [

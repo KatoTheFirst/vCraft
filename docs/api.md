@@ -184,7 +184,7 @@ PATCH /api/v1/quotes/{id} với action `pay`, `confirm`, `complain` điều khi�
 - Cấm xưởng (BANNED) hủy và hoàn ngay phần chưa giao trong cùng transaction; phần đã giao vẫn giữ. Đơn mà mọi phần bị hủy chuyển CANCELLED.
 - "Hoàn tất" là DELIVERED, đã trả và không còn khoản HELD.
 
-`POST /api/v1/admin/payments/{id}` (chỉ ADMIN), body `{ "action": "release" | "refund", "reason": "5–1000 ký tự" }`. `release`: xưởng đã giao và (quá 7 ngày chưa xác nhận, tính từ lúc giao hoặc lúc giữ tiền, lấy mốc muộn hơn; có khiếu nại, hoặc xưởng BANNED). `refund`: có khiếu nại hoặc xưởng BANNED; phần được hoàn bị hủy khỏi đơn. Xưởng SUSPENDED: 409 cả hai. Mã lỗi: 400, 401, 403, 404, 409. Trang `/admin/orders?filter=overdue|disputed` lọc đơn chờ xác nhận quá 7 ngày và đơn có khiếu nại.
+`POST /api/v1/admin/payments/{id}` (chỉ ADMIN), body `{ "action": "release" | "refund", "reason": "5–1000 ký tự", "seen": { "deliveredQuantity": 0, "disputed": true } }`. `seen` là trạng thái phần đơn như trang admin đang hiện; nếu giao hàng, khiếu nại hoặc khoản tiền đã đổi (kiểm trong cùng khóa với thao tác ghi) thì trả 409 “Đơn vừa thay đổi. Tải lại để xem trạng thái mới.” `release`: xưởng đã giao và (quá 7 ngày chưa xác nhận, tính từ lúc giao hoặc lúc giữ tiền, lấy mốc muộn hơn; có khiếu nại, hoặc xưởng BANNED). `refund`: có khiếu nại hoặc xưởng BANNED; phần được hoàn bị hủy khỏi đơn. Xưởng SUSPENDED: 409 cả hai. Mã lỗi: 400, 401, 403, 404, 409. Trang `/admin/orders?filter=overdue|disputed` lọc đơn chờ xác nhận quá 7 ngày và đơn có khiếu nại.
 
 
 ## Quản lý tài khoản khách hàng

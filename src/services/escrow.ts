@@ -6,6 +6,7 @@ import { Problem } from "../lib/endpoint";
 import { authorize } from "../lib/policy";
 
 export const ADMIN_RELEASE_AFTER_DAYS = 7;
+const STALE = "Đơn vừa thay đổi. Tải lại để xem trạng thái mới.";
 // Shown to the buyer, so it never says why the workshop was stopped.
 export const STOPPED_REFUND_REASON = "Xưởng không còn hoạt động";
 
@@ -102,6 +103,13 @@ export const decision = z
       .max(1000, "Lý do tối đa 1000 ký tự.")
       // PostgreSQL text cannot hold NUL.
       .refine((v) => !v.includes("\u0000"), "Lý do không hợp lệ."),
+    // The share as the admin's page showed it.
+    seen: z
+      .object({
+        deliveredQuantity: z.number().int().min(0),
+        disputed: z.boolean(),
+      })
+      .strict(),
   })
   .strict();
 
@@ -139,8 +147,14 @@ export async function adminSettle(
     const delivered =
       hold.bid.deliveredQuantity === hold.bid.acceptedQuantity &&
       hold.bid.acceptedQuantity > 0;
-    if (hold.status !== "HELD")
-      throw new Problem(409, "Khoản tiền này đã được xử lý.");
+    // Under the locks above: delivery, complaint or money changed since the
+    // admin loaded the page, so this decision was made on something else.
+    if (
+      hold.status !== "HELD" ||
+      hold.bid.deliveredQuantity !== cmd.seen.deliveredQuantity ||
+      !!hold.disputedAt !== cmd.seen.disputed
+    )
+      throw new Problem(409, STALE);
     if (approval === "SUSPENDED")
       throw new Problem(409, "Xưởng đang tạm khóa nên tiền được giữ nguyên.");
     if (cmd.action === "release") {
@@ -170,7 +184,7 @@ export async function adminSettle(
         settleReason: cmd.reason,
       },
     });
-    if (!count) throw new Problem(409, "Khoản tiền này đã được xử lý.");
+    if (!count) throw new Problem(409, STALE);
     if (status === "REFUNDED") {
       // A refunded share is off the order; the buyer can request it again.
       await tx.quoteBid.update({

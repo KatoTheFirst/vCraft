@@ -433,6 +433,11 @@ type Bid = [
   prod?: number,
   del?: number,
 ];
+// Every date is counted from the moment of seeding, so a database rebuilt on
+// any day still has a fresh delivery, a silent buyer and a late share.
+const DAY = 86400000;
+const days = (n: number) => new Date(Date.now() + n * DAY);
+
 const quotes: {
   id: string;
   buyer: string;
@@ -441,14 +446,15 @@ const quotes: {
   budget: number;
   category: string;
   state: QuoteState;
-  deadline: string;
+  deadline: number; // days from now
   invited: string[];
   bids: Bid[];
   paid?: boolean;
   // C: the held money was already released, or the buyer says nothing arrived.
   released?: boolean;
   complaint?: string;
-  deliveredAt?: string;
+  deliveredAt?: number; // days from now, negative = past
+  due?: number; // the workshops' promised date, days from now
 }[] = [
   {
     id: "demo-bg-1-dang-chao",
@@ -459,7 +465,7 @@ const quotes: {
     budget: 45000000,
     category: "Cốc và tách",
     state: "ARTISANS_BIDDING",
-    deadline: "2027-03-15",
+    deadline: 83,
     invited: ["lam-giang", "men-ngoc-song-hong"],
     bids: [
       ["lam-giang", 300, 128000],
@@ -474,7 +480,7 @@ const quotes: {
     budget: 70000000,
     category: "Trà cụ",
     state: "BUYER_ACCEPTED",
-    deadline: "2027-02-20",
+    deadline: 60,
     invited: ["lam-giang", "cuc-vang"],
     bids: [
       ["lam-giang", 120, 540000, 120],
@@ -489,7 +495,7 @@ const quotes: {
     budget: 40000000,
     category: "Chậu cây",
     state: "IN_PRODUCTION",
-    deadline: "2027-02-10",
+    deadline: 50,
     invited: ["men-ngoc-song-hong", "cuc-vang"],
     bids: [
       ["men-ngoc-song-hong", 120, 175000, 120, 60, 0],
@@ -506,7 +512,7 @@ const quotes: {
     budget: 45000000,
     category: "Gốm trang trí",
     state: "ARTISANS_BIDDING",
-    deadline: "2027-03-01",
+    deadline: 69,
     invited: ["lam-giang", "men-ngoc-song-hong"],
     bids: [
       ["lam-giang", 100, 260000],
@@ -521,12 +527,12 @@ const quotes: {
     budget: 60000000,
     category: "Bình hoa",
     state: "DELIVERED",
-    deadline: "2026-12-20",
+    deadline: -2,
     invited: ["lam-giang"],
     bids: [["lam-giang", 80, 700000, 80, 80, 80]],
     paid: true,
     released: true,
-    deliveredAt: "2026-12-12",
+    deliveredAt: -10,
   },
   {
     id: "demo-bg-6-xuong-ngung-nhan",
@@ -536,7 +542,7 @@ const quotes: {
     budget: 8000000,
     category: "Chậu cây",
     state: "IN_PRODUCTION",
-    deadline: "2027-02-05",
+    deadline: 45,
     invited: ["gio-nom"],
     bids: [["gio-nom", 60, 90000, 60]],
     paid: true,
@@ -549,11 +555,11 @@ const quotes: {
     budget: 25000000,
     category: "Trà cụ",
     state: "DELIVERED",
-    deadline: "2027-01-10",
+    deadline: 19,
     invited: ["lam-giang"],
     bids: [["lam-giang", 40, 520000, 40, 40, 40]],
     paid: true,
-    deliveredAt: "2026-12-05",
+    deliveredAt: -17,
   },
   {
     id: "demo-bg-8-khieu-nai",
@@ -563,11 +569,11 @@ const quotes: {
     budget: 20000000,
     category: "Bình hoa",
     state: "DELIVERED",
-    deadline: "2027-01-05",
+    deadline: 14,
     invited: ["cuc-vang"],
     bids: [["cuc-vang", 50, 350000, 50, 50, 50]],
     paid: true,
-    deliveredAt: "2026-12-16",
+    deliveredAt: -6,
     complaint: "Đã quá ngày hẹn nhưng kiện hàng chưa tới.",
   },
   {
@@ -578,13 +584,41 @@ const quotes: {
     budget: 30000000,
     category: "Đồ bàn ăn",
     state: "IN_PRODUCTION",
-    deadline: "2027-02-25",
+    deadline: 65,
     invited: ["lam-giang", "men-ngoc-song-hong"],
     bids: [
       ["lam-giang", 60, 240000, 60],
       ["men-ngoc-song-hong", 60, 230000, 40],
     ],
     paid: true,
+  },
+  {
+    id: "demo-bg-10-qua-hen",
+    buyer: "ha",
+    description: "30 chậu men rạn cho hiên nhà, hẹn giao đầu tuần.",
+    quantity: 30,
+    budget: 9000000,
+    category: "Chậu cây",
+    state: "IN_PRODUCTION",
+    deadline: 10,
+    invited: ["lam-giang"],
+    bids: [["lam-giang", 30, 210000, 30]],
+    paid: true,
+    due: -3,
+  },
+  {
+    id: "demo-bg-11-moi-giao",
+    buyer: "ha",
+    description: "24 bộ tách men lam làm quà tân gia.",
+    quantity: 24,
+    budget: 4000000,
+    category: "Cốc và tách",
+    state: "DELIVERED",
+    deadline: 12,
+    invited: ["lam-giang"],
+    bids: [["lam-giang", 24, 130000, 24, 24, 24]],
+    paid: true,
+    deliveredAt: -1,
   },
 ];
 
@@ -648,7 +682,7 @@ async function main() {
         ? {}
         : {
             reviewedById: admin.id,
-            reviewedAt: new Date("2026-12-01T09:00:00+07:00"),
+            reviewedAt: days(-21),
             reviewNote: w.note ?? null,
           };
     let p = await db.artisanProfile.upsert({
@@ -705,8 +739,7 @@ async function main() {
       });
     if (!pr.published || pr.shop === "nha-tre") continue;
     const code = "BT-DE" + String(++n).padStart(8, "0");
-    const when = new Date("2026-10-05T08:00:00+07:00");
-    when.setDate(when.getDate() + n * 3);
+    const when = days(n * 3 - 78);
     const batch = await db.productionBatch.upsert({
       where: { code },
       update: {},
@@ -792,7 +825,7 @@ async function main() {
         budget: q.budget,
         category: q.category,
         state: q.state,
-        deadline: new Date(q.deadline + "T00:00:00+07:00"),
+        deadline: days(q.deadline),
       },
     });
     for (const s of q.invited) {
@@ -812,19 +845,18 @@ async function main() {
           ...key,
           quantity: qty,
           unitPrice: unit,
-          completionDate: new Date("2027-01-25T00:00:00+07:00"),
+          // Never after the order deadline.
+          completionDate: days(q.due ?? Math.min(34, q.deadline)),
           acceptedQuantity: acc,
           producedQuantity: prod,
           deliveredQuantity: del,
           deliveredAt:
-            acc > 0 && del === acc
-              ? new Date((q.deliveredAt ?? "2026-12-12") + "T09:00:00+07:00")
-              : null,
+            acc > 0 && del === acc ? days(q.deliveredAt ?? -10) : null,
         },
       });
     }
     if (q.paid) {
-      const paidAt = new Date("2026-12-04T10:00:00+07:00");
+      const paidAt = days(-18);
       const total = q.bids.reduce(
         (sum, [, , unit, acc = 0]) => sum + unit * acc,
         0,
@@ -851,7 +883,7 @@ async function main() {
               settleReason: "Người mua xác nhận đã nhận hàng",
             }),
             ...(q.complaint && {
-              disputedAt: new Date("2026-12-18T15:00:00+07:00"),
+              disputedAt: days(-4),
               disputeNote: q.complaint,
             }),
           })),

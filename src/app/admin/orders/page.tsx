@@ -111,6 +111,10 @@ export default async function AdminOrders({
                           {(release || refund) && (
                             <SettleHold
                               id={h.id}
+                              seen={{
+                                deliveredQuantity: bid.deliveredQuantity,
+                                disputed: !!h.disputedAt,
+                              }}
                               release={release}
                               refund={refund}
                             />

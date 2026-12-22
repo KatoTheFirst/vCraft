@@ -5,7 +5,7 @@ Dữ liệu demo do `npm run db:seed:demo` tạo (xưởng, người dùng, tên
 ## Chuẩn bị
 
 1. PostgreSQL chạy, `.env` có `DATABASE_URL`, `SESSION_SECRET`, `DEMO_PASSWORD`, `QR_SIGNING_SECRET` (≥ 32 byte), `PUBLIC_APP_URL`, `MEDIA_STORAGE_DIR` (đường dẫn tuyệt đối).
-2. DB sạch: `npm run db:migrate` rồi `npm run db:seed:demo`. Không chạy `db:seed` cùng lúc (sẽ thêm 2 xưởng minh họa khác). Chạy lại `db:seed:demo` an toàn, không tạo trùng; để về trạng thái ban đầu thì tạo lại DB.
+2. DB sạch: `npm run db:migrate` rồi `npm run db:seed:demo`. Không chạy `db:seed` cùng lúc (sẽ thêm 2 xưởng minh họa khác). Chạy lại `db:seed:demo` an toàn, không tạo trùng; để về trạng thái ban đầu thì tạo lại DB. Mọi mốc ngày tính từ lúc seed, nên tạo lại DB ngay trước buổi demo.
 3. `npm run build` rồi `npm start`.
 4. In tem: `npm run demo:qr`, mở `demo-output/qr-sheet.html`, in A4. QR mã hóa `PUBLIC_APP_URL`; muốn quét bằng điện thoại thì đặt URL điện thoại truy cập được (IP LAN) **rồi chạy lại** `demo:qr`. Đăng nhập qua `http://localhost:3000` trên máy chủ (cookie `Secure` ở chế độ production không giữ phiên qua `http://<IP>`).
 
@@ -60,9 +60,19 @@ Dùng hai xưởng Lam Giang (A) và men ngọc Sông Hồng (B) với đơn `de
 
 Cấm là không mở lại được: muốn diễn lại thì tạo lại DB demo.
 
-**Đơn dựng sẵn cho trang Đơn hàng của Admin:** `demo-bg-7` chờ xác nhận quá 7 ngày, `demo-bg-8` có khiếu nại, `demo-bg-9` đơn chia đang giữ tiền, `demo-bg-6` thuộc xưởng Gió Nồm (`nam.gionom.demo@example.test`, hiện không nhận đơn).
+**Đơn dựng sẵn cho trang Đơn hàng của Admin:** `demo-bg-7` chờ xác nhận quá 7 ngày, `demo-bg-8` có khiếu nại, `demo-bg-9` đơn chia đang giữ tiền, `demo-bg-10` quá hẹn chưa giao (kịch bản 5), `demo-bg-11` mới giao hôm qua, chờ xác nhận, `demo-bg-6` thuộc xưởng Gió Nồm (`nam.gionom.demo@example.test`, hiện không nhận đơn).
 
 Kịch bản này có test trình duyệt: `tests/browser/escrow.spec.ts`.
+
+## Kịch bản 5 — Quá hẹn chưa giao (mô phỏng)
+
+Dùng đơn dựng sẵn `demo-bg-10` (30 chậu men rạn, Lam Giang, đã trả, quá ngày hẹn 3 ngày).
+
+1. **Người mua khiếu nại:** đăng nhập Hà → **Yêu cầu báo giá** → mở đơn 30 chậu men rạn: thấy "Đã quá ngày xưởng hẹn hoàn thành". Mở **Báo chưa nhận hàng**, ghi chú, gửi. Tiền vẫn giữ, không tự hoàn.
+2. **Xưởng thấy:** đăng nhập Lam Giang → **Đơn hàng** → cùng đơn: có ghi chú khiếu nại, vẫn báo giao được (đừng bấm nếu muốn diễn bước 3 là hoàn tiền cho hàng chưa giao).
+3. **Admin quyết định:** **Đơn hàng** → lọc **Có khiếu nại** → ghi lý do → **Hoàn tiền cho người mua**. Đơn chuyển "Đã hủy", người mua thấy khoản đã hoàn.
+
+Nếu trạng thái đổi sau khi admin mở trang (ví dụ xưởng vừa báo giao), lệnh bị từ chối "Đơn vừa thay đổi"; bấm **Tải lại** rồi quyết định.
 
 ## Ca biên nên cho thấy
 
