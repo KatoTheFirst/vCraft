@@ -119,3 +119,31 @@ test("writes accept exactly the PUBLIC_APP_URL origin besides the request's own"
     else process.env.PUBLIC_APP_URL = previous;
   }
 });
+
+// VS Code dev tunnels turn their own Origin into http://localhost:<port> while
+// the app sees https://localhost:<port>. Foreign origins pass through unchanged.
+test("a rewritten Origin passes only when the browser says same-origin", async () => {
+  const status = async (headers: Record<string, string>) =>
+    (
+      await endpoint(
+        new Request("https://localhost:3100/api/v1/x", {
+          method: "POST",
+          headers,
+        }),
+        async () => json(200, "ok"),
+      )
+    ).status;
+  const rewritten = { origin: "http://localhost:3100" };
+  assert.equal(
+    await status({ ...rewritten, "sec-fetch-site": "same-origin" }),
+    200,
+  );
+  assert.equal(await status(rewritten), 403);
+  for (const site of ["cross-site", "same-site", "none"])
+    assert.equal(
+      await status({ origin: "https://evil.test", "sec-fetch-site": site }),
+      403,
+      site,
+    );
+  assert.equal(await status({ origin: "https://evil.test" }), 403);
+});

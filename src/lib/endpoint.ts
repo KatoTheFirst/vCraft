@@ -29,7 +29,15 @@ export async function endpoint(req: Request, action: () => Promise<Response>) {
     if (/%00/.test(new URL(req.url).pathname + new URL(req.url).search))
       throw new Problem(400, nulMessage);
     const origin = req.headers.get("origin");
-    if (req.method !== "GET" && origin && !sameSite(origin, req.url))
+    // Browsers set Sec-Fetch-Site and page scripts cannot forge it. It survives a
+    // proxy that rewrites Origin, which VS Code dev tunnels do.
+    const sameOrigin = req.headers.get("sec-fetch-site") === "same-origin";
+    if (
+      req.method !== "GET" &&
+      origin &&
+      !sameOrigin &&
+      !sameSite(origin, req.url)
+    )
       throw new Problem(403, "Nguồn yêu cầu không hợp lệ.");
     return await action();
   } catch (e) {

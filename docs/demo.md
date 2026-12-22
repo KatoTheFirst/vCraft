@@ -69,7 +69,7 @@ Kịch bản này có test trình duyệt: `tests/browser/escrow.spec.ts`.
 Dùng đơn dựng sẵn `demo-bg-10` (30 chậu men rạn, Lam Giang, đã trả, quá ngày hẹn 3 ngày).
 
 1. **Người mua khiếu nại:** đăng nhập Hà → **Yêu cầu báo giá** → mở đơn 30 chậu men rạn: thấy "Đã quá ngày xưởng hẹn hoàn thành". Mở **Báo chưa nhận hàng**, ghi chú, gửi. Tiền vẫn giữ, không tự hoàn.
-2. **Xưởng thấy:** đăng nhập Lam Giang → **Đơn hàng** → cùng đơn: có ghi chú khiếu nại, vẫn báo giao được (đừng bấm nếu muốn diễn bước 3 là hoàn tiền cho hàng chưa giao).
+2. **Xưởng thấy:** đăng nhập Lam Giang → **Yêu cầu báo giá** → cùng đơn: có ghi chú khiếu nại, vẫn báo giao được (đừng bấm nếu muốn diễn bước 3 là hoàn tiền cho hàng chưa giao).
 3. **Admin quyết định:** **Đơn hàng** → lọc **Có khiếu nại** → ghi lý do → **Hoàn tiền cho người mua**. Đơn chuyển "Đã hủy", người mua thấy khoản đã hoàn.
 
 Nếu trạng thái đổi sau khi admin mở trang (ví dụ xưởng vừa báo giao), lệnh bị từ chối "Đơn vừa thay đổi"; bấm **Tải lại** rồi quyết định.
@@ -86,7 +86,7 @@ Nếu trạng thái đổi sau khi admin mở trang (ví dụ xưởng vừa bá
 
 - **B.1:** Admin không chia đơn thay người mua.
 - **Xử lý xưởng:** “Hiện không nhận đơn” vẫn làm đơn cũ; “Tạm khóa” thì đơn đứng yên và tiền giữ nguyên (chưa sản xuất thì người mua **Chọn lại xưởng** được, kể cả đã trả); “Cấm” là vĩnh viễn, phần chưa giao được hoàn.
-- **Giữ tiền:** xưởng đang hoạt động mà không giao thì tiền giữ đến khi Ban quản lý cấm xưởng đó; chưa có thao tác hủy riêng một đơn trễ hạn. Không có cọc, giải ngân theo giai đoạn, phí sàn.
+- **Giữ tiền:** xưởng không giao thì người mua chỉ khiếu nại được sau ngày xưởng hẹn hoàn thành, và Ban quản lý quyết định; không tự hoàn. Không có cọc, giải ngân theo giai đoạn, phí sàn.
 - Chữ ký HMAC chống tem làm giả/sửa mã, **không chống sao chép nguyên một tem thật** dán lên hàng khác.
 - Thanh toán chỉ mô phỏng.
 - Ảnh hiện vật bảo tàng dùng minh họa sản phẩm (xem credits), không phải hàng của xưởng hư cấu.
