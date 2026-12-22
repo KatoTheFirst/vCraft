@@ -81,7 +81,7 @@ if (!noDocker) {
 run(
   "npx prisma generate",
   env,
-  "prisma generate thất bại (xem lỗi phía trên).",
+  "prisma generate thất bại. Nếu ứng dụng đang chạy (npm start/dev), tắt nó rồi chạy lại.",
 );
 run("npm run db:migrate", env, "Migration thất bại.");
 if (env.DEMO_PASSWORD)

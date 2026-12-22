@@ -59,7 +59,7 @@ npm run setup
 ```
 
 - `npm ci` tải thư viện (vài phút). Kết thúc bằng dòng `added ... packages`.
-- `npm run setup` tạo file `.env` với khóa bí mật ngẫu nhiên (không bao giờ ghi đè file đã có), khởi động PostgreSQL trong Docker, tạo bảng và nạp dữ liệu demo. Kết thúc bằng `✔ Xong.` kèm địa chỉ và tài khoản demo. Chạy lại nhiều lần vẫn an toàn.
+- `npm run setup` tạo file `.env` với khóa bí mật ngẫu nhiên (không bao giờ ghi đè file đã có), khởi động PostgreSQL trong Docker, tạo bảng và nạp dữ liệu demo. Kết thúc bằng `✔ Xong.` kèm địa chỉ và tài khoản demo. Chạy lại nhiều lần vẫn an toàn (tắt ứng dụng trước khi chạy lại).
 
 ## 4. Chạy và đăng nhập
 
@@ -97,7 +97,7 @@ docker compose down -v       # XÓA toàn bộ dữ liệu database
 npm run setup                # tạo lại từ đầu
 ```
 
-Sau khi tải mã mới (`git pull`): `npm ci`, `npm run setup`, `npm run build`, `npm start`.
+Sau khi tải mã mới (`git pull`): tắt ứng dụng, rồi `npm ci`, `npm run setup`, `npm run build`, `npm start`.
 
 Ảnh tải lên nằm trong thư mục `.vcraft-media`. Muốn làm sạch hẳn thì xóa cả thư mục này.
 
