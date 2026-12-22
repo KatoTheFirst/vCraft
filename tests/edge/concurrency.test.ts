@@ -756,6 +756,27 @@ test(
   },
 );
 test(
+  "B.1: a suspended co-workshop blocks start, so the buyer can still reselect",
+  { skip, timeout: 120_000 },
+  async () => {
+    const m = await market();
+    const r = await m.biddingRound();
+    const q = (
+      await split(m, r.q, [
+        { bidId: r.bidA, quantity: 6 },
+        { bidId: r.bidB, quantity: 4 },
+      ])
+    ).json.data as Quote;
+    const admin = await newAdmin();
+    assert.equal((await suspend(admin.call, m.a.profile!.id)).status, 200);
+    const started = await m.patch(m.b.call, q, { action: "start" });
+    assert.equal(started.status, 409, started.text);
+    const reopened = await m.patch(m.buyer.call, q, { action: "reselect" });
+    assert.equal(reopened.status, 200, reopened.text);
+    await m.invariants(r.q.id);
+  },
+);
+test(
   "B.1: races — two splits, split vs accept, split vs capacity edit, two deliveries",
   { skip, timeout: 280_000 },
   async () => {

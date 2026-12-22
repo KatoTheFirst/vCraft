@@ -46,6 +46,7 @@ export function NewsSearch() {
         <Search size={20} className="shrink-0" aria-hidden="true" />
         <input
           id="news-search"
+          aria-label="Tìm tin tức"
           type="search"
           maxLength={120}
           value={query}

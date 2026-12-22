@@ -13,6 +13,7 @@ import {
   uploadForm,
 } from "../edge/helpers";
 import { BADGE, INVALID } from "../e2e/helpers";
+import { formatCoordinates } from "../../src/lib/format";
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
@@ -258,6 +259,13 @@ test("2.2: bad input is stopped before sending; suggestions work by keyboard", a
   await box.press("ArrowDown");
   await box.press("Enter");
   await page.waitForURL("**/products/" + pid);
+
+  // The formatted coordinates follow what is being typed.
+  await signIn(page, owner.email);
+  await page.goto("/dashboard/artisan/profile");
+  await page.getByLabel("Vĩ độ").fill("20.5");
+  await page.getByLabel("Kinh độ").fill("105.25");
+  await expect(page.getByText(formatCoordinates(20.5, 105.25))).toBeVisible();
 });
 
 test("B.4: the overview shows the database counts; the product button opens the quote form", async ({

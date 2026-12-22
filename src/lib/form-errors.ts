@@ -30,7 +30,8 @@ type Control = {
 // Vietnamese wording for the constraints already written on the input; the
 // browser's own messages follow the browser's language.
 export function nativeError(field: Control): string {
-  const value = field.value.trim();
+  // The server does not trim passwords, so their spaces count.
+  const value = field.type === "password" ? field.value : field.value.trim();
   if (field.validity.badInput) return "Giá trị không hợp lệ.";
   if (field.required && !value) return "Vui lòng nhập trường này.";
   if (!value) return "";

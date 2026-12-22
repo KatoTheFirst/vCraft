@@ -72,6 +72,16 @@ test("input attributes are explained in Vietnamese", () => {
     "Vui lòng nhập trường này.",
   );
   assert.equal(nativeError({ ...field, required: false }), "");
+  // Spaces in a password count, as they do on the server.
+  assert.equal(
+    nativeError({
+      ...field,
+      type: "password",
+      value: "  abc123xy  ",
+      minLength: 10,
+    }),
+    "",
+  );
   assert.equal(
     nativeError({ ...field, value: "a", minLength: 2 }),
     "Cần ít nhất 2 ký tự.",

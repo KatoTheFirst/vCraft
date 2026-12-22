@@ -35,6 +35,7 @@ export function ValidForm({
   children,
   check,
   onSubmit,
+  onInput,
   ...props
 }: Omit<ComponentProps<"form">, "onSubmit" | "noValidate"> & {
   // Rules the input attributes cannot express, usually from a Zod schema.
@@ -82,6 +83,7 @@ export function ValidForm({
             recheck(e.currentTarget, e.target.name);
         }}
         onInput={(e) => {
+          onInput?.(e);
           if (isField(e.target) && errors[e.target.name])
             recheck(e.currentTarget, e.target.name);
         }}
