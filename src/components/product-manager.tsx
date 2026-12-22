@@ -141,7 +141,7 @@ function ProductForm({ product }: { product?: Product }) {
           )}
         </fieldset>
         <label>
-          Giá tham khảo (VND)
+          Giá tham khảo (VND, mô phỏng)
           <input
             name="price"
             type="number"

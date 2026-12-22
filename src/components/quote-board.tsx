@@ -158,7 +158,7 @@ function DraftFields({ q, category }: { q?: Quote; category?: string }) {
         <FieldError name="quantity" />
       </label>
       <label>
-        Ngân sách dự kiến (₫)
+        Ngân sách dự kiến (₫, mô phỏng)
         <input
           name="budget"
           type="number"
@@ -356,7 +356,7 @@ export function QuoteBoard({
                   </button>
                 </p>
               )}
-              {q.budget && <p>Ngân sách {formatVnd(q.budget)}</p>}
+              {q.budget && <p>Ngân sách {formatVnd(q.budget)} (mô phỏng)</p>}
               {buyer && q.state === "DRAFT_REQUEST" && (
                 <>
                   <details>
@@ -381,7 +381,7 @@ export function QuoteBoard({
                       <strong>{name}</strong> ·{" "}
                       {bid ? (
                         <>
-                          {formatVnd(bid.unitPrice)}/sản phẩm · Nhận{" "}
+                          {formatVnd(bid.unitPrice)}/sản phẩm (mô phỏng) · Nhận{" "}
                           {bid.quantity} · Hoàn thành{" "}
                           {formatDate(bid.completionDate)}
                           {bid.acceptedQuantity > 0 && (
@@ -477,7 +477,7 @@ export function QuoteBoard({
                     }}
                   >
                     <label>
-                      Đơn giá (₫)
+                      Đơn giá (₫, mô phỏng)
                       <input
                         name="price"
                         type="number"

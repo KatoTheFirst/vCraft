@@ -83,6 +83,7 @@ export default async function ProductPage({
           </dl>
           <p className="mb-0 text-2xl font-bold">
             Giá: {product.price.toLocaleString("vi-VN")}₫
+            <span className="text-sm font-normal"> (mô phỏng)</span>
           </p>
         </div>
         <div className="grid content-center">

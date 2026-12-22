@@ -73,7 +73,7 @@ export default async function ProductsPage({
           <details open className="border-b border-line py-3">
             <summary>Mức giá</summary>
             <label>
-              Từ (₫)
+              Từ (₫, mô phỏng)
               <input
                 type="number"
                 min="0"
@@ -85,7 +85,7 @@ export default async function ProductsPage({
               />
             </label>
             <label>
-              Đến (₫)
+              Đến (₫, mô phỏng)
               <input
                 type="number"
                 min="0"
