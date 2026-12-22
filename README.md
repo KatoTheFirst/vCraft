@@ -83,14 +83,13 @@ Dashboard dùng sidebar trên desktop và lưới điều hướng hai cột ph�
 | Nghệ nhân | `/dashboard/artisan/quotes`   | Yêu cầu báo giá hiện có                                   |
 | Quản trị  | `/admin`                      | Tổng quan                                                 |
 | Quản trị  | `/admin/workshops`            | Chờ duyệt / đã đăng ký, tìm kiếm, lọc và phân trang       |
-| Quản trị  | `/admin/homepage`             | Soạn thử ảnh đầu trang và giới thiệu                      |
-| Quản trị  | `/admin/news`                 | Soạn thử tin tức                                          |
+| Quản trị  | `/admin/news`                 | Đăng, sửa, xóa, ghim tin                                          |
 
 `/dashboard/admin` chuyển tới `/admin`. Nghệ nhân truy cập `/dashboard/quotes` được chuyển sang mục báo giá mới, giữ số trang; khách hàng vẫn sử dụng trang cũ. Quyền tài khoản và điều kiện xưởng được duyệt vẫn được kiểm tra phía server. Quyết định duyệt/từ chối/khóa nằm trong trang chi tiết hồ sơ, không còn trên hàng danh sách. View đã đăng ký bao gồm các hồ sơ không ở trạng thái PENDING; API kiểm duyệt vẫn giữ hợp đồng lọc theo một trạng thái như trước.
 
 Tổng số tài khoản nghệ nhân, khách hàng và hồ sơ chờ duyệt dùng PostgreSQL thật. Lượt xem, người trực tuyến hiện tại và biểu đồ 10 ngày là **dữ liệu minh họa**, ghi nhãn riêng tại từng mục; không triển khai tracking. "Trực tuyến" dự kiến là hoạt động trong 5 phút gần nhất; biểu đồ biểu diễn đỉnh đồng thời mỗi ngày. Không dùng số liệu mock để quyết định nghiệp vụ.
 
-Trình soạn trang chủ/tin tức chỉ giữ state trong bộ nhớ của trang, cho phép chọn/thay/gỡ/sắp xếp ảnh, mô tả ảnh và xem trước desktop/mobile. Không upload ảnh, không lưu nháp và không xuất bản. Các nút lưu/xuất bản bị vô hiệu hóa và ghi rõ chưa kết nối dữ liệu; rời trang mất nội dung. Cần module backend quản lý nội dung trước khi bật các hành động này. Không thêm dependency, biến môi trường hoặc migration.
+Trang `/admin/news` đăng, sửa, hẹn giờ, ghim và xóa tin cộng đồng (xem [docs/api.md](docs/api.md)); ảnh bìa dùng dịch vụ upload 4.2.
 
 ### Tìm kiếm và chi tiết sản phẩm
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LatestNews } from "@/components/latest-news";
 import { requireArtisan } from "./guard";
 export default async function SalesPage() {
   await requireArtisan();
@@ -18,6 +19,7 @@ export default async function SalesPage() {
           Quản lý hồ sơ xưởng
         </Link>
       </div>
+      <LatestNews />
     </section>
   );
 }

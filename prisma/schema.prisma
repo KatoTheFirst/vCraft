@@ -180,17 +180,25 @@ model QuoteBid {
   @@index([artisanId])
 }
 
+// News bands on /news. Labels live in src/lib/news.ts.
+enum NewsCategory {
+  NOTICE
+  EVENT
+  INTRO
+}
+
 model CommunityNews {
-  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
-  id          String    @id @default(cuid())
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+  id          String       @id @default(cuid())
   authorId    String
-  author      User      @relation(fields: [authorId], references: [id])
+  author      User         @relation(fields: [authorId], references: [id])
   title       String
   content     String
   imageUrl    String?
-  pinned      Boolean   @default(false)
-  publishedAt DateTime? @db.Timestamptz(3)
+  pinned      Boolean      @default(false)
+  publishedAt DateTime?    @db.Timestamptz(3)
+  category    NewsCategory @default(NOTICE)
 
   @@index([pinned, publishedAt])
   @@index([publishedAt])
@@ -216,9 +224,10 @@ model AuthAttempt {
 }
 
 model MediaAsset {
-  id        String         @id
-  artisanId String
-  artisan   ArtisanProfile @relation(fields: [artisanId], references: [id])
+  id        String          @id
+  // Null for images an admin uploaded for community news (purpose "news").
+  artisanId String?
+  artisan   ArtisanProfile? @relation(fields: [artisanId], references: [id], onDelete: Restrict)
   purpose   String
   width     Int
   height    Int

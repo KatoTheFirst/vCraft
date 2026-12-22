@@ -1,8 +1,12 @@
 import { publicNews } from "@/services/news";
+import { newsCategories } from "@/lib/news";
 import { NewsCard } from "@/components/news-card";
 import { NewsSearch } from "@/components/news-search";
 export default async function NewsPage() {
-  const articles = await publicNews();
+  const [articles, ...bands] = await Promise.all([
+    publicNews(),
+    ...newsCategories.map(([key]) => publicNews("", 10, key)),
+  ]);
   return (
     <div className="rounded-xl bg-peach p-4 md:p-8">
       <h1 className="font-sans text-3xl text-brand">Tin tức cộng đồng</h1>
@@ -24,29 +28,27 @@ export default async function NewsPage() {
               ))}
             </aside>
           </section>
-          <p className="mt-8 text-sm text-ink">
-            Phân loại tin tức sẽ được bổ sung sau. Các mục bên dưới hiện hiển
-            thị những bài viết mới nhất.
-          </p>
-          {["Thông báo", "Sự kiện", "Giới thiệu"].map((category) => (
-            <section key={category} className="mt-8">
-              <h2 className="border-t border-clay pt-5 font-sans text-2xl text-brand">
-                {category}
-              </h2>
-              <div
-                className="flex gap-4 overflow-x-auto pb-4"
-                tabIndex={0}
-                role="region"
-                aria-label={`Tin ${category.toLowerCase()}`}
-              >
-                {articles.map((article) => (
-                  <div key={article.id} className="w-64 shrink-0">
-                    <NewsCard article={article} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
+          {newsCategories.map(([key, category], i) =>
+            bands[i].length ? (
+              <section key={key} className="mt-8">
+                <h2 className="border-t border-clay pt-5 font-sans text-2xl text-brand">
+                  {category}
+                </h2>
+                <div
+                  className="flex gap-4 overflow-x-auto pb-4"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={`Tin ${category.toLowerCase()}`}
+                >
+                  {bands[i].map((article) => (
+                    <div key={article.id} className="w-64 shrink-0">
+                      <NewsCard article={article} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null,
+          )}
         </>
       )}
     </div>

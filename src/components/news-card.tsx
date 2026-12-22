@@ -9,6 +9,7 @@ export function NewsCard({
     title: string;
     content: string;
     imageUrl?: string | null;
+    pinned?: boolean;
   };
   featured?: boolean;
 }) {
@@ -26,6 +27,9 @@ export function NewsCard({
           unoptimized={Boolean(article.imageUrl)}
           className={`w-full rounded-lg object-cover ${featured ? "h-64 md:h-80" : "h-36"}`}
         />
+        {article.pinned && (
+          <p className="mt-2 mb-0 text-xs font-semibold">📌 Tin ghim</p>
+        )}
         <h2 className={`font-sans ${featured ? "text-2xl" : "text-lg"}`}>
           {article.title}
         </h2>

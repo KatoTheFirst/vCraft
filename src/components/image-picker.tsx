@@ -12,7 +12,7 @@ export function ImagePicker({
   onBusyChange,
 }: {
   label: string;
-  purpose: "product" | "production-log" | "workshop" | "certificate";
+  purpose: "product" | "production-log" | "workshop" | "certificate" | "news";
   urls: string[];
   max: number;
   onChange: (urls: string[]) => void;
@@ -31,7 +31,7 @@ export function ImagePicker({
           <input
             className="sr-only"
             type="file"
-            multiple
+            multiple={max > 1}
             aria-label={"Tải " + label.toLowerCase()}
             accept="image/jpeg,image/png,image/webp"
             onChange={async (e) => {
@@ -52,7 +52,12 @@ export function ImagePicker({
                 const form = new FormData();
                 form.set("purpose", purpose);
                 files.forEach((f) => form.append("files", f));
-                const r = await fetch("/api/v1/uploads", {
+                // News pictures have their own admin-only route.
+                const target =
+                  purpose === "news"
+                    ? "/api/v1/admin/news/images"
+                    : "/api/v1/uploads";
+                const r = await fetch(target, {
                   method: "POST",
                   body: form,
                 });

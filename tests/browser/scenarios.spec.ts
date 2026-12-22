@@ -187,3 +187,36 @@ test("scenario 3: buyer picks a workshop on the quotes page; the other workshop 
   await other.goto("/dashboard/artisan/quotes");
   await expect(other.getByText("Đã chốt xưởng khác").first()).toBeVisible();
 });
+
+test("7.2: admin writes, pins and deletes a news article in the browser", async ({
+  page,
+}) => {
+  const admin = await newAdmin();
+  const title = "Hỗ trợ làng nghề " + randomUUID().slice(0, 8);
+  await signIn(page, admin.email);
+  await page.goto("/admin/news/new");
+  await page.getByLabel("Tiêu đề bài viết").fill(title);
+  await page.getByLabel("Phân loại").selectOption({ label: "Sự kiện" });
+  await page.getByLabel("Tải ảnh bìa").setInputFiles({
+    name: "bia.png",
+    mimeType: "image/png",
+    buffer: await png(64),
+  });
+  await expect(page.getByText("Đã chọn 1 ảnh")).toBeVisible();
+  await page.getByLabel("Nội dung bài viết").fill("Dòng một\nDòng hai");
+  await page.getByLabel("Trạng thái").selectOption({ label: "Đăng ngay" });
+  await page.getByRole("button", { name: "Xem trước" }).click();
+  await expect(page.getByLabel("Bản xem trước")).toContainText("Dòng hai");
+  await page.getByRole("button", { name: "Tiếp tục chỉnh sửa" }).click();
+  await page.getByRole("button", { name: "Lưu bài viết" }).click();
+  await page.waitForURL(/\/admin\/news$/);
+  const row = page.locator("li.card").filter({ hasText: title });
+  await row.getByRole("button", { name: "Ghim" }).click();
+  await expect(row).toContainText("Đang ghim");
+  await page.goto("/news");
+  await expect(page.getByText(title).first()).toBeVisible();
+  await page.goto("/admin/news");
+  await row.getByRole("button", { name: "Xóa" }).click();
+  await page.getByRole("button", { name: "Xác nhận xóa" }).click();
+  await expect(row).toHaveCount(0);
+});

@@ -163,10 +163,40 @@ test(
     });
   },
 );
-// Needs the admin news editor (7.2, Hùng): an admin publishes an article and it
-// shows on the home page and /news.
 test(
   "scenario 1 (cont.): admin publishes news that appears on / and /news",
-  { skip: "chờ 7.2" },
-  () => {},
+  { skip, timeout: 120_000 },
+  async () => {
+    const title = "Lịch cúp điện " + randomUUID().slice(0, 8);
+    const admin = await newAdmin();
+    const anon = client();
+    const made = await admin.call("/api/v1/admin/news", {
+      method: "POST",
+      json: {
+        title,
+        content: "Cúp điện từ 8 giờ đến 10 giờ.",
+        category: "NOTICE",
+        imageUrl: null,
+        status: "publish",
+      },
+    });
+    assert.equal(made.status, 201, made.text);
+    const id = made.json.data.id as string;
+    // Pinned: it stays on the home page whatever other tests publish meanwhile.
+    const pin = await admin.call("/api/v1/admin/news/" + id, {
+      method: "PATCH",
+      json: { pinned: true },
+    });
+    assert.equal(pin.status, 200, pin.text);
+    try {
+      for (const path of ["/", "/news", "/news/" + id])
+        assert.ok((await anon(path)).text.includes(title), path);
+    } finally {
+      const gone = await admin.call("/api/v1/admin/news/" + id, {
+        method: "DELETE",
+        json: { version: pin.json.data.updatedAt },
+      });
+      assert.equal(gone.status, 200, gone.text);
+    }
+  },
 );
