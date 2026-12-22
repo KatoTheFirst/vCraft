@@ -6,6 +6,7 @@ export type MapArtisan = {
   latitude: number | null;
   longitude: number | null;
   isOpen?: boolean;
+  acceptingOrders?: boolean;
   // Product lines the workshop currently shows to the public.
   categories?: string[];
 };

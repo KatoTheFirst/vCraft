@@ -73,6 +73,9 @@ export default async function Artisan({
                 ? "Đang mở cửa đón khách"
                 : "Chưa mở cửa đón khách"}
             </p>
+            {!workshop.acceptingOrders && (
+              <p className="text-sm font-bold">Xưởng hiện không nhận đơn</p>
+            )}
           </div>
         </header>
         <section>

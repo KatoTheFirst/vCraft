@@ -1,5 +1,6 @@
 import type { Approval, Role } from "@prisma/client";
 import { Problem } from "./endpoint";
+import { canManage, canTakeOrders } from "./workshop-access";
 export const destinations = {
   ADMIN: "/dashboard/admin",
   ARTISAN: "/dashboard/artisan",
@@ -7,16 +8,20 @@ export const destinations = {
 } satisfies Record<Role, string>;
 export function authorize<
   T extends { role: Role; profile: { approval: Approval } | null },
->(user: T | null, role: Role, approved = false): T {
+>(
+  user: T | null,
+  role: Role,
+  // What an artisan's workshop must be able to do; `true` means take new orders.
+  needs: boolean | ((approval: Approval) => boolean) = false,
+): T {
+  const can = typeof needs === "function" ? needs : needs && canTakeOrders;
   if (!user) throw new Problem(401, "Vui lòng đăng nhập.");
   if (
     user.role !== role ||
     (role === "ARTISAN" &&
       (!user.profile ||
-        (["SUSPENDED", "REJECTED"] as string[]).includes(
-          user.profile.approval,
-        ) ||
-        (approved && user.profile.approval !== "APPROVED")))
+        !canManage(user.profile.approval) ||
+        (can && !can(user.profile.approval))))
   )
     throw new Problem(403, "Tài khoản chưa được phép thực hiện thao tác này.");
   return user;

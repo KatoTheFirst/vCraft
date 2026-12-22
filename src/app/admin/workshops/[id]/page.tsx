@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { Problem } from "@/lib/endpoint";
 import { workshopForReview } from "@/services/moderation";
 import { ReviewPanel } from "@/components/workshop-review";
-import { dateVN } from "@/components/review-format";
+import { dateVN, statusLabel } from "@/components/review-format";
 import { requireAdmin } from "../../guard";
 export default async function WorkshopReview({
   params,
@@ -21,7 +21,23 @@ export default async function WorkshopReview({
         <Link href="/admin/workshops">← Danh sách hộ gia đình</Link>
       </p>
       <h1>{w.name}</h1>
-      <ReviewPanel workshop={w} />
+      <ReviewPanel key={w.version} workshop={w} />
+      <section className="card">
+        <h2>Lịch sử xử lý</h2>
+        {w.statusChanges.length ? (
+          <ol>
+            {w.statusChanges.map((c) => (
+              <li key={c.id}>
+                {dateVN(c.createdAt)} · {statusLabel[c.fromStatus]} →{" "}
+                <strong>{statusLabel[c.toStatus]}</strong> · bởi {c.admin.name}
+                {c.reason && <> · Lý do: {c.reason}</>}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="empty">Chưa có lần đổi trạng thái nào.</p>
+        )}
+      </section>
       <section className="card">
         <h2>Thông tin đăng ký</h2>
         <dl className="facts">

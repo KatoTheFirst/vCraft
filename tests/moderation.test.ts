@@ -28,7 +28,10 @@ function fakeDb(row: { approval: Approval; version: number; role?: Role }) {
     where.id === "w1" && (!where.user || where.user.role === state.role);
   const groupCalls: unknown[] = [];
   const client = {
+    $transaction: (run: (tx: unknown) => unknown) => run(client),
+    workshopStatusChange: { create: async () => ({}) },
     quoteBid: {
+      fields: { acceptedQuantity: "acceptedQuantity" },
       groupBy: async (args: unknown) => (
         groupCalls.push(args),
         [{ artisanId: "w1", _count: { _all: 2 } }]
@@ -41,7 +44,12 @@ function fakeDb(row: { approval: Approval; version: number; role?: Role }) {
         where: { id: string; user: { role: Role } };
       }) =>
         matches(where)
-          ? { id: "w1", approval: state.approval, version: state.version }
+          ? {
+              id: "w1",
+              name: "Xưởng",
+              approval: state.approval,
+              version: state.version,
+            }
           : null,
       findMany: async (args: unknown) => (updates.push(args as never), []),
       findUniqueOrThrow: async () => ({ id: "w1", ...state }),
@@ -98,8 +106,10 @@ test("registered dashboard view excludes pending; API single-status default is u
 test("transition table is exactly the agreed one", () => {
   assert.deepEqual(transitions, {
     PENDING: ["APPROVED", "REJECTED"],
-    APPROVED: ["SUSPENDED"],
-    SUSPENDED: ["APPROVED"],
+    APPROVED: ["RESTRICTED", "SUSPENDED", "BANNED"],
+    RESTRICTED: ["APPROVED", "SUSPENDED", "BANNED"],
+    SUSPENDED: ["APPROVED", "RESTRICTED", "BANNED"],
+    BANNED: [],
     REJECTED: ["PENDING"],
   });
 });
@@ -130,6 +140,7 @@ test("every allowed move succeeds and records reviewer, time and version", async
         approval: to,
         version: 3,
         reviewNote: "Lý do kiểm duyệt",
+        ...(to === "BANNED" && { confirmName: "Xưởng" }),
       });
       const { where, data } = updates[0];
       assert.equal(where.approval, from);
@@ -147,6 +158,9 @@ test("moves outside the table answer 409 without writing", async () => {
     ["SUSPENDED", "REJECTED"],
     ["REJECTED", "APPROVED"],
     ["REJECTED", "SUSPENDED"],
+    ["BANNED", "APPROVED"],
+    ["BANNED", "RESTRICTED"],
+    ["BANNED", "SUSPENDED"],
   ];
   for (const [from, to] of banned) {
     const { client, updates } = fakeDb({ approval: from, version: 0 });
@@ -230,6 +244,7 @@ test("open wholesale orders are counted once per page, read-only", async () => {
     where: {
       artisanId: { in: ["w1"] },
       acceptedQuantity: { gt: 0 },
+      deliveredQuantity: { lt: "acceptedQuantity" },
       recipient: {
         request: { state: { in: ["BUYER_ACCEPTED", "IN_PRODUCTION"] } },
       },

@@ -7,6 +7,12 @@ import {
 } from "@prisma/client";
 import { Problem } from "../lib/endpoint";
 import { authorize } from "../lib/policy";
+import {
+  canFulfil,
+  canTakeOrders,
+  fulfilApprovals,
+  takingApprovals,
+} from "../lib/workshop-access";
 import { command, draft } from "../validations/quotation";
 import { orderStates } from "../lib/quote-states";
 type Actor = {
@@ -16,7 +22,49 @@ type Actor = {
 } | null;
 const conflict = (message: string) => new Problem(409, message);
 function participant(user: Actor) {
-  return authorize(user, user?.role === "ARTISAN" ? "ARTISAN" : "BUYER", true);
+  return authorize(
+    user,
+    user?.role === "ARTISAN" ? "ARTISAN" : "BUYER",
+    canFulfil,
+  );
+}
+// Lock order, everywhere: workshop rows first (by id), then the order row. A
+// moderation change locks its workshop row, so it cannot slip in between the
+// approval check below and the commit, and the two can never deadlock.
+async function lockWorkshops(tx: Prisma.TransactionClient, ids: string[]) {
+  if (ids.length)
+    await tx.$queryRaw(
+      Prisma.sql`SELECT id FROM "ArtisanProfile" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR SHARE`,
+    );
+}
+// The workshops whose moderation level this action depends on.
+async function workshopsOf(
+  tx: Prisma.TransactionClient,
+  id: string,
+  cmd: ReturnType<typeof command.parse>,
+  own: string | undefined,
+) {
+  const bidIds =
+    cmd.action === "accept"
+      ? [cmd.bidId]
+      : cmd.action === "split"
+        ? cmd.allocations.map((a) => a.bidId)
+        : [];
+  const chosen =
+    bidIds.length || cmd.action === "start"
+      ? await tx.quoteBid.findMany({
+          where: {
+            requestId: id,
+            ...(bidIds.length
+              ? { id: { in: bidIds } }
+              : { acceptedQuantity: { gt: 0 } }),
+          },
+          select: { artisanId: true },
+        })
+      : [];
+  return [
+    ...new Set([...chosen.map((b) => b.artisanId), ...(own ? [own] : [])]),
+  ];
 }
 export async function listQuotes(
   client: PrismaClient,
@@ -83,11 +131,13 @@ export async function listQuotes(
         !r.mockPaidAt &&
         r.recipients.some(
           ({ artisan, bid }) =>
-            (bid?.acceptedQuantity ?? 0) > 0 && artisan.approval !== "APPROVED",
+            (bid?.acceptedQuantity ?? 0) > 0 && !canFulfil(artisan.approval),
         ),
       deadline: r.deadline.toISOString(),
       recipients: r.recipients.map(({ artisan, bid }) => ({
         name: artisan.name,
+        // Never the level or the reason: only whether it can still be chosen.
+        acceptingOrders: canTakeOrders(artisan.approval),
         bid: bid && {
           ...bid,
           unitPrice: bid.unitPrice.toString(),
@@ -165,8 +215,21 @@ export async function changeQuote(
     "pay",
     "reselect",
   ].includes(cmd.action);
-  authorize(actor, buyerAction ? "BUYER" : "ARTISAN", !buyerAction);
+  authorize(
+    actor,
+    buyerAction ? "BUYER" : "ARTISAN",
+    cmd.action === "bid" ? canTakeOrders : canFulfil,
+  );
   return client.$transaction(async (tx) => {
+    await lockWorkshops(
+      tx,
+      await workshopsOf(
+        tx,
+        id,
+        cmd,
+        buyerAction ? undefined : actor.profile?.id,
+      ),
+    );
     // All writers acquire the same order lock before inspecting bids or state.
     await tx.$queryRaw(
       Prisma.sql`SELECT id FROM "QuoteRequest" WHERE id=${id} FOR UPDATE`,
@@ -180,7 +243,13 @@ export async function changeQuote(
         where: {
           requestId: id,
           artisanId,
-          artisan: { approval: "APPROVED", userId: actor.id },
+          artisan: {
+            approval:
+              {
+              in: cmd.action === "bid" ? takingApprovals : fulfilApprovals,
+            },
+            userId: actor.id,
+          },
         },
       });
       if (!invite)
@@ -219,13 +288,17 @@ export async function changeQuote(
           !q.category
         )
           throw conflict("Bản nháp cần phân loại và hạn giao còn hiệu lực.");
+        // FOR SHARE: a workshop being restricted right now is not invited.
         const matches = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
-          SELECT DISTINCT a.id FROM "ArtisanProfile" a
+          SELECT a.id FROM "ArtisanProfile" a
           JOIN "User" u ON u.id = a."userId"
-          JOIN "Product" p ON p."artisanId" = a.id
-          WHERE a.approval = 'APPROVED' AND u.role = 'ARTISAN' AND p.published
-            AND EXISTS (SELECT FROM unnest(array_prepend(p.category, p."extraCategories")) AS c(name)
-                        WHERE lower(c.name COLLATE "und-x-icu") = lower(${q.category}::text COLLATE "und-x-icu"))
+          WHERE a.approval = 'APPROVED' AND u.role = 'ARTISAN'
+            AND EXISTS (SELECT FROM "Product" p,
+                               unnest(array_prepend(p.category, p."extraCategories")) AS c(name)
+                        WHERE p."artisanId" = a.id AND p.published
+                          AND lower(c.name COLLATE "und-x-icu") = lower(${q.category}::text COLLATE "und-x-icu"))
+          ORDER BY a.id
+          FOR SHARE OF a
         `);
         if (!matches.length)
           throw conflict("Chưa có xưởng phù hợp với phân loại này.");
@@ -306,7 +379,7 @@ export async function changeQuote(
           where: {
             id: cmd.bidId,
             requestId: id,
-            artisan: { approval: "APPROVED" },
+            artisan: { approval: { in: takingApprovals } },
           },
         });
         if (
@@ -336,7 +409,7 @@ export async function changeQuote(
           where: {
             id: { in: cmd.allocations.map((a) => a.bidId) },
             requestId: id,
-            artisan: { approval: "APPROVED" },
+            artisan: { approval: { in: takingApprovals } },
           },
         });
         if (bids.length !== cmd.allocations.length)
@@ -372,7 +445,7 @@ export async function changeQuote(
         });
         if (
           !chosen.length ||
-          chosen.every((b) => b.artisan.approval === "APPROVED")
+          chosen.every((b) => canFulfil(b.artisan.approval))
         )
           throw conflict("Xưởng đã chốt vẫn đang hoạt động.");
         await tx.quoteBid.updateMany({
@@ -403,7 +476,7 @@ export async function changeQuote(
               where: {
                 requestId: id,
                 acceptedQuantity: { gt: 0 },
-                artisan: { approval: { not: "APPROVED" } },
+                artisan: { approval: { notIn: fulfilApprovals } },
               },
             }));
           if (locked)

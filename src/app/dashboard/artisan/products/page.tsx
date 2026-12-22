@@ -2,9 +2,10 @@ import { ProductManager } from "@/components/product-manager";
 import { ownProducts } from "@/services/production";
 import { db } from "@/lib/db";
 import { requireArtisan } from "../guard";
+import { canFulfil, canTakeOrders } from "@/lib/workshop-access";
 export default async function ProductsPage() {
   const user = await requireArtisan();
-  if (user.profile?.approval !== "APPROVED")
+  if (!user.profile || !canFulfil(user.profile.approval))
     return (
       <section>
         <h1>Sản phẩm &amp; nhật ký</h1>
@@ -14,5 +15,10 @@ export default async function ProductsPage() {
         </p>
       </section>
     );
-  return <ProductManager products={await ownProducts(db, user.profile.id)} />;
+  return (
+    <ProductManager
+      products={await ownProducts(db, user.profile.id)}
+      canCreate={canTakeOrders(user.profile.approval)}
+    />
+  );
 }

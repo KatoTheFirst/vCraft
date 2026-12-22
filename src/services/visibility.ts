@@ -1,9 +1,10 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Approval, Prisma, PrismaClient } from "@prisma/client";
 import { logOrder } from "./production";
+import { canTakeOrders, publicApprovals } from "../lib/workshop-access";
 type Client = Pick<PrismaClient, "product" | "productionBatch">;
 // Public pages and the API must use the same visibility rule.
 export const visible = {
-  approval: "APPROVED" as const,
+  approval: { in: publicApprovals },
   user: { role: "ARTISAN" as const },
 } satisfies Prisma.ArtisanProfileWhereInput;
 export const publicProductWhere = {
@@ -15,8 +16,18 @@ const logs = {
   select: { title: true, occurredAt: true, images: true },
 } satisfies Prisma.ProductionBatch$logsArgs;
 const workshop = {
-  select: { slug: true, name: true, village: { select: { name: true } } },
+  select: {
+    slug: true,
+    name: true,
+    approval: true,
+    village: { select: { name: true } },
+  },
 } satisfies Prisma.ArtisanProfileDefaultArgs;
+// The public learns only whether orders are taken, never the level or why.
+export const publicWorkshop = <T extends { approval: Approval }>({
+  approval,
+  ...rest
+}: T) => ({ ...rest, acceptingOrders: canTakeOrders(approval) });
 // Ids are cuids. Anything else (NUL, markup, paths) is just "not found" and
 // never reaches PostgreSQL, which rejects NUL with an error.
 const productId = /^[A-Za-z0-9_-]{1,64}$/;
@@ -42,11 +53,17 @@ export async function publicProduct(client: Client, id: string) {
       },
     },
   });
-  return product && { ...product, price: product.price.toNumber() };
+  return (
+    product && {
+      ...product,
+      price: product.price.toNumber(),
+      artisan: publicWorkshop(product.artisan),
+    }
+  );
 }
 // Read model for /trace/{code} and GET /api/v1/batches/{code}.
-export function traceBatch(client: Client, code: string) {
-  return client.productionBatch.findFirst({
+export async function traceBatch(client: Client, code: string) {
+  const batch = await client.productionBatch.findFirst({
     where: { code, product: publicProductWhere },
     select: {
       code: true,
@@ -66,4 +83,13 @@ export function traceBatch(client: Client, code: string) {
       logs,
     },
   });
+  return (
+    batch && {
+      ...batch,
+      product: {
+        ...batch.product,
+        artisan: publicWorkshop(batch.product.artisan),
+      },
+    }
+  );
 }

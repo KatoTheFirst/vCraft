@@ -123,24 +123,36 @@ Trang `/admin/workshops` (danh sách) và `/admin/workshops/{id}` (chi tiết) c
 
 | Phương thức và URL                 | Đầu vào                                                                                              | Kết quả                                                                                                                     |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| GET /api/v1/admin/workshops        | Query `status` (PENDING mặc định, APPROVED, REJECTED, SUSPENDED), `q` (tên xưởng hoặc email), `page` | 200, status, q, page, hasNext, items (20 hồ sơ mỗi trang, cũ nhất trước)                                                    |
+| GET /api/v1/admin/workshops        | Query `status` (PENDING mặc định, APPROVED, RESTRICTED, SUSPENDED, BANNED, REJECTED), `q` (tên xưởng hoặc email), `page` | 200, status, q, page, hasNext, items (20 hồ sơ mỗi trang, cũ nhất trước)                                                    |
 | GET /api/v1/admin/workshops/{id}   | —                                                                                                    | 200, hồ sơ đầy đủ: chủ hộ, email, SĐT, làng, lịch sử, câu chuyện, tọa độ, ảnh, chứng nhận, ngày đăng ký, lần duyệt gần nhất |
-| PATCH /api/v1/admin/workshops/{id} | JSON `approval`, `version` (đang xem), `reviewNote`                                                  | 200, hồ sơ sau khi cập nhật, version mới                                                                                    |
+| PATCH /api/v1/admin/workshops/{id} | JSON `approval`, `version` (đang xem), `reviewNote`, `confirmName` (chỉ khi BANNED)                  | 200, hồ sơ sau khi cập nhật, version mới                                                                                    |
 
 Bảng chuyển trạng thái (ngoài bảng trả 409):
 
 | Từ        | Sang được                |
 | --------- | ------------------------ |
 | PENDING   | APPROVED, REJECTED       |
-| APPROVED  | SUSPENDED                |
-| SUSPENDED | APPROVED                 |
+| APPROVED   | RESTRICTED, SUSPENDED, BANNED |
+| RESTRICTED | APPROVED, SUSPENDED, BANNED   |
+| SUSPENDED  | APPROVED, RESTRICTED, BANNED  |
+| BANNED     | (trạng thái cuối)             |
 | REJECTED  | PENDING ("Mở lại hồ sơ") |
 
-Từ chối (REJECTED), khóa (SUSPENDED) và mở lại hồ sơ bị từ chối (REJECTED → PENDING) bắt buộc `reviewNote` từ 5 đến 1000 ký tự, thiếu trả 400. Mở lại hồ sơ đưa xưởng về chờ duyệt: nghệ nhân sửa được hồ sơ và tải chứng nhận bổ sung nhưng chưa được đăng bán, sau đó admin duyệt hoặc từ chối lại. Mỗi lần đổi trạng thái ghi `reviewedById`, `reviewedAt`, `reviewNote` và tăng `version`. Cập nhật chỉ thành công khi hồ sơ vẫn đúng trạng thái và `version` mà admin đang xem. Nếu nghệ nhân vừa lưu hồ sơ (PUT /api/v1/workshop cũng tăng `version`) hoặc admin khác vừa quyết định, API trả 409 và admin cần tải lại. Chỉ hồ sơ thuộc tài khoản ARTISAN được kiểm duyệt. API không đổi vai trò người dùng và không chạm tài khoản Admin. Lỗi: 401 chưa đăng nhập, 403 không phải Admin hoặc Origin lạ, 404 không có hồ sơ.
+Mọi chuyển trạng thái trừ sang APPROVED (gồm REJECTED, RESTRICTED, SUSPENDED, BANNED và REJECTED → PENDING) bắt buộc `reviewNote` từ 5 đến 1000 ký tự, thiếu trả 400. Mở lại hồ sơ đưa xưởng về chờ duyệt: nghệ nhân sửa được hồ sơ và tải chứng nhận bổ sung nhưng chưa được đăng bán, sau đó admin duyệt hoặc từ chối lại. Mỗi lần đổi trạng thái ghi `reviewedById`, `reviewedAt`, `reviewNote` và tăng `version`. Cập nhật chỉ thành công khi hồ sơ vẫn đúng trạng thái và `version` mà admin đang xem. Nếu nghệ nhân vừa lưu hồ sơ (PUT /api/v1/workshop cũng tăng `version`) hoặc admin khác vừa quyết định, API trả 409 và admin cần tải lại. Chỉ hồ sơ thuộc tài khoản ARTISAN được kiểm duyệt. API không đổi vai trò người dùng và không chạm tài khoản Admin. Lỗi: 401 chưa đăng nhập, 403 không phải Admin hoặc Origin lạ, 404 không có hồ sơ.
 
-Mỗi hồ sơ trong danh sách, chi tiết và kết quả PATCH có thêm `openOrders`: số đơn sỉ xưởng được chọn (QuoteBid có `acceptedQuantity` > 0) mà đơn đang ở BUYER_ACCEPTED hoặc IN_PRODUCTION. Trang chi tiết và dialog Khóa hiện cảnh báo khi số này lớn hơn 0, vì khóa xưởng sẽ làm các đơn đó dừng lại cho tới khi mở khóa. Trường này chỉ đọc, không đổi đơn sỉ.
+Mỗi hồ sơ trong danh sách, chi tiết và kết quả PATCH có thêm `openOrders`: số đơn sỉ xưởng được chọn (QuoteBid có `acceptedQuantity` > 0) mà đơn đang ở BUYER_ACCEPTED hoặc IN_PRODUCTION. Trang chi tiết và các dialog xử lý hiện số đơn này; xưởng RESTRICTED không còn đơn nào thì trang chi tiết ghi “Đã hết đơn dở dang”. Không có chuyển trạng thái tự động. Trường này chỉ đọc, không đổi đơn sỉ.
 
-Quyết định có hiệu lực ở request kế tiếp vì mỗi request đọc lại trạng thái duyệt từ PostgreSQL. Xưởng SUSPENDED/REJECTED không tạo hay sửa sản phẩm, lô, mốc, không chào giá; trang `/artisan/{slug}`, `/products/{id}`, `/trace/{code}` và ảnh công khai của xưởng trả 404. Schema chỉ lưu quyết định gần nhất, chưa có bảng lịch sử duyệt.
+Quyết định có hiệu lực ở request kế tiếp vì mỗi request đọc lại trạng thái duyệt từ PostgreSQL. BANNED cần `confirmName` đúng tên xưởng, sai trả 400.
+
+Ba mức xử lý:
+
+| Mức | Nhận đơn mới | Đơn đang làm | Trang công khai |
+| --- | --- | --- | --- |
+| RESTRICTED (“Hiện không nhận đơn”) | Không (không mời, không chào giá, không bị chốt/chia, không tạo sản phẩm mới) | Sản xuất, giao, ghi nhật ký bình thường | Vẫn hiện, ghi “Xưởng hiện không nhận đơn”, không lộ lý do |
+| SUSPENDED | Không | Đứng yên | 404 |
+| BANNED | Không | Đứng yên (hủy và hoàn tiền thuộc bước giữ tiền trung gian) | 404 |
+
+Xưởng SUSPENDED/BANNED/REJECTED không tạo hay sửa sản phẩm, lô, mốc, không chào giá; trang `/artisan/{slug}`, `/products/{id}`, `/trace/{code}` và ảnh công khai của xưởng trả 404. Mỗi lần đổi trạng thái thêm một dòng vào `WorkshopStatusChange` (từ, sang, lý do, admin, thời điểm); bảng chỉ cho thêm (trigger chặn UPDATE/DELETE) và hiện ở trang chi tiết xưởng.
 
 Admin xem được ảnh đã gắn vào `images` hoặc `certificates` của mọi hồ sơ xưởng, kể cả xưởng chưa duyệt, qua `GET /media/{id}/{variant}`, để kiểm tra chứng nhận trước khi duyệt. Ảnh chưa gắn vào hồ sơ vẫn chỉ chủ xưởng xem được. Quy tắc cho người dùng khác giữ nguyên.
 

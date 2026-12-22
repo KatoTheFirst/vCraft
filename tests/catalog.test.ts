@@ -55,7 +55,7 @@ test("search constraints never bypass published and approved visibility", () => 
   );
   assert.equal(where.published, true);
   assert.deepEqual(where.artisan, {
-    approval: "APPROVED",
+    approval: { in: ["APPROVED", "RESTRICTED"] },
     user: { role: "ARTISAN" },
   });
   assert.deepEqual(where.price, { gte: 10, lte: 100 });
@@ -131,7 +131,7 @@ test("related sections exclude current product and enforce visibility and limits
     assert.deepEqual(call.where?.id, { not: "current" });
     assert.equal(call.where?.published, true);
     assert.deepEqual(call.where?.artisan, {
-      approval: "APPROVED",
+      approval: { in: ["APPROVED", "RESTRICTED"] },
       user: { role: "ARTISAN" },
     });
   }
@@ -160,7 +160,7 @@ test("artisan storefront scopes both lists and paginates only the filtered catal
   for (const call of calls) {
     assert.equal(call.where?.published, true);
     assert.deepEqual(call.where?.artisan, {
-      approval: "APPROVED",
+      approval: { in: ["APPROVED", "RESTRICTED"] },
       user: { role: "ARTISAN" },
     });
     assert.deepEqual((call.where?.AND as Prisma.ProductWhereInput[])[0], {

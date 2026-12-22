@@ -2,7 +2,10 @@ import type { Approval, Prisma, PrismaClient, Role } from "@prisma/client";
 import { Problem } from "@/lib/endpoint";
 import { authorize } from "@/lib/policy";
 import { listQuery, review, transitions } from "@/validations/moderation";
+import { statusLabel } from "@/components/review-format";
 type Client = Pick<PrismaClient, "artisanProfile" | "quoteBid">;
+type ReviewClient = Client &
+  Pick<PrismaClient, "workshopStatusChange" | "$transaction">;
 type Viewer = {
   id: string;
   role: Role;
@@ -42,6 +45,8 @@ async function withOpenOrders<T extends { id: string }>(
     where: {
       artisanId: { in: rows.map((r) => r.id) },
       acceptedQuantity: { gt: 0 },
+      // Only a share still to deliver: a split order stays open for the others.
+      deliveredQuantity: { lt: client.quoteBid.fields.acceptedQuantity },
       recipient: { request: { state: { in: [...OPEN_ORDER_STATES] } } },
     },
     _count: { _all: true },
@@ -49,12 +54,6 @@ async function withOpenOrders<T extends { id: string }>(
   const byId = new Map(counts.map((c) => [c.artisanId, c._count._all]));
   return rows.map((r) => ({ ...r, openOrders: byId.get(r.id) ?? 0 }));
 }
-const label: Record<Approval, string> = {
-  PENDING: "Chờ duyệt",
-  APPROVED: "Đã duyệt",
-  REJECTED: "Đã từ chối",
-  SUSPENDED: "Đã khóa",
-};
 export async function listWorkshops(
   client: Client,
   viewer: Viewer,
@@ -119,6 +118,18 @@ export async function workshopForReview(
       isOpen: true,
       images: true,
       village: { select: { name: true } },
+      statusChanges: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 50,
+        select: {
+          id: true,
+          fromStatus: true,
+          toStatus: true,
+          reason: true,
+          createdAt: true,
+          admin: { select: { name: true } },
+        },
+      },
     },
   });
   if (!found) throw new Problem(404, "Không tìm thấy hồ sơ xưởng.");
@@ -128,7 +139,7 @@ export async function workshopForReview(
 // admin was looking at, so a concurrent artisan edit or admin decision wins
 // and this one answers 409 instead of overwriting it.
 export async function reviewWorkshop(
-  client: Client,
+  client: ReviewClient,
   viewer: Viewer,
   id: string,
   raw: unknown,
@@ -139,34 +150,47 @@ export async function reviewWorkshop(
     throw new Problem(404, "Không tìm thấy hồ sơ xưởng.");
   const current = await client.artisanProfile.findFirst({
     where: { id, ...artisans },
-    select: { approval: true, version: true },
+    select: { approval: true, version: true, name: true },
   });
   if (!current) throw new Problem(404, "Không tìm thấy hồ sơ xưởng.");
   if (!transitions[current.approval].includes(cmd.approval))
     throw new Problem(
       409,
-      `Không thể chuyển hồ sơ từ "${label[current.approval]}" sang "${label[cmd.approval]}".`,
+      `Không thể chuyển hồ sơ từ "${statusLabel[current.approval]}" sang "${statusLabel[cmd.approval]}".`,
     );
-  const { count } = await client.artisanProfile.updateMany({
-    where: {
-      id,
-      ...artisans,
-      approval: current.approval,
-      version: cmd.version,
-    },
-    data: {
-      approval: cmd.approval,
-      reviewNote: cmd.reviewNote || null,
-      reviewedById: admin.id,
-      reviewedAt: new Date(),
-      version: { increment: 1 },
-    },
+  if (cmd.approval === "BANNED" && cmd.confirmName?.trim() !== current.name)
+    throw new Problem(400, "Gõ lại đúng tên xưởng để xác nhận cấm.");
+  await client.$transaction(async (tx) => {
+    const { count } = await tx.artisanProfile.updateMany({
+      where: {
+        id,
+        ...artisans,
+        approval: current.approval,
+        version: cmd.version,
+      },
+      data: {
+        approval: cmd.approval,
+        reviewNote: cmd.reviewNote || null,
+        reviewedById: admin.id,
+        reviewedAt: new Date(),
+        version: { increment: 1 },
+      },
+    });
+    if (!count)
+      throw new Problem(
+        409,
+        "Hồ sơ vừa được cập nhật. Vui lòng tải lại để xem bản mới trước khi duyệt.",
+      );
+    await tx.workshopStatusChange.create({
+      data: {
+        artisanId: id,
+        fromStatus: current.approval,
+        toStatus: cmd.approval,
+        reason: cmd.reviewNote || null,
+        adminId: admin.id,
+      },
+    });
   });
-  if (!count)
-    throw new Problem(
-      409,
-      "Hồ sơ vừa được cập nhật. Vui lòng tải lại để xem bản mới trước khi duyệt.",
-    );
   const updated = await client.artisanProfile.findUniqueOrThrow({
     where: { id },
     select: row,

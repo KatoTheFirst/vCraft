@@ -3,7 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { publicProduct } from "@/services/visibility";
 import { currentUser } from "@/services/auth";
-import { publicRelatedProducts } from "@/services/catalog";
+import { alternativeProducts, publicRelatedProducts } from "@/services/catalog";
 import { Timeline, vnDate } from "@/components/timeline";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
@@ -28,6 +28,9 @@ export default async function ProductPage({
     product.artisan.slug,
     product.category,
   );
+  const alternatives = product.artisan.acceptingOrders
+    ? []
+    : await alternativeProducts(product.category, product.artisan.slug);
   const user = await currentUser();
   const quoteForm = `/dashboard/buyer/quotes?category=${encodeURIComponent(product.category)}`;
   const back = returnLink((await searchParams).returnTo);
@@ -83,7 +86,26 @@ export default async function ProductPage({
           </p>
         </div>
         <div className="grid content-center">
-          {!user || user.role === "BUYER" ? (
+          {!product.artisan.acceptingOrders ? (
+            <div className="text-center">
+              <p className="m-0 font-bold">Xưởng hiện không nhận đơn</p>
+              {alternatives.length > 0 && (
+                <>
+                  <p className="mb-1 text-sm">
+                    Sản phẩm cùng phân loại của xưởng khác:
+                  </p>
+                  <ul className="m-0 list-none p-0 text-sm">
+                    {alternatives.map((p) => (
+                      <li key={p.id}>
+                        <Link href={"/products/" + p.id}>{p.name}</Link> ·{" "}
+                        {p.artisan.name}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          ) : !user || user.role === "BUYER" ? (
             <Link
               href={
                 user

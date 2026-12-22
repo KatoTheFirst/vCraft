@@ -2,6 +2,7 @@
 import { errorText } from "@/lib/form-errors";
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Approval } from "@prisma/client";
 import type { listWorkshops } from "@/services/moderation";
 import { transitions } from "@/validations/moderation";
@@ -22,14 +23,30 @@ const actions: Record<
     { to: "REJECTED", label: "Từ chối", reason: true, destructive: true },
   ],
   APPROVED: [
+    { to: "RESTRICTED", label: "Ngừng nhận đơn", reason: true },
     { to: "SUSPENDED", label: "Khóa", reason: true, destructive: true },
+    { to: "BANNED", label: "Cấm", reason: true, destructive: true },
   ],
-  SUSPENDED: [{ to: "APPROVED", label: "Mở khóa" }],
+  RESTRICTED: [
+    { to: "APPROVED", label: "Nhận đơn lại" },
+    { to: "SUSPENDED", label: "Khóa", reason: true, destructive: true },
+    { to: "BANNED", label: "Cấm", reason: true, destructive: true },
+  ],
+  SUSPENDED: [
+    { to: "APPROVED", label: "Mở khóa" },
+    { to: "RESTRICTED", label: "Ngừng nhận đơn", reason: true },
+    { to: "BANNED", label: "Cấm", reason: true, destructive: true },
+  ],
+  BANNED: [],
   REJECTED: [{ to: "PENDING", label: "Mở lại hồ sơ", reason: true }],
 };
 const consequence: Partial<Record<Approval, string>> = {
+  RESTRICTED:
+    "Xưởng không nhận đơn mới, không chào giá và không đăng sản phẩm mới. Đơn đang làm vẫn tiếp tục; trang công khai vẫn hiện kèm dòng “Xưởng hiện không nhận đơn”.",
   SUSPENDED:
-    "Xưởng sẽ mất quyền đăng bán, chào giá và trang công khai bị ẩn ngay.",
+    "Tạm khóa để điều tra: xưởng mất quyền đăng bán, chào giá, trang công khai bị ẩn ngay và đơn đang làm đứng yên.",
+  BANNED:
+    "Cấm vĩnh viễn, không mở lại được: trang công khai bị ẩn, xưởng không làm tiếp được đơn nào.",
   REJECTED: "Hồ sơ sẽ bị từ chối và nghệ nhân không thể hoạt động.",
   PENDING:
     "Hồ sơ quay lại trạng thái chờ duyệt để nghệ nhân bổ sung, rồi được duyệt lại.",
@@ -39,8 +56,7 @@ export function OpenOrdersWarning({ count }: { count: number }) {
   if (!count) return null;
   return (
     <p className="warning">
-      Xưởng đang có {count} đơn sỉ dở dang (đã chốt hoặc đang sản xuất). Nếu
-      khóa, các đơn này sẽ dừng lại cho tới khi xưởng được mở khóa.
+      Xưởng đang có {count} đơn sỉ dở dang (đã chốt hoặc đang sản xuất).
     </p>
   );
 }
@@ -55,7 +71,7 @@ export function ReviewActions({
   const [pending, setPending] = useState<(typeof actions)[Approval][number]>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  async function send(to: Approval, reviewNote?: string) {
+  async function send(to: Approval, reviewNote?: string, confirmName?: string) {
     setBusy(true);
     setMessage("Đang lưu…");
     try {
@@ -66,6 +82,7 @@ export function ReviewActions({
           approval: to,
           version: workshop.version,
           reviewNote,
+          confirmName,
         }),
       });
       const result = await r.json();
@@ -112,17 +129,27 @@ export function ReviewActions({
           method="dialog"
           onSubmit={(e) => {
             e.preventDefault();
-            const note = new FormData(e.currentTarget).get("reviewNote");
-            if (pending) send(pending.to, String(note ?? ""));
+            const data = new FormData(e.currentTarget);
+            const typed = data.get("confirmName");
+            if (pending)
+              send(
+                pending.to,
+                String(data.get("reviewNote") ?? ""),
+                typed === null ? undefined : String(typed),
+              );
           }}
         >
           <h2 id={"review-title-" + workshop.id}>
             {pending?.label} xưởng “{workshop.name}”?
           </h2>
           <p>{pending && consequence[pending.to]}</p>
-          {pending?.to === "SUSPENDED" && (
-            <OpenOrdersWarning count={workshop.openOrders} />
-          )}
+          {pending &&
+            ["RESTRICTED", "SUSPENDED", "BANNED"].includes(pending.to) && (
+              <>
+                <OpenOrdersWarning count={workshop.openOrders} />
+                {!workshop.openOrders && <p>Không có đơn sỉ dở dang.</p>}
+              </>
+            )}
           <label>
             Lý do (bắt buộc, gửi kèm quyết định)
             <textarea
@@ -132,6 +159,12 @@ export function ReviewActions({
               maxLength={1000}
             />
           </label>
+          {pending?.to === "BANNED" && (
+            <label>
+              Gõ lại tên xưởng “{workshop.name}” để xác nhận
+              <input name="confirmName" required autoComplete="off" />
+            </label>
+          )}
           <p role="status" aria-live="polite">
             {message}
           </p>
@@ -222,6 +255,7 @@ export function WorkshopReviewList({ items }: { items: Workshop[] }) {
 // Detail page: same actions, and the shown decision follows the latest result.
 export function ReviewPanel({ workshop }: { workshop: Workshop }) {
   const [current, setCurrent] = useState(workshop);
+  const router = useRouter();
   return (
     <section aria-labelledby="decision-heading" className="card">
       <h2 id="decision-heading">Quyết định kiểm duyệt</h2>
@@ -237,7 +271,20 @@ export function ReviewPanel({ workshop }: { workshop: Workshop }) {
         {current.reviewNote && <> · Lý do: {current.reviewNote}</>}
       </p>
       <OpenOrdersWarning count={current.openOrders} />
-      <ReviewActions workshop={current} onReviewed={setCurrent} />
+      {current.approval === "RESTRICTED" && !current.openOrders && (
+        <p>
+          <strong>Đã hết đơn dở dang.</strong> Ban quản lý quyết định mở nhận
+          đơn lại hoặc chuyển mức nặng hơn.
+        </p>
+      )}
+      <ReviewActions
+        workshop={current}
+        onReviewed={(w) => {
+          setCurrent(w);
+          // The history below is rendered on the server.
+          router.refresh();
+        }}
+      />
     </section>
   );
 }

@@ -49,6 +49,11 @@ export function TraceView({
           {batch.qrIssuedAt && (
             <p>Mã QR phát hành ngày {vnDate(batch.qrIssuedAt)}</p>
           )}
+          {!product.artisan.acceptingOrders && (
+            <p>
+              <strong>Xưởng hiện không nhận đơn</strong>
+            </p>
+          )}
           <Link href={"/products/" + product.id}>Xem chi tiết sản phẩm</Link>
         </div>
         {cover && (

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { canFulfil } from "@/lib/workshop-access";
 import { endpoint, input } from "@/lib/endpoint";
 import { json } from "@/lib/http";
 import { createBatch } from "@/services/production";
@@ -8,7 +9,7 @@ export function POST(
   ctx: RouteContext<"/api/v1/products/[id]/batches">,
 ) {
   return endpoint(req, async () => {
-    const artisanId = await workshopId(true);
+    const artisanId = await workshopId(canFulfil);
     const { id } = await ctx.params;
     return json(
       201,

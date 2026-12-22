@@ -1,4 +1,5 @@
 import "server-only";
+import { isPublic } from "../lib/workshop-access";
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile, unlink, readFile } from "node:fs/promises";
@@ -30,7 +31,7 @@ export const MEDIA_QUOTA_PENDING = 30;
 export const MEDIA_QUOTA_APPROVED = 600;
 export const MEDIA_QUOTA_NEWS = 600;
 const quota = (approval: Approval) =>
-  approval === "APPROVED" ? MEDIA_QUOTA_APPROVED : MEDIA_QUOTA_PENDING;
+  isPublic(approval) ? MEDIA_QUOTA_APPROVED : MEDIA_QUOTA_PENDING;
 // 409: the request is valid, but conflicts with what the workshop already stores.
 function overQuota(approval: Approval, used: number, adding: number) {
   const max = quota(approval);
@@ -42,7 +43,7 @@ function overQuota(approval: Approval, used: number, adding: number) {
       (left
         ? `chỉ còn tải thêm được ${left} ảnh. Hãy chọn ít ảnh hơn.`
         : "đã hết hạn mức ảnh.") +
-      (approval === "APPROVED"
+      (isPublic(approval)
         ? " Liên hệ Ban quản lý nếu cần thêm."
         : ` Sau khi xưởng được duyệt, hạn mức tăng lên ${MEDIA_QUOTA_APPROVED} ảnh.`),
   );
@@ -226,7 +227,7 @@ export async function mediaBytes(
   const onProfile = a.images.includes(url) || a.certificates.includes(url);
   // Admins review photos and certificates attached to any workshop profile (7.1).
   if (a.userId !== ownerId && !(isAdmin && onProfile)) {
-    if (a.approval !== "APPROVED") return null;
+    if (!isPublic(a.approval)) return null;
     let published = onProfile;
     if (!published && asset.purpose === "product")
       published = !!(await db.product.findFirst({

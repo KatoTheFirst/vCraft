@@ -245,7 +245,10 @@ test("public product query requires published product and approved artisan", asy
   assert.deepEqual(seen!.where, {
     id: "p1",
     published: true,
-    artisan: { approval: "APPROVED", user: { role: "ARTISAN" } },
+    artisan: {
+      approval: { in: ["APPROVED", "RESTRICTED"] },
+      user: { role: "ARTISAN" },
+    },
   });
   assert.equal("artisanId" in seen!.select, false);
   assert.equal("published" in seen!.select, false);

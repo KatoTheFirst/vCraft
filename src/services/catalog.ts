@@ -1,12 +1,18 @@
 import { db } from "@/lib/db";
 import { VillageRepository } from "@/repositories/villages";
-import { publicProductWhere, traceBatch, visible } from "./visibility";
+import {
+  publicProductWhere,
+  traceBatch,
+  visible,
+  publicWorkshop,
+} from "./visibility";
 import {
   searchProducts,
   relatedProducts,
   artisanProducts,
 } from "@/repositories/products";
 import type { CatalogQuery } from "@/validations/catalog";
+import { takingApprovals } from "../lib/workshop-access";
 
 export const publicProducts = (query: CatalogQuery) =>
   searchProducts(db, query);
@@ -55,8 +61,8 @@ export const publicRelatedProducts = (
 ) => relatedProducts(db, id, artisanSlug, category);
 
 export const villages = new VillageRepository(db);
-export function publicArtisan(slug: string) {
-  return db.artisanProfile.findFirst({
+export async function publicArtisan(slug: string) {
+  const found = await db.artisanProfile.findFirst({
     where: { slug, ...visible },
     select: {
       slug: true,
@@ -68,8 +74,27 @@ export function publicArtisan(slug: string) {
       images: true,
       certificates: true,
       isOpen: true,
+      approval: true,
       village: { select: { name: true } },
     },
+  });
+  return found && publicWorkshop(found);
+}
+// Same product line from workshops that do take orders.
+export function alternativeProducts(category: string, artisanSlug: string) {
+  return db.product.findMany({
+    where: {
+      published: true,
+      category,
+      artisan: {
+        ...visible,
+        approval: { in: takingApprovals },
+        slug: { not: artisanSlug },
+      },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 4,
+    select: { id: true, name: true, artisan: { select: { name: true } } },
   });
 }
 export const publicBatch = (code: string) => traceBatch(db, code);

@@ -4,11 +4,12 @@ import { listQuotes } from "@/services/quotations";
 import { pageNumber } from "@/validations/quotation";
 import { QuoteBoard } from "@/components/quote-board";
 import { requireArtisan } from "../guard";
+import { canFulfil, canTakeOrders } from "@/lib/workshop-access";
 export default async function QuotesPage({
   searchParams,
 }: PageProps<"/dashboard/artisan/quotes">) {
   const user = await requireArtisan();
-  if (user.profile?.approval !== "APPROVED")
+  if (!user.profile || !canFulfil(user.profile.approval))
     return (
       <section>
         <h1>Yêu cầu báo giá</h1>
@@ -23,7 +24,11 @@ export default async function QuotesPage({
       <p className="text-sm text-brand">
         Theo dõi yêu cầu gửi tới xưởng, chào giá và tiến độ thực hiện.
       </p>
-      <QuoteBoard items={result.items} buyer={false} />
+      <QuoteBoard
+        items={result.items}
+        buyer={false}
+        takesOrders={canTakeOrders(user.profile.approval)}
+      />
       <nav aria-label="Trang báo giá" className="mt-5 flex flex-wrap gap-4">
         {page > 1 && <Link href={`?page=${page - 1}`}>← Trang trước</Link>}
         <span>Trang {page}</span>

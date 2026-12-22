@@ -2,10 +2,12 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { Problem } from "@/lib/endpoint";
 import { authorize } from "@/lib/policy";
+import { fulfilApprovals } from "@/lib/workshop-access";
+import type { Approval } from "@prisma/client";
 import { currentUser } from "./auth";
 import { assertOwnMedia } from "./attachments";
-export async function workshopId(approved = false) {
-  const user = authorize(await currentUser(), "ARTISAN", approved);
+export async function workshopId(needs?: (approval: Approval) => boolean) {
+  const user = authorize(await currentUser(), "ARTISAN", needs);
   return user.profile!.id;
 }
 export function ownProfile(id: string) {
@@ -59,7 +61,11 @@ export async function saveProfile(id: string, raw: unknown) {
     );
   }
   const result = await db.artisanProfile.updateMany({
-    where: { id, version, approval: { in: ["PENDING", "APPROVED"] } },
+    where: {
+      id,
+      version,
+      approval: { in: ["PENDING", ...fulfilApprovals] },
+    },
     data: { ...data, version: { increment: 1 } },
   });
   if (!result.count)

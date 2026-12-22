@@ -1,4 +1,5 @@
 import { endpoint, Problem } from "@/lib/endpoint";
+import { canFulfil } from "@/lib/workshop-access";
 import { json } from "@/lib/http";
 import { formFiles, multipart } from "@/lib/multipart";
 import { ImageUploadService, admitUpload, purposes } from "@/services/media";
@@ -14,7 +15,7 @@ export function POST(req: Request) {
     const form = await multipart(req, 30 * 1024 * 1024 + 65536);
     const purpose = z.enum(purposes).parse(form.get("purpose"));
     if (purpose === "product" || purpose === "production-log")
-      await workshopId(true);
+      await workshopId(canFulfil);
     return json(
       201,
       "Đã xử lý ảnh.",

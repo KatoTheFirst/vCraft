@@ -1,3 +1,5 @@
+import { canFulfil } from "@/lib/workshop-access";
+import { statusLabel } from "@/components/review-format";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
@@ -33,7 +35,8 @@ export default async function AdminOrders({
                 <li key={i}>
                   {r.artisan.name}: nhận {r.bid!.acceptedQuantity}, đã giao{" "}
                   {r.bid!.deliveredQuantity}
-                  {r.artisan.approval !== "APPROVED" && " · xưởng đang bị khóa"}
+                  {!canFulfil(r.artisan.approval) &&
+                    " · xưởng " + statusLabel[r.artisan.approval].toLowerCase()}
                 </li>
               ))}
             </ul>

@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { approvals } from "@/validations/moderation";
 import { db } from "@/lib/db";
 import { listWorkshops } from "@/services/moderation";
 import { dashboardCounts } from "@/services/dashboard";
 import { WorkshopReviewList } from "@/components/workshop-review";
 import { statusLabel } from "@/components/review-format";
 import { requireAdmin } from "../../guard";
+const registeredStatuses: string[] = approvals.filter((a) => a !== "PENDING");
 export default async function Workshops({
   searchParams,
 }: PageProps<"/admin/workshops">) {
@@ -12,11 +14,9 @@ export default async function Workshops({
   const raw = await searchParams;
   const registered =
     raw.view === "registered" ||
-    ["APPROVED", "REJECTED", "SUSPENDED", "ALL"].includes(
-      String(raw.status ?? ""),
-    );
+    [...registeredStatuses, "ALL"].includes(String(raw.status ?? ""));
   const status = registered
-    ? ["APPROVED", "REJECTED", "SUSPENDED"].includes(String(raw.status))
+    ? registeredStatuses.includes(String(raw.status))
       ? raw.status
       : "ALL"
     : "PENDING";
@@ -75,11 +75,13 @@ export default async function Workshops({
             Trạng thái
             <select name="status" defaultValue={result.status}>
               <option value="ALL">Tất cả đã đăng ký</option>
-              {(["APPROVED", "REJECTED", "SUSPENDED"] as const).map((a) => (
-                <option key={a} value={a}>
-                  {statusLabel[a]}
-                </option>
-              ))}
+              {approvals
+                .filter((a) => a !== "PENDING")
+                .map((a) => (
+                  <option key={a} value={a}>
+                    {statusLabel[a]}
+                  </option>
+                ))}
             </select>
           </label>
         )}

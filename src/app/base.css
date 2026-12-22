@@ -193,7 +193,12 @@ button:not(:disabled):hover {
   background: #dcefdc;
   color: #1f5a1f;
 }
+.badge.restricted {
+  background: #fde3c4;
+  color: #6b3a00;
+}
 .badge.rejected,
+.badge.banned,
 .badge.suspended {
   background: #f6dcd8;
   color: #7a1f14;

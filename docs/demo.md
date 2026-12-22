@@ -57,7 +57,7 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 ## Giới hạn đã biết (nói trước)
 
 - **B.1:** Admin chỉ xem đơn và tiến độ, không chia thay người mua.
-- **Đ-3:** nếu xưởng đã được chốt bị khóa khi đơn mới ở "Đã chốt xưởng" (chưa sản xuất, chưa thanh toán mô phỏng), người mua bấm **Chọn lại xưởng** để mở lại chào giá. Đơn đã ở "Đang sản xuất" hoặc đã thanh toán mô phỏng (kể cả phần của một xưởng trong đơn chia) thì vẫn dừng cho tới khi xưởng được mở khóa; trang kiểm duyệt cảnh báo số đơn dở dang trước khi khóa.
+- **Xử lý xưởng:** “Hiện không nhận đơn” vẫn làm đơn cũ; “Tạm khóa để điều tra” thì đơn đứng yên (chưa sản xuất, chưa thanh toán mô phỏng thì người mua bấm **Chọn lại xưởng**); “Cấm” là vĩnh viễn, việc hủy và hoàn phần chưa giao thuộc bước giữ tiền trung gian.
 - Chữ ký HMAC chống tem làm giả/sửa mã, **không chống sao chép nguyên một tem thật** dán lên hàng khác.
 - Thanh toán chỉ mô phỏng.
 - Ảnh hiện vật bảo tàng dùng minh họa sản phẩm (xem credits), không phải hàng của xưởng hư cấu.

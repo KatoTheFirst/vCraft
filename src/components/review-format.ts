@@ -5,6 +5,8 @@ export const statusLabel: Record<Approval, string> = {
   APPROVED: "Đã duyệt",
   REJECTED: "Đã từ chối",
   SUSPENDED: "Đã khóa",
+  RESTRICTED: "Hiện không nhận đơn",
+  BANNED: "Đã cấm",
 };
 export const dateVN = (d: Date | string | null) =>
   d

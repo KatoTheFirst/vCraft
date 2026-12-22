@@ -344,7 +344,13 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
     </ValidForm>
   );
 }
-export function ProductManager({ products }: { products: Product[] }) {
+export function ProductManager({
+  products,
+  canCreate = true,
+}: {
+  products: Product[];
+  canCreate?: boolean;
+}) {
   return (
     <section aria-labelledby="products-heading">
       <h1 id="products-heading">Sản phẩm &amp; nhật ký</h1>
@@ -356,12 +362,14 @@ export function ProductManager({ products }: { products: Product[] }) {
           <option key={s} value={s} />
         ))}
       </datalist>
-      <details className="my-5 rounded-xl border border-clay p-4">
-        <summary className="rounded-lg bg-brand px-4 text-white">
-          Thêm sản phẩm
-        </summary>
-        <ProductForm />
-      </details>
+      {canCreate && (
+        <details className="my-5 rounded-xl border border-clay p-4">
+          <summary className="rounded-lg bg-brand px-4 text-white">
+            Thêm sản phẩm
+          </summary>
+          <ProductForm />
+        </details>
+      )}
       {!products.length && <p>Xưởng chưa có sản phẩm nào.</p>}
       {products.map((p) => (
         <details

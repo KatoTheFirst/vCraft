@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canFulfil } from "@/lib/workshop-access";
 import { db } from "@/lib/db";
 import { endpoint } from "@/lib/endpoint";
 import { json } from "@/lib/http";
@@ -10,7 +11,7 @@ type Context = RouteContext<"/api/v1/batches/[code]/qr">;
 // Download the printable QR image (owner only).
 export function GET(req: Request, ctx: Context) {
   return endpoint(req, async () => {
-    const artisanId = await workshopId(true);
+    const artisanId = await workshopId(canFulfil);
     const code = batchCode.parse((await ctx.params).code);
     const format = z
       .enum(qrFormats)
@@ -33,7 +34,7 @@ export function GET(req: Request, ctx: Context) {
 // Issue the QR for batches created before codes were issued automatically.
 export function POST(req: Request, ctx: Context) {
   return endpoint(req, async () => {
-    const artisanId = await workshopId(true);
+    const artisanId = await workshopId(canFulfil);
     const code = batchCode.parse((await ctx.params).code);
     // Build the signed URL first: a missing key must fail before any write.
     const url = traceUrl(code);

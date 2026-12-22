@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ImagePicker } from "@/components/image-picker";
 import { FieldError, ValidForm } from "@/components/valid-form";
 import { formatCoordinates } from "@/lib/format";
+import { isPublic } from "@/lib/workshop-access";
+import { statusLabel } from "./review-format";
 import type { ownProfile } from "@/services/workshop";
 type Profile = Awaited<ReturnType<typeof ownProfile>>;
 export function WorkshopForm({ profile }: { profile: Profile }) {
@@ -27,7 +29,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="mb-0">Hồ sơ xưởng</h1>
         <p className="m-0">
-          {profile.approval === "APPROVED" ? (
+          {isPublic(profile.approval) ? (
             <Link
               className="inline-block rounded-lg border border-clay px-4 py-2 text-sm no-underline"
               href={"/artisan/" + profile.slug}
@@ -40,7 +42,9 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
         </p>
       </div>
       <p className="inline-block rounded-full bg-peach px-3 py-1 text-sm text-brand">
-        {current.approval === "APPROVED" ? "Đã được duyệt" : "Đang chờ duyệt"}
+        {current.approval === "PENDING"
+          ? "Đang chờ duyệt"
+          : statusLabel[current.approval]}
       </p>
       <ValidForm
         check={(form) => {

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { currentUser } from "@/services/auth";
 import { pageNumber } from "@/validations/quotation";
+import { canFulfil } from "@/lib/workshop-access";
 export default async function Quotes({
   searchParams,
 }: {
@@ -10,7 +11,8 @@ export default async function Quotes({
   if (!user) redirect("/login");
   if (
     user.role === "ADMIN" ||
-    (user.role === "ARTISAN" && user.profile?.approval !== "APPROVED")
+    (user.role === "ARTISAN" &&
+      !(user.profile && canFulfil(user.profile.approval)))
   )
     redirect("/dashboard");
   const page = pageNumber.catch(1).parse((await searchParams).page);

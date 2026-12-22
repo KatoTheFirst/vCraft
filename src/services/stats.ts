@@ -12,7 +12,9 @@ type Viewer = Awaited<ReturnType<typeof currentUser>>;
 const approvals = {
   APPROVED: "Đang hoạt động",
   PENDING: "Chờ duyệt",
+  RESTRICTED: "Hiện không nhận đơn",
   SUSPENDED: "Đã khóa",
+  BANNED: "Đã cấm",
   REJECTED: "Đã từ chối",
 } as const;
 const states = Object.keys(quoteStateLabels) as QuoteState[];

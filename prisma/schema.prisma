@@ -18,6 +18,8 @@ enum Approval {
   APPROVED
   REJECTED
   SUSPENDED
+  RESTRICTED
+  BANNED
 }
 
 enum QuoteState {
@@ -43,6 +45,7 @@ model User {
   profile      ArtisanProfile?  @relation("WorkshopOwner")
   requests     QuoteRequest[]
   news         CommunityNews[]
+  statusChanges WorkshopStatusChange[]
 }
 
 model CraftVillage {
@@ -79,10 +82,27 @@ model ArtisanProfile {
   products      Product[]
   bids          QuoteBid[]
   invitations   QuoteRecipient[]
+  statusChanges WorkshopStatusChange[]
 
   @@index([reviewedById])
   @@index([villageId, approval, isOpen])
   @@index([villageId, approval])
+}
+
+// Every moderation decision, append only (a database trigger refuses changes).
+model WorkshopStatusChange {
+  id         String         @id @default(cuid())
+  artisanId  String
+  artisan    ArtisanProfile @relation(fields: [artisanId], references: [id])
+  fromStatus Approval
+  toStatus   Approval
+  reason     String?
+  adminId    String
+  admin      User           @relation(fields: [adminId], references: [id])
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([artisanId, createdAt])
+  @@index([adminId])
 }
 
 model Product {

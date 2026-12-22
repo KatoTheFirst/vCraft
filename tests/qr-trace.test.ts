@@ -156,7 +156,10 @@ test("trace page only reads published products of approved workshops", async () 
     code: "BT-1",
     product: {
       published: true,
-      artisan: { approval: "APPROVED", user: { role: "ARTISAN" } },
+      artisan: {
+        approval: { in: ["APPROVED", "RESTRICTED"] },
+        user: { role: "ARTISAN" },
+      },
     },
   });
   // No internal ids, ownership or draft flags leave the server.
@@ -167,9 +170,20 @@ test("trace page only reads published products of approved workshops", async () 
     "batchId",
     "published",
     "userId",
-    "approval",
     "email",
     "phone",
   ])
     assert.equal(fields.includes(`"${hidden}"`), false, hidden);
+  // The level is read to say "takes no orders", but never leaves the server.
+  const row = {
+    product: { artisan: { name: "Xưởng", approval: "RESTRICTED" } },
+  };
+  const found = await traceBatch(
+    { productionBatch: { findFirst: async () => row } } as never,
+    "BT-1",
+  );
+  assert.deepEqual(found!.product.artisan, {
+    name: "Xưởng",
+    acceptingOrders: false,
+  });
 });

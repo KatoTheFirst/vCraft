@@ -33,7 +33,8 @@ FROM orders;
 SELECT relname AS table_name, relrowsecurity AS rls_enabled FROM pg_class
 WHERE relnamespace='public'::regnamespace AND relname IN
  ('User','CraftVillage','ArtisanProfile','Product','ProductionBatch','ProductionLog',
-  'QuoteRequest','QuoteRecipient','QuoteBid','CommunityNews','LoginSession','AuthAttempt','MediaAsset')
+  'QuoteRequest','QuoteRecipient','QuoteBid','CommunityNews','LoginSession','AuthAttempt','MediaAsset',
+  'WorkshopStatusChange')
 ORDER BY relname;
 
 -- Migration 202612220001: cả hai dòng phải có, MediaAsset.artisanId cho phép NULL.

@@ -166,9 +166,11 @@ function SplitOffers({
   q: Quote;
   onSubmit: (allocations: { bidId: string; quantity: number }[]) => unknown;
 }) {
-  const offers = q.recipients.flatMap(({ name, bid }) =>
-    // The server refuses an expired or suspended offer with a reason.
-    bid ? [{ id: bid.id, name, capacity: bid.quantity }] : [],
+  const offers = q.recipients.flatMap(({ name, bid, acceptingOrders }) =>
+    // The server also refuses an expired offer, with a reason.
+    bid && acceptingOrders
+      ? [{ id: bid.id, name, capacity: bid.quantity }]
+      : [],
   );
   if (offers.length < 2) return null;
   return (
@@ -180,12 +182,15 @@ export function QuoteBoard({
   buyer,
   openId,
   newCategory,
+  takesOrders = true,
 }: {
   items: Quote[];
   buyer: boolean;
   openId?: string;
   // Coming from a product page: open the new-request form on this category.
   newCategory?: string;
+  // The signed-in workshop's own level; a restricted one cannot bid.
+  takesOrders?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false),
@@ -335,7 +340,7 @@ export function QuoteBoard({
               )}
               {q.recipients.length > 0 && (
                 <ul>
-                  {q.recipients.map(({ name, bid }, i) => (
+                  {q.recipients.map(({ name, bid, acceptingOrders }, i) => (
                     <li key={bid?.id ?? i}>
                       <strong>{name}</strong> ·{" "}
                       {bid ? (
@@ -351,9 +356,13 @@ export function QuoteBoard({
                                 " · đã giao đủ"}
                             </p>
                           )}
+                          {buyer && !acceptingOrders && (
+                            <p className="text-sm">Xưởng hiện không nhận đơn</p>
+                          )}
                           {buyer && q.state === "ARTISANS_BIDDING" && (
                             <button
                               disabled={
+                                !acceptingOrders ||
                                 bid.quantity < q.quantity ||
                                 Date.parse(bid.completionDate) <= Date.now()
                               }
@@ -383,8 +392,8 @@ export function QuoteBoard({
               {buyer && q.canReselect && (
                 <>
                   <p className="warning" role="alert">
-                    Xưởng đã chọn đang bị tạm khóa nên chưa thể sản xuất đơn
-                    này. Bạn có thể chọn lại xưởng khác trong số các chào giá.
+                    Xưởng đã chọn hiện không làm được đơn này. Bạn có thể chọn
+                    lại xưởng khác trong số các chào giá.
                   </p>
                   <button
                     type="button"
@@ -395,6 +404,12 @@ export function QuoteBoard({
                 </>
               )}
               {!buyer &&
+                !takesOrders &&
+                ["SENT_TO_ARTISANS", "ARTISANS_BIDDING"].includes(q.state) && (
+                  <p>Xưởng hiện không nhận đơn nên không thể chào giá.</p>
+                )}
+              {!buyer &&
+                takesOrders &&
                 ["SENT_TO_ARTISANS", "ARTISANS_BIDDING"].includes(q.state) && (
                   <ValidForm
                     check={bidCheck}
