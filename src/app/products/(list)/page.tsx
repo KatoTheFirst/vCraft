@@ -2,6 +2,7 @@ import Link from "next/link";
 import { categories } from "@/lib/product-categories";
 import { catalogQuery, catalogUrl } from "@/validations/catalog";
 import { publicProducts } from "@/services/catalog";
+import { SuggestInput } from "@/components/suggest-input";
 import { ProductCard } from "@/components/product-card";
 import { CatalogPagination } from "@/components/catalog-pagination";
 
@@ -37,7 +38,7 @@ export default async function ProductsPage({
           <h2 className="mt-0 font-sans text-lg">Bộ lọc</h2>
           <label>
             Tìm kiếm
-            <input
+            <SuggestInput
               name="q"
               defaultValue={query.q}
               maxLength={120}

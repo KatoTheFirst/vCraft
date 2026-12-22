@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ImagePicker } from "@/components/image-picker";
+import { FieldError, ValidForm } from "@/components/valid-form";
 import { newsCategories, type NewsCategory } from "@/lib/news";
 
 export type EditableNews = {
@@ -164,16 +165,29 @@ export function NewsEditor({ article }: { article?: EditableNews }) {
           </p>
         </article>
       )}
-      <form onSubmit={save} hidden={preview} className="mt-4 space-y-4">
+      <ValidForm
+        check={(): Record<string, string> =>
+          form.status === "schedule" &&
+          form.publishAt &&
+          new Date(form.publishAt + "+07:00") <= new Date()
+            ? { publishAt: "Thời điểm hẹn đăng phải ở tương lai." }
+            : {}
+        }
+        onSubmit={save}
+        hidden={preview}
+        className="mt-4 space-y-4"
+      >
         <label>
           Tiêu đề bài viết
           <input
+            name="title"
             required
             minLength={2}
             maxLength={160}
             value={form.title}
             onChange={(e) => set({ title: e.target.value })}
           />
+          <FieldError name="title" />
         </label>
         <label>
           Phân loại
@@ -199,12 +213,14 @@ export function NewsEditor({ article }: { article?: EditableNews }) {
         <label>
           Nội dung bài viết
           <textarea
+            name="content"
             required
             className="min-h-80"
             maxLength={10000}
             value={form.content}
             onChange={(e) => set({ content: e.target.value })}
           />
+          <FieldError name="content" />
         </label>
         <label>
           Trạng thái
@@ -223,11 +239,13 @@ export function NewsEditor({ article }: { article?: EditableNews }) {
           <label>
             Thời điểm đăng (giờ Việt Nam)
             <input
+              name="publishAt"
               type="datetime-local"
               required
               value={form.publishAt}
               onChange={(e) => set({ publishAt: e.target.value })}
             />
+            <FieldError name="publishAt" />
           </label>
         )}
         {error && (
@@ -238,7 +256,7 @@ export function NewsEditor({ article }: { article?: EditableNews }) {
         <button type="submit" disabled={busy || uploading}>
           {busy ? "Đang lưu…" : "Lưu bài viết"}
         </button>
-      </form>
+      </ValidForm>
     </section>
   );
 }

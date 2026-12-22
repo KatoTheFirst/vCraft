@@ -220,3 +220,42 @@ test("7.2: admin writes, pins and deletes a news article in the browser", async 
   await page.getByRole("button", { name: "Xác nhận xóa" }).click();
   await expect(row).toHaveCount(0);
 });
+
+test("2.2: bad input is stopped before sending; suggestions work by keyboard", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  const name = "Lọ " + randomUUID().slice(0, 8);
+  const pid = (
+    await owner.call("/api/v1/products", {
+      method: "POST",
+      json: product({ name }),
+    })
+  ).json.data.id as string;
+  let sent = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/auth/register")) sent++;
+  });
+  await page.goto("/register");
+  await page.getByRole("button", { name: "Đăng ký" }).click();
+  const fullName = page.getByLabel("Họ và tên");
+  await expect(fullName).toBeFocused();
+  await expect(fullName).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Vui lòng nhập trường này.")).toHaveCount(4);
+  await page.getByLabel("Email").fill("khong-phai-email");
+  await page.getByLabel("Số điện thoại").fill("12");
+  await page.getByLabel("Họ và tên").focus();
+  await expect(page.getByText("Email không hợp lệ.")).toBeVisible();
+  await expect(
+    page.getByText("Số điện thoại Việt Nam không hợp lệ."),
+  ).toBeVisible();
+  expect(sent).toBe(0);
+
+  await page.goto("/");
+  const box = page.getByRole("combobox", { name: "Tìm kiếm" });
+  await box.fill(name);
+  await expect(page.getByRole("option", { name })).toBeVisible();
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await page.waitForURL("**/products/" + pid);
+});

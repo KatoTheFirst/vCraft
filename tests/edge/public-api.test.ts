@@ -92,3 +92,41 @@ test(
     assert.equal(options.status, 204);
   },
 );
+
+// 2.2: type-ahead. Same visibility as the public pages.
+test(
+  "suggestions list only public products and approved workshops",
+  { skip },
+  async () => {
+    const word = "goiy" + Date.now().toString(36);
+    const owner = await newUser("ARTISAN", "APPROVED", "Xưởng " + word);
+    const hidden = await newUser("ARTISAN", "PENDING", "Chờ " + word);
+    const add = (name: string, published: boolean) =>
+      owner.call("/api/v1/products", {
+        method: "POST",
+        json: product({ name, published }),
+      });
+    const shown = (await add("Ấm " + word, true)).json.data.id as string;
+    await add("Nháp " + word, false);
+    const anon = client();
+    const get = (q: string) =>
+      anon("/api/v1/suggestions?q=" + encodeURIComponent(q));
+    const items = (await get(word.toUpperCase())).json.data as {
+      href: string;
+      label: string;
+    }[];
+    assert.deepEqual(
+      items.map((i) => i.href),
+      ["/products/" + shown, "/artisan/" + owner.profile!.slug],
+    );
+    assert.ok(!items.some((i) => i.label.includes(hidden.profile!.name)));
+    for (const q of ["", "  ", "%", "_", "' OR 1=1 --"])
+      assert.deepEqual((await get(q)).json.data, [], q);
+    assert.equal((await get("a".repeat(121))).status, 400);
+    assert.equal((await anon("/api/v1/suggestions?q=%00")).status, 400);
+    assert.equal(
+      (await anon("/api/v1/suggestions", { method: "POST", json: {} })).status,
+      405,
+    );
+  },
+);

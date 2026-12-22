@@ -2,7 +2,11 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { QuoteForm, QuoteFieldError } from "./quote-form";
+import { ValidForm, FieldError } from "./valid-form";
+import { schemaErrors } from "@/lib/form-errors";
+import { formatDate, formatVnd } from "@/lib/format";
+import { MoneyHint } from "./money-hint";
+import { command, draft } from "@/validations/quotation";
 import type { listQuotes } from "@/services/quotations";
 import { categories } from "@/lib/product-categories";
 type Quote = Awaited<ReturnType<typeof listQuotes>>["items"][number];
@@ -30,9 +34,6 @@ export function statusLabel(
     return "Đã chốt xưởng khác";
   return labels[q.state];
 }
-const money = (value: string) => BigInt(value).toLocaleString("vi-VN") + " ₫";
-const day = (value: string) =>
-  new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 function dateValue(value: string) {
   return new Date(new Date(value).getTime() + 7 * 3600000)
     .toISOString()
@@ -42,6 +43,34 @@ function endOfDay(value: FormDataEntryValue | null) {
   const date = new Date(value + "T23:59:59+07:00");
   return Number.isFinite(date.getTime()) ? date.toISOString() : "";
 }
+const draftData = (form: HTMLFormElement) => {
+  const f = new FormData(form);
+  return {
+    category: f.get("category"),
+    description: f.get("description"),
+    quantity: Number(f.get("quantity")),
+    deadline: endOfDay(f.get("deadline")),
+    budget: f.get("budget") ? Number(f.get("budget")) : null,
+  };
+};
+const draftCheck = (form: HTMLFormElement) =>
+  schemaErrors(draft, draftData(form));
+const bidData = (form: HTMLFormElement) => {
+  const f = new FormData(form);
+  return {
+    action: "bid" as const,
+    unitPrice: Number(f.get("price")),
+    quantity: Number(f.get("capacity")),
+    completionDate: endOfDay(f.get("date")),
+    version: 0,
+  };
+};
+const bidCheck = (form: HTMLFormElement) =>
+  schemaErrors(command, bidData(form), {
+    unitPrice: "price",
+    quantity: "capacity",
+    completionDate: "date",
+  });
 // The native date input follows the browser language (mm/dd/yyyy); lang="vi"
 // helps, and the chosen day is also written as dd/mm/yyyy below it.
 function DeadlineField({ initial }: { initial?: string }) {
@@ -63,7 +92,7 @@ function DeadlineField({ initial }: { initial?: string }) {
           Đã chọn: {d}/{m}/{y}
         </span>
       )}
-      <QuoteFieldError name="deadline" />
+      <FieldError name="deadline" />
     </label>
   );
 }
@@ -98,7 +127,7 @@ function DraftFields({ q }: { q?: Quote }) {
               lại.
             </small>
           )}
-        <QuoteFieldError name="category" />
+        <FieldError name="category" />
       </label>
       <label>
         Quy cách và yêu cầu
@@ -108,7 +137,7 @@ function DraftFields({ q }: { q?: Quote }) {
           required
           maxLength={5000}
         />
-        <QuoteFieldError name="description" />
+        <FieldError name="description" />
       </label>
       <label>
         Số lượng cần đặt
@@ -119,7 +148,7 @@ function DraftFields({ q }: { q?: Quote }) {
           defaultValue={q?.quantity}
           required
         />
-        <QuoteFieldError name="quantity" />
+        <FieldError name="quantity" />
       </label>
       <label>
         Ngân sách dự kiến (₫)
@@ -129,7 +158,8 @@ function DraftFields({ q }: { q?: Quote }) {
           min="1"
           defaultValue={q?.budget ?? ""}
         />
-        <QuoteFieldError name="budget" />
+        <MoneyHint name="budget" />
+        <FieldError name="budget" />
       </label>
       <DeadlineField initial={q && dateValue(q.deadline)} />
     </>
@@ -176,17 +206,9 @@ export function QuoteBoard({
   }
   async function submitDraft(e: FormEvent<HTMLFormElement>, q?: Quote) {
     e.preventDefault();
-    const form = e.currentTarget,
-      f = new FormData(form);
+    const form = e.currentTarget;
     const ok = await save(
-      {
-        ...(q ? { action: "edit" } : {}),
-        category: f.get("category"),
-        description: f.get("description"),
-        quantity: Number(f.get("quantity")),
-        deadline: endOfDay(f.get("deadline")),
-        budget: f.get("budget") ? Number(f.get("budget")) : null,
-      },
+      { ...(q ? { action: "edit" } : {}), ...draftData(form) },
       q,
     );
     if (ok && !q) form.reset();
@@ -198,11 +220,11 @@ export function QuoteBoard({
         {buyer && (
           <details>
             <summary>Tạo yêu cầu mua sỉ</summary>
-            <QuoteForm onSubmit={(e) => submitDraft(e)}>
+            <ValidForm check={draftCheck} onSubmit={(e) => submitDraft(e)}>
               <DraftFields />
               <button>Lưu bản nháp</button>
               <p role="status">{messages.new}</p>
-            </QuoteForm>
+            </ValidForm>
           </details>
         )}
         {!items.length && (
@@ -252,10 +274,10 @@ export function QuoteBoard({
               </p>
               <p>
                 {statusLabel(q, buyer)} · {q.category} · {q.quantity} sản phẩm ·
-                Giao trước {day(q.deadline)}
+                Giao trước {formatDate(q.deadline)}
               </p>
               {q.mockPaidAmount ? (
-                <p>Đã thanh toán mô phỏng · {money(q.mockPaidAmount)}</p>
+                <p>Đã thanh toán mô phỏng · {formatVnd(q.mockPaidAmount)}</p>
               ) : (
                 buyer &&
                 ["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(
@@ -278,15 +300,18 @@ export function QuoteBoard({
                   </button>
                 )
               )}
-              {q.budget && <p>Ngân sách {money(q.budget)}</p>}
+              {q.budget && <p>Ngân sách {formatVnd(q.budget)}</p>}
               {buyer && q.state === "DRAFT_REQUEST" && (
                 <>
                   <details>
                     <summary>Sửa bản nháp</summary>
-                    <QuoteForm onSubmit={(e) => submitDraft(e, q)}>
+                    <ValidForm
+                      check={draftCheck}
+                      onSubmit={(e) => submitDraft(e, q)}
+                    >
                       <DraftFields q={q} />
                       <button>Lưu thay đổi</button>
-                    </QuoteForm>
+                    </ValidForm>
                   </details>
                   <button onClick={() => save({ action: "send" }, q)}>
                     Gửi tới xưởng phù hợp
@@ -300,8 +325,9 @@ export function QuoteBoard({
                       <strong>{name}</strong> ·{" "}
                       {bid ? (
                         <>
-                          {money(bid.unitPrice)}/sản phẩm · Nhận {bid.quantity}{" "}
-                          · Hoàn thành {day(bid.completionDate)}
+                          {formatVnd(bid.unitPrice)}/sản phẩm · Nhận{" "}
+                          {bid.quantity} · Hoàn thành{" "}
+                          {formatDate(bid.completionDate)}
                           {bid.acceptedQuantity > 0 && (
                             <p>
                               Đã nhận {bid.acceptedQuantity} · Đã giao{" "}
@@ -345,16 +371,14 @@ export function QuoteBoard({
               )}
               {!buyer &&
                 ["SENT_TO_ARTISANS", "ARTISANS_BIDDING"].includes(q.state) && (
-                  <QuoteForm
+                  <ValidForm
+                    check={bidCheck}
                     onSubmit={(e) => {
                       e.preventDefault();
-                      const f = new FormData(e.currentTarget);
+                      const data = bidData(e.currentTarget);
                       void save(
                         {
-                          action: "bid",
-                          unitPrice: Number(f.get("price")),
-                          quantity: Number(f.get("capacity")),
-                          completionDate: endOfDay(f.get("date")),
+                          ...data,
                           bidUpdatedAt: q.recipients[0]?.bid?.updatedAt,
                         },
                         q,
@@ -370,7 +394,8 @@ export function QuoteBoard({
                         required
                         defaultValue={q.recipients[0]?.bid?.unitPrice}
                       />
-                      <QuoteFieldError name="price" />
+                      <MoneyHint name="price" />
+                      <FieldError name="price" />
                     </label>
                     <label>
                       Số lượng có thể nhận
@@ -384,7 +409,7 @@ export function QuoteBoard({
                         }
                         required
                       />
-                      <QuoteFieldError name="capacity" />
+                      <FieldError name="capacity" />
                     </label>
                     <label>
                       Ngày hoàn thành
@@ -400,10 +425,10 @@ export function QuoteBoard({
                             : undefined
                         }
                       />
-                      <QuoteFieldError name="date" />
+                      <FieldError name="date" />
                     </label>
                     <button>Gửi chào giá</button>
-                  </QuoteForm>
+                  </ValidForm>
                 )}
               {!buyer &&
                 q.recipients.some(

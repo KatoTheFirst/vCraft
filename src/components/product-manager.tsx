@@ -5,6 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ownProducts } from "@/services/production";
 import { ImagePicker } from "./image-picker";
+import { ValidForm, FieldError } from "./valid-form";
+import { MoneyHint } from "./money-hint";
+import { schemaErrors } from "@/lib/form-errors";
+import { batch as batchRules, productionLog } from "@/validations/production";
 import { vnDate } from "./timeline";
 import { categories } from "@/lib/product-categories";
 type Product = Awaited<ReturnType<typeof ownProducts>>[number];
@@ -65,7 +69,7 @@ function ProductForm({ product }: { product?: Product }) {
     (c) => !(categories as readonly string[]).includes(c),
   );
   return (
-    <form
+    <ValidForm
       onSubmit={submit(async (form) => {
         const f = new FormData(form);
         const picked = f.getAll("categories").map(String);
@@ -106,6 +110,7 @@ function ProductForm({ product }: { product?: Product }) {
             maxLength={120}
             defaultValue={product?.name}
           />
+          <FieldError name="name" />
         </label>
         <fieldset
           aria-describedby={pickError ? "category-error" : undefined}
@@ -146,6 +151,8 @@ function ProductForm({ product }: { product?: Product }) {
             inputMode="numeric"
             defaultValue={product?.price}
           />
+          <MoneyHint name="price" />
+          <FieldError name="price" />
         </label>
         <label>
           Câu chuyện độc bản
@@ -154,6 +161,7 @@ function ProductForm({ product }: { product?: Product }) {
             maxLength={5000}
             defaultValue={product?.story ?? ""}
           />
+          <FieldError name="story" />
         </label>
         <ImagePicker
           label="Ảnh sản phẩm"
@@ -173,13 +181,18 @@ function ProductForm({ product }: { product?: Product }) {
         <button>{product ? "Lưu sản phẩm" : "Đăng sản phẩm"}</button>
       </fieldset>
       <p role="status">{message}</p>
-    </form>
+    </ValidForm>
   );
 }
 function BatchForm({ productId }: { productId: string }) {
   const { busy, message, send } = useSend();
   return (
-    <form
+    <ValidForm
+      check={(form) =>
+        schemaErrors(batchRules, {
+          quantity: Number(new FormData(form).get("quantity")),
+        })
+      }
       onSubmit={submit(async (form) => {
         const quantity = Number(new FormData(form).get("quantity"));
         if (
@@ -202,11 +215,12 @@ function BatchForm({ productId }: { productId: string }) {
             max={1000000}
             step={1}
           />
+          <FieldError name="quantity" />
         </label>
         <button>Tạo lô</button>
       </fieldset>
       <p role="status">{message}</p>
-    </form>
+    </ValidForm>
   );
 }
 // The QR can be printed for a draft, but /trace answers 404 until it is public.
@@ -267,7 +281,15 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
   const { busy, message, send } = useSend();
   const base = `/api/v1/batches/${encodeURIComponent(code)}/logs`;
   return (
-    <form
+    <ValidForm
+      check={(form) => {
+        const f = new FormData(form);
+        return schemaErrors(productionLog, {
+          occurredAt: fromInput(f.get("occurredAt")),
+          title: f.get("title"),
+          images,
+        });
+      }}
       onSubmit={submit(async (form) => {
         const f = new FormData(form);
         const ok = await send(
@@ -295,6 +317,7 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
             required
             defaultValue={log && toInput(log.occurredAt)}
           />
+          <FieldError name="occurredAt" />
         </label>
         <label>
           Công đoạn
@@ -306,6 +329,7 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
             list="production-steps"
             defaultValue={log?.title}
           />
+          <FieldError name="title" />
         </label>
         <ImagePicker
           label="Ảnh minh chứng"
@@ -317,7 +341,7 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
         <button>{log ? "Lưu mốc" : "Thêm mốc"}</button>
       </fieldset>
       <p role="status">{message}</p>
-    </form>
+    </ValidForm>
   );
 }
 export function ProductManager({ products }: { products: Product[] }) {

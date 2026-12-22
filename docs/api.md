@@ -286,3 +286,7 @@ Chỉ ADMIN; yêu cầu ghi kiểm tra Origin như các API khác.
 Sản phẩm có một category chính và danh sách extraCategories tùy chọn (tối đa 19 mục). Form xưởng nhận các tên phân cách bằng dấu phẩy. Phân phối báo giá xét cả phân loại chính lẫn phụ.
 
 PATCH /api/v1/quotes/{id} hỗ trợ action pay cùng version. Buyer sở hữu đơn có thể thanh toán mô phỏng một lần từ BUYER_ACCEPTED trở đi. Server tính số tiền VND bằng tổng đơn giá nhân số lượng đã chốt của từng xưởng và lưu mockPaidAmount, mockPaidAt. Luồng sản xuất và giao hàng vẫn hoạt động độc lập với mô phỏng.
+
+## Gợi ý tìm kiếm (2.2)
+
+`GET /api/v1/suggestions?q=` (công khai, tối đa 120 ký tự): tối đa 5 sản phẩm và 5 xưởng đang công khai, khớp theo tên sản phẩm, tên xưởng hoặc tên làng nghề. `data` là mảng `{ href, label }`.
