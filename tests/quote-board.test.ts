@@ -72,3 +72,35 @@ test("buyer may report a missing share once its promised date passed", async () 
   assert.ok(!render("2999-01-01T00:00:00.000Z", true).includes("Báo chưa"));
   assert.ok(!render("2020-01-01T00:00:00.000Z", false).includes("Báo chưa"));
 });
+
+test("a complaint note that ends a sentence gets no second full stop", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ShareMoney } = await import("../src/components/order-money");
+  const render = (disputeNote: string) =>
+    renderToStaticMarkup(
+      createElement(ShareMoney, {
+        bid: {
+          completionDate: "2020-01-01T00:00:00.000Z",
+          acceptedQuantity: 10,
+          deliveredQuantity: 0,
+          cancelledAt: null,
+          holds: [
+            {
+              id: "h",
+              status: "HELD",
+              amount: "1",
+              disputedAt: "2026-12-22T00:00:00.000Z",
+              disputeNote,
+            },
+          ],
+        } as unknown as Parameters<typeof ShareMoney>[0]["bid"],
+        buyer: false,
+        onConfirm: () => {},
+        onComplain: () => {},
+      }),
+    ).replaceAll("<!-- -->", "");
+  assert.ok(render("Chưa thấy hàng.").includes("Chưa thấy hàng. Chờ"));
+  assert.ok(render("Hàng đâu?").includes("Hàng đâu? Chờ"));
+  assert.ok(render("Chưa thấy hàng").includes("Chưa thấy hàng. Chờ"));
+});

@@ -39,9 +39,7 @@ export function ShareMoney({
     bid.deliveredQuantity === bid.acceptedQuantity &&
     !bid.cancelledAt;
   const late =
-    !delivered &&
-    !bid.cancelledAt &&
-    Date.parse(bid.completionDate) < now;
+    !delivered && !bid.cancelledAt && Date.parse(bid.completionDate) < now;
   return (
     <>
       {bid.cancelledAt && <p>Phần này đã hủy.</p>}
@@ -51,8 +49,9 @@ export function ShareMoney({
           {h.settleReason && <> · {h.settleReason}</>}
           {h.status === "HELD" && h.disputedAt && (
             <strong className="block">
-              Người mua báo chưa nhận được hàng: {h.disputeNote}. Chờ Ban quản
-              lý xử lý.
+              Người mua báo chưa nhận được hàng: {h.disputeNote}
+              {/[.!?…]$/.test(h.disputeNote ?? "") ? "" : "."} Chờ Ban quản lý
+              xử lý.
             </strong>
           )}
         </p>
