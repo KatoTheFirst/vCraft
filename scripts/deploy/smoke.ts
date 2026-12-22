@@ -98,7 +98,9 @@ run(async () => {
       });
       trace = first(
         list.text,
-        /\/trace\/BT-[A-Z0-9]+\/[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/,
+        // A seeded batch: its product is published. A batch of a hidden
+        // product rightly answers 404.
+        /\/trace\/BT-DE\d+\/[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/,
       );
     }
     await get("/api/v1/auth/logout", {

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
-import { dbUrl, envFile, readTarget, root, run, Stop } from "./lib";
+import { dbUrl, envFile, readTarget, root, run, Stop, targetEnv } from "./lib";
 
 run(async () => {
   const target = readTarget();
@@ -42,9 +42,9 @@ run(async () => {
     CLIENT_IP_HEADER: "x-nf-client-connection-ip",
     // Asked for by the team for the Netlify site; this app does not read them.
     ...Object.fromEntries(
-      Object.entries(envFile(process.env.DEPLOY_ENV_FILE || ".env.supabase")!)
-        .filter(([k, v]) => k.startsWith("VITE_") && v)
-        .map(([k, v]) => [k, v!]),
+      Object.entries(targetEnv()!).filter(
+        ([k, v]) => k.startsWith("VITE_") && v,
+      ),
     ),
   };
   writeFileSync(

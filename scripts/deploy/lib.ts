@@ -16,6 +16,22 @@ export function envFile(name: string) {
   return existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : null;
 }
 
+// For .env.supabase: node's parseEnv cuts an unquoted value at "#", which a
+// database password may hold.
+export function pastedEnv(text: string): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/.exec(line);
+    if (m) values[m[1]] = m[2].trim().replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return values;
+}
+export function targetEnv() {
+  const name = process.env.DEPLOY_ENV_FILE || ".env.supabase";
+  const file = path.resolve(root, name);
+  return existsSync(file) ? pastedEnv(readFileSync(file, "utf8")) : null;
+}
+
 export type Db = {
   user: string;
   password: string;
@@ -81,7 +97,7 @@ export type Target = {
 };
 export function readTarget(): Target {
   const name = process.env.DEPLOY_ENV_FILE || ".env.supabase";
-  const env = envFile(name);
+  const env = targetEnv();
   if (!env)
     throw new Stop(
       `Chưa có ${name}. Chép .env.supabase.example thành .env.supabase rồi điền 3 giá trị.`,
@@ -89,6 +105,10 @@ export function readTarget(): Target {
   for (const k of ["SUPABASE_DB_URL", "SUPABASE_URL", "SUPABASE_SECRET_KEY"])
     if (!env[k]?.trim()) throw new Stop(`${name} còn thiếu ${k}.`);
   const pool = parseDbUrl(env.SUPABASE_DB_URL!);
+  if (!isLocal(pool) && pool.port !== 6543)
+    throw new Stop(
+      `SUPABASE_DB_URL dùng cổng ${pool.port}. Hãy chép chuỗi "Transaction pooler", cổng 6543.`,
+    );
   const supabaseUrl = env.SUPABASE_URL!.trim().replace(/\/+$/, "");
   if (!/^https?:\/\/[^\s/]+$/.test(supabaseUrl))
     throw new Stop("SUPABASE_URL phải có dạng https://<mã>.supabase.co");

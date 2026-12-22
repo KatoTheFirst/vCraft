@@ -13,7 +13,8 @@ Cần: Docker Desktop đang chạy, `npm install` đã chạy, file `.env` local
 3. `npm run deploy:db` — sao lưu vào `.hoangan/backup/`, nâng cấp cấu trúc, bật RLS, tạo bucket private. Hỏi `DONGY` trước khi làm. Chạy lại được.
 4. `npm run deploy:seed` — thêm tài khoản, sản phẩm, đơn hàng và ảnh demo. Không sửa dữ liệu khác.
 5. `npm run deploy:env` — hỏi tên site, ghi `netlify.env`. Chạy lại vẫn giữ khóa cũ (đổi khóa làm hỏng tem QR đã in).
-6. Push:
+6. Gửi `netlify.env` cho Đạt qua kênh riêng (không gửi vào nhóm chat, không commit). **Đợi Đạt báo đã nhập xong rồi mới push**, để chỉ tốn một lần deploy.
+7. Push (lệnh cuối làm Netlify tự deploy):
 
    ```
    git push origin hoangan
@@ -21,18 +22,17 @@ Cần: Docker Desktop đang chạy, `npm install` đã chạy, file `.env` local
    git push origin origin/hoangan:main
    ```
 
-7. Gửi `netlify.env` cho Đạt qua kênh riêng (không gửi vào nhóm chat, không commit).
-8. Khi Đạt báo xong: `npm run smoke -- https://<tên>.netlify.app`.
+8. Khi deploy xong: `npm run smoke -- https://vcraft-web.netlify.app`.
 
 ## Phần của Đạt
 
-1. [app.netlify.com](https://app.netlify.com) → **Add new project** → **Import an existing project** → GitHub → chọn `KatoTheFirst/vCraft`, nhánh production `main`. Không cần sửa lệnh build: `netlify.toml` đã đặt sẵn.
-2. **Project configuration → General → Change project name**: đặt đúng tên site ở đầu file. Tên khác thì báo Ân chạy lại `deploy:env`.
-3. **Project configuration → Environment variables → Add a variable → Import from a .env file**: dán nội dung `netlify.env`. Không thêm tiền tố `NEXT_PUBLIC_` cho bất kỳ khóa nào.
-4. **Project configuration → Developer settings → Continuous deployment → Branches and deploy contexts**: Branch deploys = **None**, tắt **Deploy Previews**.
-5. **Deploys → Trigger deploy → Deploy site**. Nếu Netlify báo project đang riêng tư, bật công khai để nhóm xem được.
-6. Xem lỗi: **Deploys** → bấm vào bản deploy (log build); **Logs → Functions** (lỗi lúc chạy).
-7. Quay lại bản cũ: **Deploys** → chọn bản đã chạy tốt → **Publish deploy** (không tốn credit).
+Site `vcraft-web` đã được tạo và nối với repo, nên chỉ còn:
+
+1. [app.netlify.com](https://app.netlify.com) → project `vcraft-web` → **Project configuration → Environment variables → Add a variable → Import from a .env file**: dán nội dung `netlify.env`. Không thêm tiền tố `NEXT_PUBLIC_` cho bất kỳ khóa nào. Báo Ân là đã xong.
+2. **Project configuration → Developer settings → Continuous deployment → Branches and deploy contexts**: Branch deploys = **None**, tắt **Deploy Previews**. Kiểm tra nhánh production là `main`.
+3. Ân push thì Netlify tự deploy, không cần bấm gì. Nếu không tự chạy: **Deploys → Trigger deploy**.
+4. Xem lỗi: **Deploys** → bấm vào bản deploy (log build); **Logs → Functions** (lỗi lúc chạy).
+5. Quay lại bản cũ: **Deploys** → chọn bản đã chạy tốt → **Publish deploy** (không tốn credit).
 
 ## Lỗi thường gặp
 
