@@ -17,7 +17,7 @@ Không có `TEST_DATABASE_URL` thì các test cần database tự skip.
 
 | Lần chạy                       | Kết quả                                                                      |
 | ------------------------------ | ---------------------------------------------------------------------------- |
-| `npm test` có database         | 128 test: 127 pass, 0 fail, 1 skip (tái hiện lỗi Đ-7 đang chờ sửa, xem dưới) |
+| `npm test` có database         | 128 test: 127 pass, 0 fail, 1 skip (đã sửa Đ-7, không còn skip) |
 | Log server sau toàn bộ bộ test | 0 dòng lỗi, không có lỗi chưa xử lý                                          |
 
 Trên `main` ngay sau khi gộp (trước mọi bản sửa): không build được, `npm test` có database không chạy được; 8 test fail khi chỉ sửa dòng lỗi build, xem mục "Lỗi tìm được và đã sửa".
@@ -86,7 +86,7 @@ Mỗi ca chạy 20 vòng bằng `Promise.all`. Mọi phản hồi phải là 2xx
 | Chốt cùng lúc với xưởng sửa chào giá              | 1 thành công; trạng thái cuối khớp bên thắng                                                  |
 | Chốt cùng lúc với 2 xưởng chào giá lại            | 1 thành công                                                                                  |
 | Bấm "bắt đầu sản xuất" / "đã giao" 2 lần cùng lúc | 1 thành công; đơn DELIVERED, đã giao = đã nhận                                                |
-| Hai xưởng chào giá cùng lúc khi đơn đang mở       | Cả 20/20 vòng có một xưởng bị 409 (lỗi Đ-7 đã chuyển cho module 6.x, test tái hiện đang skip) |
+| Hai xưởng chào giá cùng lúc khi đơn đang mở       | Cả 20/20 vòng cả hai xưởng đều chào giá được (Đ-7 đã sửa; trước đó 20/20 vòng có một xưởng bị 409) |
 | 4.3: 5 lô, 10 mốc tạo cùng lúc                    | Đều 201, mã lô không trùng, đủ 10 mốc                                                         |
 | 4.3: 2 lần sửa sản phẩm cùng lúc                  | Đều 200, bản ghi cuối là một trong hai (sản phẩm không có cột version)                        |
 | 7.1: duyệt và từ chối cùng lúc                    | 1 thành công, 1 nhận 409; version tăng đúng 1                                                 |
@@ -154,6 +154,5 @@ Mỗi bản sửa có test tái hiện, đã chạy và fail trên code trước
 
 - API ghi chặn Origin lạ. Request **không có** Origin vẫn được xử lý (client không phải trình duyệt); trình duyệt luôn gửi Origin khi gọi chéo site, và cookie `SameSite=Lax` chặn thêm một lớp.
 - Sản phẩm không có cột version: hai người sửa cùng lúc thì bản lưu sau thắng.
-- Đ-7: hai xưởng chào giá cùng lúc thì một xưởng phải thử lại (module 6.x).
 - Chưa có thao tác rút chào giá nên chưa kiểm được ca đồng thời tương ứng.
 - Mã QR có chữ ký (B.3) không chống được việc sao chép nguyên một tem thật.

@@ -188,6 +188,7 @@ model CommunityNews {
   author      User      @relation(fields: [authorId], references: [id])
   title       String
   content     String
+  imageUrl    String?
   pinned      Boolean   @default(false)
   publishedAt DateTime? @db.Timestamptz(3)
 

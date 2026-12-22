@@ -354,6 +354,7 @@ const products: {
 const news = [
   {
     id: "demo-tin-xac-thuc-qr",
+    image: "/images/news/tin-xac-thuc-qr.jpg",
     pinned: true,
     title: "Cách xác thực tem QR trên sản phẩm",
     days: 2,
@@ -362,6 +363,7 @@ const news = [
   },
   {
     id: "demo-tin-chup-anh",
+    image: "/images/news/tin-chup-anh.jpg",
     pinned: false,
     title: "Gợi ý chụp ảnh nhật ký sản xuất",
     days: 6,
@@ -370,6 +372,7 @@ const news = [
   },
   {
     id: "demo-tin-don-si",
+    image: "/images/news/tin-don-si.jpg",
     pinned: false,
     title: "Xưởng đã duyệt có thể chào giá đơn sỉ",
     days: 9,
@@ -378,6 +381,7 @@ const news = [
   },
   {
     id: "demo-tin-ho-so",
+    image: "/images/news/tin-ho-so.jpg",
     pinned: false,
     title: "Hồ sơ xưởng cần ảnh và chứng nhận",
     days: 12,
@@ -620,13 +624,14 @@ async function main() {
   for (const [i, nw] of news.entries())
     await db.communityNews.upsert({
       where: { id: nw.id },
-      update: {},
+      update: { imageUrl: nw.image },
       create: {
         id: nw.id,
         authorId: admin.id,
         title: nw.title,
         content: nw.content,
         pinned: nw.pinned,
+        imageUrl: nw.image,
         publishedAt: new Date(Date.now() - nw.days * 86400000 + i),
       },
     });

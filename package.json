@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Nền tảng làng gốm Bát Tràng",
   "scripts": {
-    "test": "tsx --test tests/*.test.ts tests/edge/*.test.ts",
+    "test:e2e:browser": "playwright test",
+    "test": "tsx --test tests/*.test.ts tests/edge/*.test.ts tests/e2e/*.test.ts",
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
@@ -39,6 +40,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^24.19.2",
@@ -47,6 +49,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
+    "jsqr": "^1.4.0",
     "postcss": "^8.5.34",
     "prettier": "^3.10.1",
     "prisma": "^6.19.3",

@@ -14,7 +14,7 @@ export const draft = z
 const version = z.number().int().nonnegative();
 export const command = z.discriminatedUnion("action", [
   draft.extend({ action: z.literal("edit"), version }),
-  z.object({ action: z.enum(["send", "pay"]), version }).strict(),
+  z.object({ action: z.enum(["send", "pay", "reselect"]), version }).strict(),
   z
     .object({
       action: z.literal("bid"),
@@ -22,6 +22,8 @@ export const command = z.discriminatedUnion("action", [
       quantity: count,
       completionDate: date,
       version,
+      // updatedAt of the workshop's own earlier bid, when it is revising it.
+      bidUpdatedAt: z.iso.datetime({ offset: true }).optional(),
     })
     .strict(),
   z

@@ -283,11 +283,11 @@ test(
     }
   },
 );
-// Reproduces Đ-7 (6.2, Đạt): bids from different workshops share the order's
-// version, so one of two simultaneous bids is rejected. Skipped until fixed.
+// Đ-7 (6.2, Đạt), fixed: bids from different workshops used to share the
+// order's version, so one of two simultaneous bids was rejected.
 test(
   "Đ-7: two workshops bidding at the same moment are both accepted",
-  { skip: "Đ-7 (6.2) — chờ Đạt sửa" },
+  { skip, timeout: 240_000 },
   async () => {
     const m = await market();
     const category = (
@@ -295,23 +295,266 @@ test(
         where: { artisanId: m.a.profile!.id },
       })
     ).category;
-    const created = await m.buyer.call("/api/v1/quotes", {
-      method: "POST",
-      json: {
-        category,
-        description: "Đ-7",
-        quantity: 10,
-        budget: null,
-        deadline: days(30),
-      },
-    });
-    const q = (
-      await m.patch(m.buyer.call, created.json.data, { action: "send" })
-    ).json.data;
-    const rs = await Promise.all([m.bid(m.a.call, q), m.bid(m.b.call, q)]);
-    assert.deepEqual(
-      rs.map((r) => r.status),
-      [200, 200],
+    for (let i = 0; i < ROUNDS; i++) {
+      const created = await m.buyer.call("/api/v1/quotes", {
+        method: "POST",
+        json: {
+          category,
+          description: "Đ-7 vòng " + i,
+          quantity: 10,
+          budget: null,
+          deadline: days(30),
+        },
+      });
+      const q = (
+        await m.patch(m.buyer.call, created.json.data, { action: "send" })
+      ).json.data;
+      const rs = await Promise.all([m.bid(m.a.call, q), m.bid(m.b.call, q)]);
+      assert.deepEqual(
+        rs.map((r) => r.status),
+        [200, 200],
+        "round " + i,
+      );
+      assert.equal(
+        await prisma().quoteBid.count({ where: { requestId: q.id } }),
+        2,
+      );
+      // The buyer, still holding the version from before the bids, must reload.
+      const stale = await m.patch(m.buyer.call, q, {
+        action: "accept",
+        bidId: (
+          await prisma().quoteBid.findFirstOrThrow({
+            where: { requestId: q.id },
+          })
+        ).id,
+      });
+      assert.equal(stale.status, 409, "buyer with a stale version");
+      await m.invariants(q.id);
+    }
+  },
+);
+// The same workshop revising its own bid twice from the same copy: the second
+// request is working from an outdated bid and must not overwrite the first.
+test(
+  "Đ-7: the same workshop's two concurrent revisions do not overwrite each other",
+  { skip, timeout: 240_000 },
+  async () => {
+    const m = await market();
+    const category = (
+      await prisma().product.findFirstOrThrow({
+        where: { artisanId: m.a.profile!.id },
+      })
+    ).category;
+    for (let i = 0; i < ROUNDS; i++) {
+      const created = await m.buyer.call("/api/v1/quotes", {
+        method: "POST",
+        json: {
+          category,
+          description: "Sửa đồng thời " + i,
+          quantity: 10,
+          budget: null,
+          deadline: days(30),
+        },
+      });
+      let q = (
+        await m.patch(m.buyer.call, created.json.data, { action: "send" })
+      ).json.data;
+      q = (await m.bid(m.a.call, q)).json.data;
+      const own = await prisma().quoteBid.findFirstOrThrow({
+        where: { requestId: q.id, artisanId: m.a.profile!.id },
+      });
+      const revise = (unitPrice: number) =>
+        m.patch(m.a.call, q, {
+          action: "bid",
+          unitPrice,
+          quantity: 10,
+          completionDate: days(10),
+          bidUpdatedAt: own.updatedAt.toISOString(),
+        });
+      const rs = await Promise.all([revise(41000), revise(42000)]);
+      assert.deepEqual(
+        rs.map((r) => r.status).sort(),
+        [200, 409],
+        "round " + i,
+      );
+      const saved = await prisma().quoteBid.findUniqueOrThrow({
+        where: { id: own.id },
+      });
+      const winner = rs[0].status === 200 ? 41000 : 42000;
+      assert.equal(
+        Number(saved.unitPrice),
+        winner,
+        "the 200 revision is the stored one",
+      );
+      await m.invariants(q.id);
+    }
+  },
+);
+// Đ-3 (6.2, Đạt): a workshop suspended after the buyer chose it must not leave
+// the order stuck; the buyer can open it to bids again.
+async function suspend(admin: Client, workshopId: string) {
+  const detail = (await admin("/api/v1/admin/workshops/" + workshopId)).json
+    .data;
+  return admin("/api/v1/admin/workshops/" + workshopId, {
+    method: "PATCH",
+    json: {
+      approval: "SUSPENDED",
+      version: detail.version,
+      reviewNote: "Kiểm thử Đ-3",
+    },
+  });
+}
+test(
+  "Đ-3: reselect after the chosen workshop is suspended, with the rules around it",
+  { skip, timeout: 240_000 },
+  async () => {
+    const m = await market();
+    const admin = await newAdmin();
+    const r = await m.biddingRound();
+    const accepted = (
+      await m.patch(m.buyer.call, r.q, { action: "accept", bidId: r.bidA })
+    ).json.data as Quote;
+    const reselect = (c: Client, q: Quote) =>
+      m.patch(c, q, { action: "reselect" });
+    // Workshop A is still active: nothing to reselect.
+    assert.equal((await reselect(m.buyer.call, accepted)).status, 409);
+    // Only the buyer who owns the order, never a workshop or someone else.
+    assert.equal((await reselect(m.a.call, accepted)).status, 403);
+    assert.equal(
+      (await reselect((await newUser("BUYER")).call, accepted)).status,
+      404,
     );
+    assert.equal((await suspend(admin.call, m.a.profile!.id)).status, 200);
+    // The buyer's list says the order can be reselected.
+    const items = (await m.buyer.call("/api/v1/quotes")).json.data.items;
+    assert.equal(items.find((x: Quote) => x.id === r.q.id).canReselect, true);
+    const page = await m.buyer.call("/dashboard/buyer/quotes");
+    assert.ok(page.text.includes("Chọn lại xưởng"), "button on the buyer page");
+    // The suspended workshop cannot move the order on; a stale version is refused.
+    assert.equal(
+      (await m.patch(m.a.call, accepted, { action: "start" })).status,
+      403,
+    );
+    assert.equal(
+      (await reselect(m.buyer.call, r.q)).status,
+      409,
+      "stale version",
+    );
+    const reopened = await reselect(m.buyer.call, accepted);
+    assert.equal(reopened.status, 200, reopened.text);
+    assert.equal(reopened.json.data.state, "ARTISANS_BIDDING");
+    const bids = await prisma().quoteBid.findMany({
+      where: { requestId: r.q.id },
+    });
+    assert.equal(bids.length, 2, "the other bids are kept");
+    assert.ok(bids.every((x) => x.acceptedQuantity === 0));
+    assert.ok(
+      !(await m.buyer.call("/dashboard/buyer/quotes")).text.includes(
+        "Chọn lại xưởng",
+      ),
+      "button gone after reselect",
+    );
+    await m.invariants(r.q.id);
+    // The suspended workshop's bid can no longer be chosen; the other can.
+    const v = reopened.json.data as Quote;
+    assert.equal(
+      (await m.patch(m.buyer.call, v, { action: "accept", bidId: r.bidA }))
+        .status,
+      409,
+    );
+    assert.equal(
+      (await reselect(m.buyer.call, v)).status,
+      409,
+      "not accepted any more",
+    );
+    const again = await m.patch(m.buyer.call, v, {
+      action: "accept",
+      bidId: r.bidB,
+    });
+    assert.equal(again.status, 200, again.text);
+    const started = await m.patch(m.b.call, again.json.data, {
+      action: "start",
+    });
+    assert.equal(started.status, 200, started.text);
+    // Once production has started it is not reselectable (open decision for IN_PRODUCTION).
+    assert.equal((await reselect(m.buyer.call, started.json.data)).status, 409);
+    await m.invariants(r.q.id);
+  },
+);
+test(
+  "Đ-3: a paid order cannot be reselected",
+  { skip, timeout: 120_000 },
+  async () => {
+    const m = await market();
+    const admin = await newAdmin();
+    const r = await m.biddingRound();
+    const accepted = (
+      await m.patch(m.buyer.call, r.q, { action: "accept", bidId: r.bidA })
+    ).json.data as Quote;
+    const paid = await m.patch(m.buyer.call, accepted, { action: "pay" });
+    assert.equal(paid.status, 200, paid.text);
+    await suspend(admin.call, m.a.profile!.id);
+    assert.equal(
+      (await m.patch(m.buyer.call, paid.json.data, { action: "reselect" }))
+        .status,
+      409,
+    );
+    const items = (await m.buyer.call("/api/v1/quotes")).json.data.items;
+    assert.equal(items.find((x: Quote) => x.id === r.q.id).canReselect, false);
+  },
+);
+test(
+  "Đ-3: suspending the workshop races the buyer's reselect",
+  { skip, timeout: 240_000 },
+  async () => {
+    const admin = await newAdmin();
+    for (let i = 0; i < ROUNDS; i++) {
+      const m = await market();
+      const r = await m.biddingRound();
+      const accepted = (
+        await m.patch(m.buyer.call, r.q, { action: "accept", bidId: r.bidA })
+      ).json.data as Quote;
+      // Reselect is only possible after the suspension, so run them together
+      // and accept either order; the order must never end up half-way.
+      const [s, rs] = await Promise.all([
+        suspend(admin.call, m.a.profile!.id),
+        m.patch(m.buyer.call, accepted, { action: "reselect" }),
+      ]);
+      assert.equal(s.status, 200);
+      assert.ok([200, 409].includes(rs.status), "reselect " + rs.status);
+      const q = await m.invariants(r.q.id);
+      assert.equal(
+        q.state,
+        rs.status === 200 ? "ARTISANS_BIDDING" : "BUYER_ACCEPTED",
+      );
+      if (rs.status === 409) {
+        // Lost the race: after the suspension the retry goes through.
+        const retry = await m.patch(m.buyer.call, accepted, {
+          action: "reselect",
+        });
+        assert.equal(retry.status, 200, retry.text);
+        await m.invariants(r.q.id);
+      }
+    }
+  },
+);
+test(
+  "Đ-3: a double click on reselect reopens the order once",
+  { skip, timeout: 120_000 },
+  async () => {
+    const m = await market();
+    const admin = await newAdmin();
+    const r = await m.biddingRound();
+    const accepted = (
+      await m.patch(m.buyer.call, r.q, { action: "accept", bidId: r.bidA })
+    ).json.data as Quote;
+    await suspend(admin.call, m.a.profile!.id);
+    const rs = await Promise.all([
+      m.patch(m.buyer.call, accepted, { action: "reselect" }),
+      m.patch(m.buyer.call, accepted, { action: "reselect" }),
+    ]);
+    okOr409(rs, "double reselect");
+    assert.equal(wins(rs), 1);
+    assert.equal((await m.invariants(r.q.id)).state, "ARTISANS_BIDDING");
   },
 );

@@ -44,13 +44,14 @@ export async function listQuotes(
         where: scope,
         orderBy: { artisanId: "asc" },
         select: {
-          artisan: { select: { name: true } },
+          artisan: { select: { name: true, approval: true } },
           bid: {
             select: {
               id: true,
               quantity: true,
               unitPrice: true,
               completionDate: true,
+              updatedAt: true,
               acceptedQuantity: true,
               deliveredQuantity: true,
             },
@@ -67,6 +68,15 @@ export async function listQuotes(
       mockPaidAmount:
         actor.role === "BUYER" ? (r.mockPaidAmount?.toFixed(0) ?? null) : null,
       budget: r.budget?.toString() ?? null,
+      // The buyer may choose again only while the chosen workshop is not active.
+      canReselect:
+        actor.role === "BUYER" &&
+        r.state === "BUYER_ACCEPTED" &&
+        !r.mockPaidAt &&
+        r.recipients.some(
+          ({ artisan, bid }) =>
+            (bid?.acceptedQuantity ?? 0) > 0 && artisan.approval !== "APPROVED",
+        ),
       deadline: r.deadline.toISOString(),
       recipients: r.recipients.map(({ artisan, bid }) => ({
         name: artisan.name,
@@ -74,6 +84,7 @@ export async function listQuotes(
           ...bid,
           unitPrice: bid.unitPrice.toString(),
           completionDate: bid.completionDate.toISOString(),
+          updatedAt: bid.updatedAt.toISOString(),
         },
       })),
     })),
@@ -99,7 +110,9 @@ export async function changeQuote(
 ) {
   const actor = participant(user);
   const cmd = command.parse(raw);
-  const buyerAction = ["edit", "send", "accept", "pay"].includes(cmd.action);
+  const buyerAction = ["edit", "send", "accept", "pay", "reselect"].includes(
+    cmd.action,
+  );
   authorize(actor, buyerAction ? "BUYER" : "ARTISAN", !buyerAction);
   return client.$transaction(async (tx) => {
     // All writers acquire the same order lock before inspecting bids or state.
@@ -121,7 +134,9 @@ export async function changeQuote(
       if (!invite)
         throw new Problem(403, "Xưởng chưa được mời hoặc chưa được duyệt.");
     }
-    if (q.version !== cmd.version)
+    // A bid does not depend on the order version (other workshops' bids bump it);
+    // it is checked against the workshop's own bid below.
+    if (cmd.action !== "bid" && q.version !== cmd.version)
       throw conflict("Yêu cầu đã thay đổi. Hãy tải lại để xem báo giá mới.");
     let state = q.state;
     switch (cmd.action) {
@@ -176,6 +191,19 @@ export async function changeQuote(
             "Kiểm tra năng lực và ngày hoàn thành so với yêu cầu.",
           );
         const key = { requestId: id, artisanId: artisanId! };
+        const own = await tx.quoteBid.findUnique({
+          where: { requestId_artisanId: key },
+          select: { updatedAt: true },
+        });
+        // Revising an own bid must start from the latest copy of that bid.
+        // Clients that do not send bidUpdatedAt fall back to the order version.
+        if (
+          own &&
+          (cmd.bidUpdatedAt
+            ? new Date(cmd.bidUpdatedAt).getTime() !== own.updatedAt.getTime()
+            : q.version !== cmd.version)
+        )
+          throw conflict("Báo giá của xưởng đã thay đổi. Hãy tải lại.");
         const terms = {
           quantity: cmd.quantity,
           unitPrice: cmd.unitPrice,
@@ -235,6 +263,33 @@ export async function changeQuote(
           data: { acceptedQuantity: q.quantity },
         });
         state = "BUYER_ACCEPTED";
+        break;
+      }
+      // Đ-3: the chosen workshop was suspended before production started, so the
+      // buyer may open the order to bids again. Other bids stay as they were.
+      case "reselect": {
+        if (state !== "BUYER_ACCEPTED")
+          throw conflict(
+            "Chỉ chọn lại xưởng khi đơn đã chốt nhưng chưa sản xuất.",
+          );
+        if (q.mockPaidAt)
+          throw conflict(
+            "Đơn đã thanh toán mô phỏng nên không thể chọn lại xưởng.",
+          );
+        const chosen = await tx.quoteBid.findMany({
+          where: { requestId: id, acceptedQuantity: { gt: 0 } },
+          select: { artisan: { select: { approval: true } } },
+        });
+        if (
+          !chosen.length ||
+          chosen.some((b) => b.artisan.approval === "APPROVED")
+        )
+          throw conflict("Xưởng đã chốt vẫn đang hoạt động.");
+        await tx.quoteBid.updateMany({
+          where: { requestId: id, acceptedQuantity: { gt: 0 } },
+          data: { acceptedQuantity: 0 },
+        });
+        state = "ARTISANS_BIDDING";
         break;
       }
       case "start":

@@ -103,9 +103,12 @@ Dashboard Buyer dùng `/dashboard/buyer/quotes`; Artisan dùng `/dashboard/artis
 | edit    | Buyer sở hữu đơn, gửi lại các trường bản nháp.                                                                                                                                        |
 | send    | Buyer gửi nháp còn hạn. Hệ thống xác định xưởng đã duyệt có sản phẩm công khai cùng phân loại, so khớp chính xác và bỏ qua hoa thường. Nếu chưa có xưởng phù hợp, giữ đơn ở bản nháp. |
 | bid     | Xưởng được mời tạo/sửa đơn giá VND unitPrice, năng lực quantity và ngày hoàn thành completionDate. Lần đầu chuyển đơn sang ARTISANS_BIDDING.                                          |
+| reselect | Buyer sở hữu đơn, chỉ khi đơn ở BUYER_ACCEPTED, chưa thanh toán mô phỏng và xưởng đã chốt không còn ở trạng thái APPROVED (bị khóa). Đơn quay về ARTISANS_BIDDING, `acceptedQuantity` của xưởng cũ về 0, các chào giá khác giữ nguyên. Ngoài các điều kiện đó trả 409. GET /api/v1/quotes trả `canReselect` cho Buyer. |
 | accept  | Buyer gửi bidId để chọn một chào giá còn hiệu lực, đủ số lượng của đơn.                                                                                                               |
 | start   | Xưởng được chọn chuyển BUYER_ACCEPTED sang IN_PRODUCTION.                                                                                                                             |
 | deliver | Xưởng xác nhận đã giao phần được nhận. Đơn chuyển DELIVERED khi tất cả phần đã nhận đều giao đủ.                                                                                      |
+
+Riêng `bid` không bắt `version` của đơn khớp (chào giá của xưởng khác cũng làm `version` tăng, nên hai xưởng chào cùng lúc đều được nhận). Khi xưởng sửa chào giá đã có, gửi thêm `bidUpdatedAt` (trường `updatedAt` của `bid` trong GET /api/v1/quotes); nếu chào giá đã đổi từ lúc đó thì trả 409, không ghi đè. Không gửi `bidUpdatedAt` thì server so `version` của đơn như cũ. Sau mỗi chào giá, `version` của đơn vẫn tăng, nên người mua đang xem bản cũ mà chốt sẽ nhận 409.
 
 Mỗi thay đổi chạy trong transaction và khóa dòng QuoteRequest trước khi đọc trạng thái. Phiên bản cũ hoặc thao tác sai trạng thái trả 409. Client tải lại danh sách để lấy phiên bản mới. Dữ liệu không hợp lệ trả 400, thiếu phiên trả 401, sai quyền trả 403 và đơn không thuộc Buyer trả 404.
 

@@ -1,0 +1,189 @@
+// 8.1 in a real browser: the same three scenarios as tests/e2e, driven through
+// the UI where a person would click. Setup (accounts, products) uses the API.
+import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import {
+  days,
+  newAdmin,
+  newUser,
+  password,
+  png,
+  prisma,
+  product,
+  uploadForm,
+} from "../edge/helpers";
+import { BADGE, INVALID } from "../e2e/helpers";
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/login");
+  await page.getByLabel("Tên đăng nhập").fill(email);
+  await page.getByLabel(/Mật khẩu/).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await page.waitForURL(/\/dashboard|\/admin/);
+}
+
+test("scenario 1: admin suspends and reinstates a workshop in the browser", async ({
+  page,
+  request,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  const admin = await newAdmin();
+  const created = await owner.call("/api/v1/products", {
+    method: "POST",
+    json: product(),
+  });
+  const pid = created.json.data.id as string;
+  expect((await request.get("/products/" + pid)).status()).toBe(200);
+  await signIn(page, admin.email);
+  await page.goto("/admin/workshops/" + owner.profile!.id);
+  await page.getByRole("button", { name: "Khóa", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .locator("textarea")
+    .fill("Kiểm tra trình duyệt");
+  await page.getByRole("button", { name: /Xác nhận khóa/ }).click();
+  // The row/page updates without a reload, and the public page is gone.
+  await expect(page.getByRole("button", { name: "Mở khóa" })).toBeVisible();
+  expect((await request.get("/products/" + pid)).status()).toBe(404);
+  await page.getByRole("button", { name: "Mở khóa" }).click();
+  await expect(
+    page.getByRole("button", { name: "Khóa", exact: true }),
+  ).toBeVisible();
+  expect((await request.get("/products/" + pid)).status()).toBe(200);
+});
+
+test("scenario 2: scanning the QR URL shows the badge; a changed stamp shows the warning", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  const pid = (
+    await owner.call("/api/v1/products", { method: "POST", json: product() })
+  ).json.data.id as string;
+  const code = (
+    await owner.call(`/api/v1/products/${pid}/batches`, {
+      method: "POST",
+      json: { quantity: 10 },
+    })
+  ).json.data.code as string;
+  const steps = ["Nung lò", "Nhào đất", "Vẽ men"];
+  const when = [7, 1, 4];
+  for (const [i, title] of steps.entries()) {
+    const url = (
+      await owner.call("/api/v1/uploads", {
+        method: "POST",
+        body: uploadForm("production-log", [
+          { data: await png(48), type: "image/png" },
+        ]),
+      })
+    ).json.data[0].url as string;
+    await owner.call(`/api/v1/batches/${code}/logs`, {
+      method: "POST",
+      json: {
+        occurredAt: new Date(Date.UTC(2026, 10, when[i], 3)).toISOString(),
+        title,
+        images: [url],
+      },
+    });
+  }
+  const traceUrl = new URL(
+    (
+      await owner.call(`/api/v1/batches/${code}/qr`, {
+        method: "POST",
+        json: {},
+      })
+    ).json.data.traceUrl,
+  ).pathname;
+  await page.goto(traceUrl);
+  await expect(page.getByText(BADGE).first()).toBeVisible();
+  const text = await page.locator("main").innerText();
+  expect(text.indexOf("Nhào đất")).toBeLessThan(text.indexOf("Vẽ men"));
+  expect(text.indexOf("Vẽ men")).toBeLessThan(text.indexOf("Nung lò"));
+  await page.screenshot({ path: "test-results/trace-ok.png", fullPage: true });
+  await page.goto(traceUrl.slice(0, -1) + (traceUrl.endsWith("A") ? "B" : "A"));
+  await expect(page.getByText(INVALID).first()).toBeVisible();
+  await expect(page.getByText(BADGE)).toHaveCount(0);
+});
+
+test("scenario 3: buyer picks a workshop on the quotes page; the other workshop sees it closed", async ({
+  page,
+}) => {
+  const tag = "bt" + randomUUID().replace(/-/g, "").slice(0, 8);
+  const category = "Đồ bàn ăn";
+  const shops = [];
+  for (const n of ["A", "B"]) {
+    const w = await newUser("ARTISAN", "APPROVED");
+    await prisma().artisanProfile.update({
+      where: { id: w.profile!.id },
+      data: {
+        name: `Xưởng ${n} ${tag}`,
+        latitude: 20.97,
+        longitude: 105.91,
+        isOpen: true,
+      },
+    });
+    await w.call("/api/v1/products", {
+      method: "POST",
+      json: product({ category }),
+    });
+    shops.push(w);
+  }
+  const buyer = await newUser("BUYER");
+  const draft = await buyer.call("/api/v1/quotes", {
+    method: "POST",
+    json: {
+      category,
+      description: "Đơn trình duyệt " + tag,
+      quantity: 50,
+      budget: null,
+      deadline: days(20),
+    },
+  });
+  const id = draft.json.data.id as string;
+  const sent = await buyer.call("/api/v1/quotes/" + id, {
+    method: "PATCH",
+    json: { action: "send", version: draft.json.data.version },
+  });
+  await Promise.all(
+    shops.map((w, i) =>
+      w.call("/api/v1/quotes/" + id, {
+        method: "PATCH",
+        json: {
+          action: "bid",
+          unitPrice: 40000 + i * 1000,
+          quantity: 50,
+          completionDate: days(10),
+          version: sent.json.data.version,
+        },
+      }),
+    ),
+  );
+  // Map: the workshop can be found and offers a Google Maps directions link.
+  await page.goto("/map");
+  await page.getByPlaceholder("Nhập tên xưởng hoặc làng nghề").fill(tag);
+  await page.getByText(`Xưởng A ${tag}`).first().click();
+  const directions = page.getByRole("link", { name: /Xem đường đi/ }).first();
+  await expect(directions).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.google\.com\/maps\/dir\//,
+  );
+  // Buyer chooses the first workshop in the browser.
+  await signIn(page, buyer.email);
+  await page.goto("/dashboard/buyer/quotes");
+  const toggle = page.getByRole("button", {
+    name: new RegExp("Đơn trình duyệt " + tag),
+  });
+  await expect(toggle).toBeVisible();
+  const choose = page.getByRole("button", { name: "Chọn xưởng" }).first();
+  if (!(await choose.isVisible())) await toggle.click();
+  await choose.click();
+  await expect(page.getByText("Đã chốt xưởng").first()).toBeVisible();
+  // The other workshop's page says the order closed on another workshop.
+  const other = await page.context().newPage();
+  await other.goto("/login");
+  await other.getByLabel("Tên đăng nhập").fill(shops[1].email);
+  await other.getByLabel(/Mật khẩu/).fill(password);
+  await other.getByRole("button", { name: "Đăng nhập" }).click();
+  await other.waitForURL(/\/dashboard/);
+  await other.goto("/dashboard/artisan/quotes");
+  await expect(other.getByText("Đã chốt xưởng khác").first()).toBeVisible();
+});
