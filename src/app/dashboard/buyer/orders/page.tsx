@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { formatDate, formatVnd } from "@/lib/format";
-import { orderStates, quoteStateLabels } from "@/lib/quote-states";
+import { orderLabel, orderStates } from "@/lib/quote-states";
 import { listQuotes } from "@/services/quotations";
 import { pageNumber } from "@/validations/quotation";
 import { requireBuyer } from "../guard";
@@ -32,29 +32,67 @@ export default async function BuyerOrders({
               : [],
           );
           const total = chosen.reduce(
-            (sum, b) => sum + BigInt(b.unitPrice) * BigInt(b.acceptedQuantity),
+            (sum, b) =>
+              b.cancelledAt
+                ? sum
+                : sum + BigInt(b.unitPrice) * BigInt(b.acceptedQuantity),
             BigInt(0),
           );
+          const holds = chosen.flatMap((b) => b.holds);
+          const sum = (status: string) =>
+            formatVnd(
+              holds.reduce(
+                (s, h) => (h.status === status ? s + BigInt(h.amount) : s),
+                BigInt(0),
+              ),
+            );
           return (
             <li key={o.id} className="card">
               <h2 className="mt-0 line-clamp-2 break-words">{o.description}</h2>
               <p>
-                <strong>{quoteStateLabels[o.state]}</strong> · {o.category} ·{" "}
-                {o.quantity} sản phẩm · Giao trước {formatDate(o.deadline)}
+                <strong>
+                  {orderLabel(
+                    o.state,
+                    o.paid,
+                    holds.some((h) => h.status === "HELD"),
+                  )}
+                </strong>{" "}
+                · {o.category} · {o.quantity} sản phẩm · Giao trước{" "}
+                {formatDate(o.deadline)}
               </p>
               <ul>
                 {chosen.map((b) => (
                   <li key={b.id}>
                     {b.name}: nhận {b.acceptedQuantity}, đã giao{" "}
                     {b.deliveredQuantity}
+                    {b.cancelledAt && " · đã hủy"}
+                    {b.holds.map((h) => (
+                      <span key={h.id}>
+                        {" · "}
+                        {h.status === "HELD"
+                          ? "đang giữ"
+                          : h.status === "RELEASED"
+                            ? "đã trả"
+                            : "đã hoàn"}{" "}
+                        {formatVnd(h.amount)} (mô phỏng)
+                      </span>
+                    ))}
                   </li>
                 ))}
               </ul>
               <p>
-                Giá trị đơn {formatVnd(total)} ·{" "}
-                {o.mockPaidAmount
+                Giá trị đơn {formatVnd(total)} (mô phỏng) ·{" "}
+                {o.paid
                   ? "Đã thanh toán mô phỏng"
-                  : "Chưa thanh toán"}
+                  : o.state === "CANCELLED"
+                    ? "Đơn đã hủy"
+                    : "Chưa thanh toán"}
+                {holds.length > 0 && (
+                  <span className="block">
+                    Đang giữ {sum("HELD")} · Đã trả {sum("RELEASED")} · Đã hoàn{" "}
+                    {sum("REFUNDED")} (mô phỏng)
+                  </span>
+                )}
               </p>
               <Link href={"/dashboard/buyer/quotes?id=" + o.id}>
                 Xem chi tiết

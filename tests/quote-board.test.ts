@@ -19,6 +19,8 @@ test("status label depends on whether the viewer's workshop was chosen", async (
       completionDate: "2027-01-01T00:00:00.000Z",
       acceptedQuantity,
       deliveredQuantity: 0,
+      cancelledAt: null,
+      holds: [],
     },
   });
   const order = (state: string, recipients: unknown[]) =>

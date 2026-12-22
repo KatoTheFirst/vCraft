@@ -5,12 +5,24 @@ export const quoteStateLabels = {
   BUYER_ACCEPTED: "Đã chốt xưởng",
   IN_PRODUCTION: "Đang sản xuất",
   DELIVERED: "Đã giao hàng",
+  CANCELLED: "Đã hủy",
 } as const;
 export const orderStates = [
   "BUYER_ACCEPTED",
   "IN_PRODUCTION",
   "DELIVERED",
+  "CANCELLED",
 ] as const;
+// DELIVERED splits into what the buyer still has to do.
+export function orderLabel(
+  state: keyof typeof quoteStateLabels,
+  paid: boolean,
+  holding: boolean,
+) {
+  if (state !== "DELIVERED") return quoteStateLabels[state];
+  if (!paid) return "Đã giao, chờ thanh toán";
+  return holding ? "Đã giao, chờ xác nhận" : "Hoàn tất";
+}
 // Month keys "YYYY-MM" in Vietnam time, oldest first, ending with `now`'s month.
 export function recentMonths(now: Date, count: number) {
   const vn = new Date(now.getTime() + 7 * 3600_000);

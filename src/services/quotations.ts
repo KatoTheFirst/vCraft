@@ -15,6 +15,7 @@ import {
 } from "../lib/workshop-access";
 import { command, draft } from "../validations/quotation";
 import { orderStates } from "../lib/quote-states";
+import { activeShare, lockWorkshops, overdueBefore } from "./escrow";
 type Actor = {
   id: string;
   role: Role;
@@ -28,15 +29,6 @@ function participant(user: Actor) {
     canFulfil,
   );
 }
-// Lock order, everywhere: workshop rows first (by id), then the order row. A
-// moderation change locks its workshop row, so it cannot slip in between the
-// approval check below and the commit, and the two can never deadlock.
-async function lockWorkshops(tx: Prisma.TransactionClient, ids: string[]) {
-  if (ids.length)
-    await tx.$queryRaw(
-      Prisma.sql`SELECT id FROM "ArtisanProfile" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR SHARE`,
-    );
-}
 // The workshops whose moderation level this action depends on.
 async function workshopsOf(
   tx: Prisma.TransactionClient,
@@ -45,19 +37,19 @@ async function workshopsOf(
   own: string | undefined,
 ) {
   const bidIds =
-    cmd.action === "accept"
+    cmd.action === "accept" ||
+    cmd.action === "confirm" ||
+    cmd.action === "complain"
       ? [cmd.bidId]
       : cmd.action === "split"
         ? cmd.allocations.map((a) => a.bidId)
         : [];
   const chosen =
-    bidIds.length || cmd.action === "start"
+    bidIds.length || ["start", "pay", "reselect"].includes(cmd.action)
       ? await tx.quoteBid.findMany({
           where: {
             requestId: id,
-            ...(bidIds.length
-              ? { id: { in: bidIds } }
-              : { acceptedQuantity: { gt: 0 } }),
+            ...(bidIds.length ? { id: { in: bidIds } } : activeShare),
           },
           select: { artisanId: true },
         })
@@ -110,28 +102,74 @@ export async function listQuotes(
               updatedAt: true,
               acceptedQuantity: true,
               deliveredQuantity: true,
+              deliveredAt: true,
+              cancelledAt: true,
+              holds: {
+                orderBy: { heldAt: "asc" },
+                select: {
+                  id: true,
+                  amount: true,
+                  status: true,
+                  heldAt: true,
+                  disputedAt: true,
+                  disputeNote: true,
+                  settledAt: true,
+                  settleReason: true,
+                },
+              },
             },
           },
         },
       },
     },
   });
+  // Shares nobody has paid for yet, over the whole order: a workshop sees only
+  // its own bid, but it cannot start before every share is paid.
+  const unpaid = rows.length
+    ? await client.quoteBid.findMany({
+        where: {
+          ...activeShare,
+          holds: { none: { status: { not: "REFUNDED" } } },
+          recipient: { requestId: { in: rows.slice(0, 10).map((r) => r.id) } },
+        },
+        select: { requestId: true, unitPrice: true, acceptedQuantity: true },
+      })
+    : [];
   return {
     hasNext: rows.length > 10,
     items: rows.slice(0, 10).map((r) => ({
       ...r,
       mockPaidAt: r.mockPaidAt?.toISOString() ?? null,
+      // Everything ever paid, refunds included.
       mockPaidAmount:
         actor.role === "BUYER" ? (r.mockPaidAmount?.toFixed(0) ?? null) : null,
+      paid:
+        (orderStates as readonly string[]).includes(r.state) &&
+        r.state !== "CANCELLED" &&
+        !unpaid.some((b) => b.requestId === r.id),
+      due:
+        actor.role === "BUYER"
+          ? unpaid
+              .filter((b) => b.requestId === r.id)
+              .reduce(
+                (sum, b) =>
+                  sum +
+                  BigInt(b.unitPrice.toFixed(0)) * BigInt(b.acceptedQuantity),
+                BigInt(0),
+              )
+              .toString()
+          : "0",
       budget: r.budget?.toString() ?? null,
       // The buyer may choose again only while the chosen workshop is not active.
       canReselect:
         actor.role === "BUYER" &&
         r.state === "BUYER_ACCEPTED" &&
-        !r.mockPaidAt &&
         r.recipients.some(
           ({ artisan, bid }) =>
-            (bid?.acceptedQuantity ?? 0) > 0 && !canFulfil(artisan.approval),
+            !!bid &&
+            bid.acceptedQuantity > 0 &&
+            !bid.cancelledAt &&
+            !canFulfil(artisan.approval),
         ),
       deadline: r.deadline.toISOString(),
       recipients: r.recipients.map(({ artisan, bid }) => ({
@@ -143,6 +181,15 @@ export async function listQuotes(
           unitPrice: bid.unitPrice.toString(),
           completionDate: bid.completionDate.toISOString(),
           updatedAt: bid.updatedAt.toISOString(),
+          deliveredAt: bid.deliveredAt?.toISOString() ?? null,
+          cancelledAt: bid.cancelledAt?.toISOString() ?? null,
+          holds: bid.holds.map((h) => ({
+            ...h,
+            amount: h.amount.toFixed(0),
+            heldAt: h.heldAt.toISOString(),
+            disputedAt: h.disputedAt?.toISOString() ?? null,
+            settledAt: h.settledAt?.toISOString() ?? null,
+          })),
         },
       })),
     })),
@@ -150,14 +197,29 @@ export async function listQuotes(
 }
 export const ADMIN_ORDERS_PAGE = 20;
 // B.1: the admin follows chosen orders and each workshop's share, read only.
+export const ADMIN_ORDER_FILTERS = ["overdue", "disputed"] as const;
 export async function adminOrders(
   client: Pick<PrismaClient, "quoteRequest">,
   user: Actor,
   page: number,
+  filter?: (typeof ADMIN_ORDER_FILTERS)[number],
+  now = new Date(),
 ) {
   authorize(user, "ADMIN");
+  const waiting: Prisma.QuoteBidWhereInput | undefined =
+    filter === "disputed"
+      ? { holds: { some: { status: "HELD", disputedAt: { not: null } } } }
+      : filter === "overdue"
+        ? {
+            deliveredAt: { lt: overdueBefore(now) },
+            holds: { some: { status: "HELD", disputedAt: null } },
+          }
+        : undefined;
   const rows = await client.quoteRequest.findMany({
-    where: { state: { in: [...orderStates] } },
+    where: {
+      state: { in: [...orderStates] },
+      ...(waiting && { recipients: { some: { bid: { is: waiting } } } }),
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * ADMIN_ORDERS_PAGE,
     take: ADMIN_ORDERS_PAGE + 1,
@@ -176,7 +238,23 @@ export async function adminOrders(
         select: {
           artisan: { select: { name: true, approval: true } },
           bid: {
-            select: { acceptedQuantity: true, deliveredQuantity: true },
+            select: {
+              acceptedQuantity: true,
+              deliveredQuantity: true,
+              deliveredAt: true,
+              cancelledAt: true,
+              holds: {
+                orderBy: { heldAt: "asc" },
+                select: {
+                  id: true,
+                  amount: true,
+                  status: true,
+                  disputedAt: true,
+                  disputeNote: true,
+                  settleReason: true,
+                },
+              },
+            },
           },
         },
       },
@@ -214,6 +292,8 @@ export async function changeQuote(
     "split",
     "pay",
     "reselect",
+    "confirm",
+    "complain",
   ].includes(cmd.action);
   authorize(
     actor,
@@ -244,8 +324,7 @@ export async function changeQuote(
           requestId: id,
           artisanId,
           artisan: {
-            approval:
-              {
+            approval: {
               in: cmd.action === "bid" ? takingApprovals : fulfilApprovals,
             },
             userId: actor.id,
@@ -259,12 +338,20 @@ export async function changeQuote(
     // it is checked against the workshop's own bid below.
     // Bids and deliveries of different workshops touch different rows.
     if (
-      cmd.action !== "bid" &&
-      cmd.action !== "deliver" &&
+      !["bid", "deliver", "confirm", "complain"].includes(cmd.action) &&
       q.version !== cmd.version
     )
       throw conflict("Yêu cầu đã thay đổi. Hãy tải lại để xem báo giá mới.");
     let state = q.state;
+    // What is still to be chosen: a cancelled share is not handed to anyone else.
+    const openQuantity = async () =>
+      q.quantity -
+      ((
+        await tx.quoteBid.aggregate({
+          where: { requestId: id, cancelledAt: { not: null } },
+          _sum: { acceptedQuantity: true },
+        })
+      )._sum.acceptedQuantity ?? 0);
     switch (cmd.action) {
       case "edit": {
         if (state !== "DRAFT_REQUEST")
@@ -348,27 +435,43 @@ export async function changeQuote(
         break;
       }
       case "pay": {
-        if (
-          !["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(state) ||
-          q.mockPaidAt
-        )
-          throw conflict("Đơn chưa thể thanh toán hoặc đã thanh toán.");
-        const bids = await tx.quoteBid.findMany({
-          where: { requestId: id, acceptedQuantity: { gt: 0 } },
+        if (!["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(state))
+          throw conflict("Đơn chưa thể thanh toán.");
+        const due = await tx.quoteBid.findMany({
+          where: {
+            requestId: id,
+            ...activeShare,
+            holds: { none: { status: { not: "REFUNDED" } } },
+          },
+          include: { artisan: { select: { approval: true } } },
         });
+        if (!due.length) throw conflict("Đơn đã thanh toán.");
+        if (due.some((b) => b.artisan.approval === "SUSPENDED"))
+          throw conflict(
+            "Một xưởng trong đơn đang tạm khóa, chưa thể thanh toán.",
+          );
         // BigInt, not Decimal arithmetic: decimal.js keeps only 20 significant
         // digits, and price (14 digits) x quantity (10 digits) can have 24.
-        const total = bids.reduce(
-          (sum, b) =>
-            sum + BigInt(b.unitPrice.toFixed(0)) * BigInt(b.acceptedQuantity),
-          BigInt(0),
-        );
+        const shares = due.map((b) => ({
+          bidId: b.id,
+          total: BigInt(b.unitPrice.toFixed(0)) * BigInt(b.acceptedQuantity),
+        }));
+        const total = shares.reduce((sum, s) => sum + s.total, BigInt(0));
         if (total <= BigInt(0))
           throw conflict("Đơn chưa có giá trị thanh toán.");
-        const amount = new Prisma.Decimal(total.toString());
+        await tx.paymentHold.createMany({
+          data: shares.map((s) => ({
+            bidId: s.bidId,
+            amount: new Prisma.Decimal(s.total.toString()),
+          })),
+        });
+        const before = BigInt(q.mockPaidAmount?.toFixed(0) ?? 0);
         await tx.quoteRequest.update({
           where: { id },
-          data: { mockPaidAt: new Date(), mockPaidAmount: amount },
+          data: {
+            mockPaidAt: new Date(),
+            mockPaidAmount: new Prisma.Decimal((before + total).toString()),
+          },
         });
         break;
       }
@@ -382,15 +485,17 @@ export async function changeQuote(
             artisan: { approval: { in: takingApprovals } },
           },
         });
+        const open = await openQuantity();
         if (
           !bid ||
-          bid.quantity < q.quantity ||
+          bid.cancelledAt ||
+          bid.quantity < open ||
           bid.completionDate <= new Date()
         )
           throw conflict("Báo giá phải còn hiệu lực và đủ số lượng.");
         await tx.quoteBid.update({
           where: { id: bid.id },
-          data: { acceptedQuantity: q.quantity },
+          data: { acceptedQuantity: open },
         });
         state = "BUYER_ACCEPTED";
         break;
@@ -400,15 +505,17 @@ export async function changeQuote(
         if (state !== "ARTISANS_BIDDING")
           throw conflict("Yêu cầu chưa mở hoặc đã chốt.");
         const total = cmd.allocations.reduce((s, a) => s + a.quantity, 0);
-        if (total !== q.quantity)
+        const open = await openQuantity();
+        if (total !== open)
           throw new Problem(
             400,
-            `Tổng số lượng phân bổ (${total}) phải bằng số lượng đơn (${q.quantity}).`,
+            `Tổng số lượng phân bổ (${total}) phải bằng số lượng đơn (${open}).`,
           );
         const bids = await tx.quoteBid.findMany({
           where: {
             id: { in: cmd.allocations.map((a) => a.bidId) },
             requestId: id,
+            cancelledAt: null,
             artisan: { approval: { in: takingApprovals } },
           },
         });
@@ -435,21 +542,28 @@ export async function changeQuote(
           throw conflict(
             "Chỉ chọn lại xưởng khi đơn đã chốt nhưng chưa sản xuất.",
           );
-        if (q.mockPaidAt)
-          throw conflict(
-            "Đơn đã thanh toán mô phỏng nên không thể chọn lại xưởng.",
-          );
         const chosen = await tx.quoteBid.findMany({
-          where: { requestId: id, acceptedQuantity: { gt: 0 } },
-          select: { artisan: { select: { approval: true } } },
+          where: { requestId: id, ...activeShare },
+          select: { id: true, artisan: { select: { approval: true } } },
         });
         if (
           !chosen.length ||
           chosen.every((b) => canFulfil(b.artisan.approval))
         )
           throw conflict("Xưởng đã chốt vẫn đang hoạt động.");
+        const ids = chosen.map((b) => b.id);
+        // Money already held goes back in full before the order reopens.
+        await tx.paymentHold.updateMany({
+          where: { bidId: { in: ids }, status: "HELD" },
+          data: {
+            status: "REFUNDED",
+            settledAt: new Date(),
+            settledById: actor.id,
+            settleReason: "Người mua chọn lại xưởng",
+          },
+        });
         await tx.quoteBid.updateMany({
-          where: { requestId: id, acceptedQuantity: { gt: 0 } },
+          where: { id: { in: ids } },
           data: { acceptedQuantity: 0 },
         });
         state = "ARTISANS_BIDDING";
@@ -458,7 +572,7 @@ export async function changeQuote(
       case "start":
       case "deliver": {
         const bid = await tx.quoteBid.findFirst({
-          where: { requestId: id, artisanId, acceptedQuantity: { gt: 0 } },
+          where: { requestId: id, artisanId, ...activeShare },
         });
         if (!bid)
           throw new Problem(
@@ -468,17 +582,23 @@ export async function changeQuote(
         if (cmd.action === "start") {
           if (state !== "BUYER_ACCEPTED")
             throw conflict("Đơn chưa sẵn sàng sản xuất.");
+          const unpaid = await tx.quoteBid.count({
+            where: {
+              requestId: id,
+              ...activeShare,
+              holds: { none: { status: { not: "REFUNDED" } } },
+            },
+          });
+          if (unpaid)
+            throw conflict("Người mua chưa thanh toán nên chưa thể sản xuất.");
           // A shared order with a suspended workshop must stay reselectable.
-          // A paid one cannot be reselected, so the others keep producing.
-          const locked =
-            !q.mockPaidAt &&
-            (await tx.quoteBid.count({
-              where: {
-                requestId: id,
-                acceptedQuantity: { gt: 0 },
-                artisan: { approval: { notIn: fulfilApprovals } },
-              },
-            }));
+          const locked = await tx.quoteBid.count({
+            where: {
+              requestId: id,
+              ...activeShare,
+              artisan: { approval: { notIn: fulfilApprovals } },
+            },
+          });
           if (locked)
             throw conflict(
               "Một xưởng cùng nhận đơn đang bị khóa. Chờ người mua chọn lại xưởng.",
@@ -495,17 +615,53 @@ export async function changeQuote(
             data: {
               producedQuantity: bid.acceptedQuantity,
               deliveredQuantity: bid.acceptedQuantity,
+              deliveredAt: new Date(),
             },
           });
           const remaining = await tx.quoteBid.count({
             where: {
               requestId: id,
-              acceptedQuantity: { gt: 0 },
+              ...activeShare,
               deliveredQuantity: { lt: tx.quoteBid.fields.acceptedQuantity },
             },
           });
           if (!remaining) state = "DELIVERED";
         }
+        break;
+      }
+      // The buyer ends a delivered share's payment, or says the goods never came.
+      case "confirm":
+      case "complain": {
+        const bid = await tx.quoteBid.findFirst({
+          where: { id: cmd.bidId, requestId: id, acceptedQuantity: { gt: 0 } },
+          include: {
+            artisan: { select: { approval: true } },
+            holds: { where: { status: "HELD" } },
+          },
+        });
+        if (!bid) throw new Problem(404, "Không tìm thấy phần đơn này.");
+        const [hold] = bid.holds;
+        if (!hold || bid.deliveredQuantity !== bid.acceptedQuantity)
+          throw conflict("Phần này không có khoản tiền đang chờ xác nhận.");
+        if (cmd.action === "complain") {
+          if (hold.disputedAt) throw conflict("Đã gửi khiếu nại cho phần này.");
+          await tx.paymentHold.update({
+            where: { id: hold.id },
+            data: { disputedAt: new Date(), disputeNote: cmd.note },
+          });
+          break;
+        }
+        if (bid.artisan.approval === "SUSPENDED")
+          throw conflict("Xưởng đang tạm khóa nên tiền được giữ nguyên.");
+        await tx.paymentHold.update({
+          where: { id: hold.id, status: "HELD" },
+          data: {
+            status: "RELEASED",
+            settledAt: new Date(),
+            settledById: actor.id,
+            settleReason: "Người mua xác nhận đã nhận hàng",
+          },
+        });
         break;
       }
     }

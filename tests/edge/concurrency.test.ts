@@ -143,6 +143,7 @@ test(
       let q = (
         await m.patch(m.buyer.call, r.q, { action: "accept", bidId: r.bidA })
       ).json.data;
+      q = (await m.patch(m.buyer.call, q, { action: "pay" })).json.data;
       rs = await Promise.all([
         m.patch(m.a.call, q, { action: "start" }),
         m.patch(m.a.call, q, { action: "start" }),
@@ -469,7 +470,11 @@ test(
       bidId: r.bidB,
     });
     assert.equal(again.status, 200, again.text);
-    const started = await m.patch(m.b.call, again.json.data, {
+    const funded = await m.patch(m.buyer.call, again.json.data, {
+      action: "pay",
+    });
+    assert.equal(funded.status, 200, funded.text);
+    const started = await m.patch(m.b.call, funded.json.data, {
       action: "start",
     });
     assert.equal(started.status, 200, started.text);
@@ -479,7 +484,7 @@ test(
   },
 );
 test(
-  "Đ-3: a paid order cannot be reselected",
+  "Đ-3: a paid order can be reselected, the held money goes back",
   { skip, timeout: 120_000 },
   async () => {
     const m = await market();
@@ -491,13 +496,19 @@ test(
     const paid = await m.patch(m.buyer.call, accepted, { action: "pay" });
     assert.equal(paid.status, 200, paid.text);
     await suspend(admin.call, m.a.profile!.id);
-    assert.equal(
-      (await m.patch(m.buyer.call, paid.json.data, { action: "reselect" }))
-        .status,
-      409,
-    );
     const items = (await m.buyer.call("/api/v1/quotes")).json.data.items;
-    assert.equal(items.find((x: Quote) => x.id === r.q.id).canReselect, false);
+    assert.equal(items.find((x: Quote) => x.id === r.q.id).canReselect, true);
+    const reopened = await m.patch(m.buyer.call, paid.json.data, {
+      action: "reselect",
+    });
+    assert.equal(reopened.status, 200, reopened.text);
+    const holds = await prisma().paymentHold.findMany({
+      where: { bid: { requestId: r.q.id } },
+    });
+    assert.deepEqual(
+      holds.map((h) => h.status),
+      ["REFUNDED"],
+    );
   },
 );
 test(
@@ -777,7 +788,7 @@ test(
   },
 );
 test(
-  "B.1: a paid shared order can still be started by the active co-workshop",
+  "B.1: a paid shared order waits while a co-workshop is suspended",
   { skip, timeout: 120_000 },
   async () => {
     const m = await market();
@@ -795,7 +806,12 @@ test(
     const started = await m.patch(m.b.call, paid.json.data, {
       action: "start",
     });
-    assert.equal(started.status, 200, started.text);
+    assert.equal(started.status, 409, started.text);
+    // The buyer can now take the money back and choose again.
+    const reopened = await m.patch(m.buyer.call, paid.json.data, {
+      action: "reselect",
+    });
+    assert.equal(reopened.status, 200, reopened.text);
     await m.invariants(r.q.id);
   },
 );
@@ -840,7 +856,9 @@ test(
       await m.invariants(r.q.id); // never a share above the capacity
       // Both workshops deliver at the same moment.
       r = await m.biddingRound();
-      const q = (await split(m, r.q, shares(5))).json.data as Quote;
+      let q = (await split(m, r.q, shares(5))).json.data as Quote;
+      q = (await m.patch(m.buyer.call, q, { action: "pay" })).json
+        .data as Quote;
       const started = (await m.patch(m.a.call, q, { action: "start" })).json
         .data as Quote;
       rs = await Promise.all([

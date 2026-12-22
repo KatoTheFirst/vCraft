@@ -29,23 +29,25 @@ enum QuoteState {
   BUYER_ACCEPTED
   IN_PRODUCTION
   DELIVERED
+  CANCELLED
 }
 
 model User {
-  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime         @default(now()) @updatedAt @db.Timestamptz(3)
-  id           String           @id @default(cuid())
-  email        String           @unique
-  name         String
-  role         Role
-  phone        String?
-  sessions     LoginSession[]
-  passwordHash String?
-  reviews      ArtisanProfile[] @relation("WorkshopReviewer")
-  profile      ArtisanProfile?  @relation("WorkshopOwner")
-  requests     QuoteRequest[]
-  news         CommunityNews[]
+  createdAt     DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime               @default(now()) @updatedAt @db.Timestamptz(3)
+  id            String                 @id @default(cuid())
+  email         String                 @unique
+  name          String
+  role          Role
+  phone         String?
+  sessions      LoginSession[]
+  passwordHash  String?
+  reviews       ArtisanProfile[]       @relation("WorkshopReviewer")
+  profile       ArtisanProfile?        @relation("WorkshopOwner")
+  requests      QuoteRequest[]
+  news          CommunityNews[]
   statusChanges WorkshopStatusChange[]
+  settledHolds  PaymentHold[]
 }
 
 model CraftVillage {
@@ -56,29 +58,29 @@ model CraftVillage {
 }
 
 model ArtisanProfile {
-  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime         @default(now()) @updatedAt @db.Timestamptz(3)
-  version       Int              @default(0)
-  id            String           @id @default(cuid())
-  userId        String           @unique
-  user          User             @relation("WorkshopOwner", fields: [userId], references: [id])
+  createdAt     DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime               @default(now()) @updatedAt @db.Timestamptz(3)
+  version       Int                    @default(0)
+  id            String                 @id @default(cuid())
+  userId        String                 @unique
+  user          User                   @relation("WorkshopOwner", fields: [userId], references: [id])
   villageId     String
-  village       CraftVillage     @relation(fields: [villageId], references: [id])
-  slug          String           @unique
+  village       CraftVillage           @relation(fields: [villageId], references: [id])
+  slug          String                 @unique
   name          String
   reviewedById  String?
-  reviewedBy    User?            @relation("WorkshopReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  reviewedAt    DateTime?        @db.Timestamptz(3)
+  reviewedBy    User?                  @relation("WorkshopReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt    DateTime?              @db.Timestamptz(3)
   reviewNote    String?
   familyHistory String?
   assets        MediaAsset[]
   story         String?
-  images        String[]         @default([])
-  certificates  String[]         @default([])
+  images        String[]               @default([])
+  certificates  String[]               @default([])
   latitude      Float?
   longitude     Float?
-  isOpen        Boolean          @default(false)
-  approval      Approval         @default(PENDING)
+  isOpen        Boolean                @default(false)
+  approval      Approval               @default(PENDING)
   products      Product[]
   bids          QuoteBid[]
   invitations   QuoteRecipient[]
@@ -195,9 +197,41 @@ model QuoteBid {
   producedQuantity  Int            @default(0)
   deliveredQuantity Int            @default(0)
   acceptedQuantity  Int            @default(0)
+  // Set when the workshop reports the share delivered.
+  deliveredAt       DateTime?      @db.Timestamptz(3)
+  // A cancelled share keeps acceptedQuantity as history; it is no longer active.
+  cancelledAt       DateTime?      @db.Timestamptz(3)
+  holds             PaymentHold[]
 
   @@unique([requestId, artisanId])
   @@index([artisanId])
+}
+
+// Simulated money held for one workshop's share. Ends once: released or refunded.
+model PaymentHold {
+  id           String       @id @default(cuid())
+  bidId        String
+  bid          QuoteBid     @relation(fields: [bidId], references: [id])
+  amount       Decimal      @db.Decimal(30, 0)
+  status       EscrowStatus @default(HELD)
+  heldAt       DateTime     @default(now()) @db.Timestamptz(3)
+  disputedAt   DateTime?    @db.Timestamptz(3)
+  disputeNote  String?
+  settledAt    DateTime?    @db.Timestamptz(3)
+  settledById  String?
+  settledBy    User?        @relation(fields: [settledById], references: [id])
+  settleReason String?
+
+  // At most one hold per share that is not refunded: see the partial unique index.
+  @@index([bidId])
+  @@index([status])
+  @@index([settledById])
+}
+
+enum EscrowStatus {
+  HELD
+  RELEASED
+  REFUNDED
 }
 
 // News bands on /news. Labels live in src/lib/news.ts.

@@ -173,7 +173,10 @@ test(
     assert.ok((await a.call("/dashboard/artisan")).text.includes(REASON));
 
     // The order it already had still runs to the end.
-    let r = await patch(a.call, accepted, { action: "start" });
+    let r = await patch(buyer, accepted, { action: "pay" });
+    assert.equal(r.status, 200, r.text);
+    accepted = r.json.data;
+    r = await patch(a.call, accepted, { action: "start" });
     assert.equal(r.status, 200, r.text);
     accepted = r.json.data;
     r = await patch(a.call, accepted, { action: "deliver" });

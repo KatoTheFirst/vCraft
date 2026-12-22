@@ -115,7 +115,11 @@ test(
     const buyerPage = plain((await buyer.call("/dashboard/buyer/quotes")).text);
     assert.match(buyerPage, /Đã nhận 70/);
     assert.match(buyerPage, /Đã nhận 50/);
-    const started = await patch(a.call, shared.json.data.version, {
+    const paid = await patch(buyer.call, shared.json.data.version, {
+      action: "pay",
+    });
+    assert.equal(paid.status, 200, paid.text);
+    const started = await patch(a.call, paid.json.data.version, {
       action: "start",
     });
     assert.equal(started.json.data.state, "IN_PRODUCTION");
@@ -135,10 +139,6 @@ test(
       action: "deliver",
     });
     assert.equal(doneB.json.data.state, "DELIVERED");
-    const paid = await patch(buyer.call, doneB.json.data.version, {
-      action: "pay",
-    });
-    assert.equal(paid.status, 200, paid.text);
     const row = await prisma().quoteRequest.findUniqueOrThrow({
       where: { id },
     });

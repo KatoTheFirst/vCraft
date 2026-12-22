@@ -52,5 +52,24 @@ export const command = z.discriminatedUnion("action", [
     })
     .strict(),
   z.object({ action: z.enum(["start", "deliver"]), version }).strict(),
+  z
+    .object({
+      action: z.literal("confirm"),
+      bidId: z.string().min(1).max(160),
+      version,
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("complain"),
+      bidId: z.string().min(1).max(160),
+      note: z
+        .string()
+        .trim()
+        .min(5, "Ghi rõ vấn đề ít nhất 5 ký tự.")
+        .max(1000, "Ghi chú tối đa 1000 ký tự."),
+      version,
+    })
+    .strict(),
 ]);
 export const pageNumber = z.coerce.number().int().min(1).max(1000000);
