@@ -28,28 +28,28 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 
 ## Kịch bản 1 — Ban quản lý duyệt xưởng
 
-1. Đăng nhập admin → **Hồ sơ xưởng**, tab "Chờ duyệt": Đồng Xanh. Mở chi tiết, xem ảnh chứng nhận.
+1. Đăng nhập admin → **Quản lý nghệ nhân**, tab "Chờ duyệt": Đồng Xanh. Mở chi tiết, xem ảnh chứng nhận.
 2. Bấm **Duyệt**: dòng đổi trạng thái không tải lại trang. Mở `/artisan/dong-xanh` (khi chưa duyệt là 404, sau duyệt là 200).
-3. Tab "Tạm khóa": Nhà Tre, thử Mở khóa; trang công khai của xưởng này 404 khi đang khóa.
+3. Tab "Đã đăng ký" → lọc trạng thái tạm khóa → Nhà Tre: trang công khai `/artisan/nha-tre` đang 404; bấm **Mở khóa** thì xem được. (Muốn cho thấy xưởng bị khóa không tạo được sản phẩm thì đăng nhập Nhà Tre **trước** bước này.)
 4. **Tin tức**: menu **Tin tức** của Admin có 4 bài đã đăng (1 bài ghim), 1 bản nháp và 1 bài hẹn giờ. **Viết bài mới** → chọn phân loại, tải ảnh, **Xem trước**, chọn đăng ngay → **Lưu bài viết**; mở `/news` thấy bài. Bản nháp và bài hẹn giờ không hiện ở `/news`.
 
 ## Kịch bản 2 — Nghệ nhân tạo lô, in QR; người mua quét
 
-1. Đăng nhập Lam Giang → **Sản phẩm** → chọn "Ấm trà men lam vẽ tay" → tạo lô (số lượng 30) → thêm mốc (có thể kèm ảnh) → **Tải QR PNG/SVG**.
+1. Đăng nhập Lam Giang → **Sản phẩm & nhật ký** → chọn "Ấm trà men lam vẽ tay" → tạo lô (số lượng 30) → thêm mốc (có thể kèm ảnh) → **Tải QR PNG/SVG**.
 2. Quét QR (hoặc dùng tem in sẵn từ `demo:qr`): trang `/trace/{mã}/{chữ ký}` có huy hiệu "Đã xác thực bởi BQL Làng nghề" và timeline có ảnh.
 3. Mở `/products/demo-sp-am-men-lam` để thấy cùng nhật ký trên trang sản phẩm.
 
 ## Kịch bản 3 — Người mua: bản đồ, chỉ đường, báo giá, thanh toán
 
-1. `/map`: 3 xưởng đang công khai; chọn xưởng → nút chỉ đường mở Google Maps.
-2. Đăng nhập Tuấn → **Báo giá**: tạo yêu cầu mới (chọn phân loại trong danh sách) hoặc mở đơn `demo-bg-1` đang có 2 chào giá, **Chốt** một chào giá.
+1. `/map`: 3 xưởng đang công khai (thêm Đồng Xanh và Nhà Tre nếu đã duyệt, mở khóa ở kịch bản 1); chọn xưởng → nút chỉ đường mở Google Maps.
+2. Đăng nhập Tuấn → **Yêu cầu báo giá**: tạo yêu cầu mới (chọn phân loại trong danh sách) hoặc mở đơn `demo-bg-1` đang có 2 chào giá, bấm **Chọn xưởng** ở một chào giá.
 3. **Thanh toán mô phỏng** (không có tiền thật). Đơn `demo-bg-2` của Hà dùng để thử thanh toán riêng.
 4. **Chia đơn (B.1):** đơn 150 lọ gốm trang trí → khối chia đơn: nhập 90 cho Lam Giang, 60 cho men ngọc Sông Hồng → xác nhận. Hai xưởng lần lượt giao phần của mình; Admin xem tiến độ từng xưởng ở **Đơn hàng**.
 
 ## Ca biên nên cho thấy
 
 - **Tem giả:** sửa một ký tự cuối URL của QR → "Tem không hợp lệ hoặc đã bị chỉnh sửa", không huy hiệu. `/trace/{mã}` không chữ ký → "Tem chưa có chữ ký xác thực".
-- **Trái quyền:** đăng nhập người mua rồi mở `/admin/workshops` → bị chuyển về dashboard; gọi `PATCH /api/v1/admin/workshops/{id}` → 403. Xưởng Đồng Xanh (chờ duyệt) hoặc Nhà Tre (khóa) tạo sản phẩm → 403.
+- **Trái quyền:** đăng nhập người mua rồi mở `/admin/workshops` → bị chuyển về dashboard; gọi `PATCH /api/v1/admin/workshops/{id}` → 403. Xưởng Đồng Xanh (chờ duyệt) hoặc Nhà Tre (khóa) tạo sản phẩm → 403 (làm trước khi duyệt/mở khóa ở kịch bản 1).
 - **Upload độc hại:** đổi đuôi `.exe` thành `.jpg` hoặc tải SVG → 415; ảnh > 5 MiB → 413.
 - **XSS:** nhập `<script>alert(1)</script>` vào tên sản phẩm hoặc mô tả báo giá; trang hiển thị dạng chữ, không chạy mã. Phân loại ngoài danh sách bị từ chối.
 - Toàn bộ ca biên tự động: `docs/edge-testing.md`.
