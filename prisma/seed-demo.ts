@@ -394,6 +394,24 @@ const news = [
   },
 ];
 
+// Admin-only until published: a draft (no date) and a scheduled article.
+const unpublished = [
+  {
+    id: "demo-tin-nhap",
+    category: "INTRO" as const,
+    title: "Giới thiệu làng gốm Bát Tràng (bản nháp)",
+    content: "Bài đang soạn, chỉ Ban quản lý nhìn thấy.",
+    inDays: null,
+  },
+  {
+    id: "demo-tin-hen-gio",
+    category: "EVENT" as const,
+    title: "Lịch đón khách dịp Tết",
+    content: "Các xưởng mở cửa đón khách theo giờ ghi trên trang xưởng.",
+    inDays: 30,
+  },
+];
+
 type Bid = [
   shop: string,
   qty: number,
@@ -461,6 +479,22 @@ const quotes: {
       ["cuc-vang", 80, 160000, 80, 80, 40],
     ],
     paid: true,
+  },
+  {
+    // Neither workshop can take all 150: the buyer demonstrates splitting.
+    id: "demo-bg-5-can-chia",
+    buyer: "tuan",
+    description: "150 lọ gốm trang trí cho chuỗi cửa hàng lưu niệm.",
+    quantity: 150,
+    budget: 45000000,
+    category: "Gốm trang trí",
+    state: "ARTISANS_BIDDING",
+    deadline: "2027-03-01",
+    invited: ["lam-giang", "men-ngoc-song-hong"],
+    bids: [
+      ["lam-giang", 100, 260000],
+      ["men-ngoc-song-hong", 80, 245000],
+    ],
   },
   {
     id: "demo-bg-4-da-giao",
@@ -639,6 +673,34 @@ async function main() {
         imageUrl: nw.image,
         publishedAt: new Date(Date.now() - nw.days * 86400000 + i),
       },
+    });
+
+  for (const nw of unpublished)
+    await db.communityNews.upsert({
+      where: { id: nw.id },
+      update: {},
+      create: {
+        id: nw.id,
+        authorId: admin.id,
+        title: nw.title,
+        content: nw.content,
+        category: nw.category,
+        publishedAt: nw.inDays
+          ? new Date(Date.now() + nw.inDays * 86400000)
+          : null,
+      },
+    });
+
+  // Fictional numbers, so the account form can be saved during the demo.
+  const demoUsers = await db.user.findMany({
+    where: { email: { endsWith: ".demo@example.test" }, phone: null },
+    orderBy: { email: "asc" },
+    select: { id: true },
+  });
+  for (const [i, u] of demoUsers.entries())
+    await db.user.update({
+      where: { id: u.id },
+      data: { phone: "09000000" + String(i + 1).padStart(2, "0") },
     });
 
   for (const q of quotes) {

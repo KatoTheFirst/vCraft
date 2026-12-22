@@ -24,14 +24,14 @@ Dữ liệu demo do `npm run db:seed:demo` tạo (xưởng, người dùng, tên
 
 Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực Bát Tràng (Đường Chợ Gốm, Đường Giang Cao, cổng làng Kim Lan, cụm công nghiệp làng nghề), không phải địa chỉ cơ sở thật.
 
-Đơn báo giá có sẵn: `demo-bg-1` đang chào giá (2 xưởng), `demo-bg-2` đã chốt chưa thanh toán, `demo-bg-3` đang sản xuất (đã thanh toán mô phỏng), `demo-bg-4` đã giao.
+Đơn báo giá có sẵn: `demo-bg-1` đang chào giá (2 xưởng), `demo-bg-2` đã chốt chưa thanh toán, `demo-bg-3` đang sản xuất (đã thanh toán mô phỏng), `demo-bg-4` đã giao, `demo-bg-5` 150 lọ gốm trang trí chờ **chia cho hai xưởng** (mỗi xưởng chỉ nhận được 100 và 80).
 
 ## Kịch bản 1 — Ban quản lý duyệt xưởng
 
 1. Đăng nhập admin → **Hồ sơ xưởng**, tab "Chờ duyệt": Đồng Xanh. Mở chi tiết, xem ảnh chứng nhận.
 2. Bấm **Duyệt**: dòng đổi trạng thái không tải lại trang. Mở `/artisan/dong-xanh` (khi chưa duyệt là 404, sau duyệt là 200).
 3. Tab "Tạm khóa": Nhà Tre, thử Mở khóa; trang công khai của xưởng này 404 khi đang khóa.
-4. Tin tức: `/news` có 4 bài, 1 bài ghim. **Chưa có chức năng đăng tin** (trang `/admin/news` chỉ xem trước, chưa có API ghi), nên không demo "đăng tin" được.
+4. **Tin tức**: menu **Tin tức** của Admin có 4 bài đã đăng (1 bài ghim), 1 bản nháp và 1 bài hẹn giờ. **Viết bài mới** → chọn phân loại, tải ảnh, **Xem trước**, chọn đăng ngay → **Lưu bài viết**; mở `/news` thấy bài. Bản nháp và bài hẹn giờ không hiện ở `/news`.
 
 ## Kịch bản 2 — Nghệ nhân tạo lô, in QR; người mua quét
 
@@ -44,6 +44,7 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 1. `/map`: 3 xưởng đang công khai; chọn xưởng → nút chỉ đường mở Google Maps.
 2. Đăng nhập Tuấn → **Báo giá**: tạo yêu cầu mới (chọn phân loại trong danh sách) hoặc mở đơn `demo-bg-1` đang có 2 chào giá, **Chốt** một chào giá.
 3. **Thanh toán mô phỏng** (không có tiền thật). Đơn `demo-bg-2` của Hà dùng để thử thanh toán riêng.
+4. **Chia đơn (B.1):** đơn 150 lọ gốm trang trí → khối chia đơn: nhập 90 cho Lam Giang, 60 cho men ngọc Sông Hồng → xác nhận. Hai xưởng lần lượt giao phần của mình; Admin xem tiến độ từng xưởng ở **Đơn hàng**.
 
 ## Ca biên nên cho thấy
 
@@ -56,9 +57,9 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 ## Giới hạn đã biết (nói trước)
 
 - **B.1:** Admin chỉ xem đơn và tiến độ, không chia thay người mua.
-- **Đ-3:** nếu xưởng đã được chốt bị khóa khi đơn mới ở "Đã chốt xưởng" (chưa sản xuất, chưa thanh toán mô phỏng), người mua chọn lại xưởng khác được qua API (`reselect`; chưa có nút trên giao diện). Đơn đã ở "Đang sản xuất" hoặc đã thanh toán mô phỏng thì vẫn dừng cho tới khi xưởng được mở khóa; trang kiểm duyệt cảnh báo số đơn dở dang trước khi khóa.
+- **Đ-3:** nếu xưởng đã được chốt bị khóa khi đơn mới ở "Đã chốt xưởng" (chưa sản xuất, chưa thanh toán mô phỏng), người mua bấm **Chọn lại xưởng** để mở lại chào giá. Đơn đã ở "Đang sản xuất" hoặc đã thanh toán mô phỏng (kể cả phần của một xưởng trong đơn chia) thì vẫn dừng cho tới khi xưởng được mở khóa; trang kiểm duyệt cảnh báo số đơn dở dang trước khi khóa.
 - Chữ ký HMAC chống tem làm giả/sửa mã, **không chống sao chép nguyên một tem thật** dán lên hàng khác.
-- Chưa có chức năng đăng tin của Admin; thanh toán chỉ mô phỏng.
+- Thanh toán chỉ mô phỏng.
 - Ảnh hiện vật bảo tàng dùng minh họa sản phẩm (xem credits), không phải hàng của xưởng hư cấu.
 
 ## Danh sách kiểm trước buổi vấn đáp
