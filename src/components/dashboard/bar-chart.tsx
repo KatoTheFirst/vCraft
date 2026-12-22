@@ -2,8 +2,8 @@
 import { useState } from "react";
 export type Bar = { key: string; label: string; value: number };
 const ROW = 34;
-const LEFT = 132;
-const PLOT = 250;
+const LEFT = 122;
+const PLOT = 150;
 // One series, one hue: every bar is labelled with its value, hover or focus
 // repeats it in words, and the same numbers are in the table.
 export function BarChart({
@@ -21,7 +21,7 @@ export function BarChart({
     <section className="min-w-0 rounded-xl border border-clay/30 p-4">
       <h2 className="mt-0">{title}</h2>
       <svg
-        viewBox={`0 0 430 ${bars.length * ROW}`}
+        viewBox={`0 0 310 ${bars.length * ROW}`}
         role="group"
         aria-label={title}
         className="w-full"
@@ -40,11 +40,11 @@ export function BarChart({
             {/* The whole row is the hit target, not only the bar. */}
             <rect
               y={i * ROW}
-              width="430"
+              width="310"
               height={ROW}
               fill={active?.key === b.key ? "#f6e6df" : "transparent"}
             />
-            <text x="4" y={i * ROW + 22} fontSize="13" fill="#34241f">
+            <text x="4" y={i * ROW + 22} fontSize="14" fill="#34241f">
               {b.label}
             </text>
             <rect
@@ -58,7 +58,7 @@ export function BarChart({
             <text
               x={LEFT + 8 + (b.value ? Math.max(4, (b.value / max) * PLOT) : 0)}
               y={i * ROW + 22}
-              fontSize="13"
+              fontSize="14"
               fill="#34241f"
             >
               {b.value.toLocaleString("vi-VN")}
