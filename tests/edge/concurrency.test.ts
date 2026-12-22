@@ -777,6 +777,29 @@ test(
   },
 );
 test(
+  "B.1: a paid shared order can still be started by the active co-workshop",
+  { skip, timeout: 120_000 },
+  async () => {
+    const m = await market();
+    const r = await m.biddingRound();
+    const q = (
+      await split(m, r.q, [
+        { bidId: r.bidA, quantity: 6 },
+        { bidId: r.bidB, quantity: 4 },
+      ])
+    ).json.data as Quote;
+    const paid = await m.patch(m.buyer.call, q, { action: "pay" });
+    assert.equal(paid.status, 200, paid.text);
+    const admin = await newAdmin();
+    assert.equal((await suspend(admin.call, m.a.profile!.id)).status, 200);
+    const started = await m.patch(m.b.call, paid.json.data, {
+      action: "start",
+    });
+    assert.equal(started.status, 200, started.text);
+    await m.invariants(r.q.id);
+  },
+);
+test(
   "B.1: races — two splits, split vs accept, split vs capacity edit, two deliveries",
   { skip, timeout: 280_000 },
   async () => {

@@ -396,13 +396,16 @@ export async function changeQuote(
           if (state !== "BUYER_ACCEPTED")
             throw conflict("Đơn chưa sẵn sàng sản xuất.");
           // A shared order with a suspended workshop must stay reselectable.
-          const locked = await tx.quoteBid.count({
-            where: {
-              requestId: id,
-              acceptedQuantity: { gt: 0 },
-              artisan: { approval: { not: "APPROVED" } },
-            },
-          });
+          // A paid one cannot be reselected, so the others keep producing.
+          const locked =
+            !q.mockPaidAt &&
+            (await tx.quoteBid.count({
+              where: {
+                requestId: id,
+                acceptedQuantity: { gt: 0 },
+                artisan: { approval: { not: "APPROVED" } },
+              },
+            }));
           if (locked)
             throw conflict(
               "Một xưởng cùng nhận đơn đang bị khóa. Chờ người mua chọn lại xưởng.",
