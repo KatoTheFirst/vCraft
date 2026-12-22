@@ -57,6 +57,7 @@ Mã mong đợi theo vai trò. Cột: khách chưa đăng nhập, buyer, buyer k
 | PATCH /api/v1/quotes/{đơn của buyer}            | 401   | 409 (version cũ) | 404        | 403     | 403       | 403        | 403       | 403   |
 | GET /api/v1/admin/workshops và /{id}            | 401   | 403              | 403        | 403     | 403       | 403        | 403       | 200   |
 | PATCH /api/v1/admin/workshops/{id} (version cũ) | 401   | 403              | 403        | 403     | 403       | 403        | 403       | 409   |
+| POST /api/v1/admin/payments/{id không tồn tại}  | 401   | 403              | 403        | 403     | 403       | 403        | 403       | 404   |
 | GET /media/{ảnh chưa gắn}                       | 404   | 404              | 404        | 404     | 404       | 404        | 200       | 404   |
 | /dashboard/artisan                              | 307   | 307              | 307        | 200     | 200       | 200        | 200       | 307   |
 | /dashboard/buyer                                | 307   | 200              | 200        | 307     | 307       | 307        | 307       | 307   |
@@ -68,6 +69,8 @@ Ngoài bảng trên:
 
 - Tự đăng ký với `role: "ADMIN"` hoặc gửi kèm `approval`, `passwordHash`, `id` đều trả 400 và không tạo tài khoản.
 - Gửi trường thừa (`approval`, `slug`, `artisanId`, `buyerId`, `state`, `role`) vào các API ghi trả 400, dữ liệu không đổi.
+- Giữ tiền (`escrow.test.ts`): xưởng không giải ngân được (403), người mua khác không xác nhận được đơn (404), chạy đua nhiều vòng (xác nhận hai lần, xác nhận cùng lúc admin hoàn tiền, cấm cùng lúc báo giao, cấm cùng lúc thanh toán), sau mỗi vòng kiểm tra đang giữ + đã giải ngân + đã hoàn = tổng đã trả.
+- Mức xử lý xưởng (`levels.test.ts`): RESTRICTED/BANNED, lý do không lộ, khóa đúng lúc người mua chốt, đua đổi mức với chốt và chia đơn.
 - Origin lạ (`https://evil.example`, `null`, `http://localhost:3001.evil.example`) ở API ghi trả 403.
 - Cookie phiên dùng lại sau khi đăng xuất trả 401.
 

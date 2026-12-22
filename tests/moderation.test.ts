@@ -29,9 +29,12 @@ function fakeDb(row: { approval: Approval; version: number; role?: Role }) {
   const groupCalls: unknown[] = [];
   const client = {
     $transaction: (run: (tx: unknown) => unknown) => run(client),
+    // A ban looks for orders to cancel; this workshop has none.
+    $queryRaw: async () => [],
     workshopStatusChange: { create: async () => ({}) },
     quoteBid: {
       fields: { acceptedQuantity: "acceptedQuantity" },
+      findMany: async () => [],
       groupBy: async (args: unknown) => (
         groupCalls.push(args),
         [{ artisanId: "w1", _count: { _all: 2 } }]
@@ -244,6 +247,7 @@ test("open wholesale orders are counted once per page, read-only", async () => {
     where: {
       artisanId: { in: ["w1"] },
       acceptedQuantity: { gt: 0 },
+      cancelledAt: null,
       deliveredQuantity: { lt: "acceptedQuantity" },
       recipient: {
         request: { state: { in: ["BUYER_ACCEPTED", "IN_PRODUCTION"] } },

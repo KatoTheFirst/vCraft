@@ -14,8 +14,9 @@ export default async function SalesPage() {
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             {[
-              ["Giá trị đơn được chọn", formatVnd(s.acceptedValue)],
-              ["Giá trị đã giao", formatVnd(s.deliveredValue)],
+              ["Doanh số đã giải ngân (mô phỏng)", formatVnd(s.released)],
+              ["Tiền đang giữ (mô phỏng)", formatVnd(s.held)],
+              ["Giá trị đơn được chọn (mô phỏng)", formatVnd(s.acceptedValue)],
               ["Yêu cầu đang chờ chốt", s.asked],
               ["Sản phẩm", s.products],
               ["Lô sản xuất", s.batches],
@@ -41,8 +42,8 @@ export default async function SalesPage() {
             ))}
           </ul>
           <p className="text-sm">
-            Giá trị tính từ đơn giá đã chào và số lượng xưởng được chọn; chưa
-            phải tiền đã thu.
+            Doanh số chỉ tính tiền đã giải ngân sau khi người mua xác nhận nhận
+            hàng. Mọi khoản tiền đều là mô phỏng.
           </p>
           <Link href="/dashboard/artisan/quotes">Xem yêu cầu báo giá →</Link>
         </>

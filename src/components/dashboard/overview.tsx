@@ -2,7 +2,7 @@
 import { errorText } from "@/lib/form-errors";
 import Link from "next/link";
 import { useState } from "react";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatVnd } from "@/lib/format";
 import type { AdminStats } from "@/services/stats";
 import { BarChart } from "./bar-chart";
 export function AdminOverview({ initial }: { initial: AdminStats }) {
@@ -65,6 +65,15 @@ export function AdminOverview({ initial }: { initial: AdminStats }) {
       >
         {stats.pending} hồ sơ đang chờ duyệt →
       </Link>
+      <section aria-label="Tiền mô phỏng">
+        <h2>Tiền mô phỏng</h2>
+        <p>
+          Đã giải ngân (doanh thu){" "}
+          <strong>{formatVnd(stats.money.released)}</strong> · Đang giữ{" "}
+          <strong>{formatVnd(stats.money.held)}</strong> · Đã hoàn, không tính
+          doanh thu <strong>{formatVnd(stats.money.refunded)}</strong>
+        </p>
+      </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <BarChart
           title="Đơn báo giá mua buôn theo tình trạng"

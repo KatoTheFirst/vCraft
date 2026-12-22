@@ -310,6 +310,13 @@ test("route × role matrix", { skip }, async () => {
       [401, 403, 403, 403, 403, 403, 403, 415],
     ],
     [
+      "Giải ngân hoặc hoàn tiền (khoản không tồn tại)",
+      "POST",
+      "/api/v1/admin/payments/khong-co",
+      { action: "release", reason: "Kiểm thử quyền" },
+      [401, 403, 403, 403, 403, 403, 403, 404],
+    ],
+    [
       "Số liệu quản trị",
       "GET",
       "/api/v1/admin/stats",

@@ -3,6 +3,7 @@ import { Problem } from "@/lib/endpoint";
 import { authorize } from "@/lib/policy";
 import { listQuery, review, transitions } from "@/validations/moderation";
 import { statusLabel } from "@/components/review-format";
+import { refundBanned } from "./escrow";
 type Client = Pick<PrismaClient, "artisanProfile" | "quoteBid">;
 type ReviewClient = Client &
   Pick<PrismaClient, "workshopStatusChange" | "$transaction">;
@@ -33,7 +34,7 @@ const row = {
   reviewedBy: { select: { name: true } },
 } satisfies Prisma.ArtisanProfileSelect;
 // Wholesale orders this workshop was chosen for and has not finished (Đ-3).
-// Read-only: suspending such a workshop stalls the order, so the admin is warned.
+// Suspending such a workshop stalls the order; banning it cancels what is left.
 export const OPEN_ORDER_STATES = ["BUYER_ACCEPTED", "IN_PRODUCTION"] as const;
 async function withOpenOrders<T extends { id: string }>(
   client: Client,
@@ -45,6 +46,7 @@ async function withOpenOrders<T extends { id: string }>(
     where: {
       artisanId: { in: rows.map((r) => r.id) },
       acceptedQuantity: { gt: 0 },
+      cancelledAt: null,
       // Only a share still to deliver: a split order stays open for the others.
       deliveredQuantity: { lt: client.quoteBid.fields.acceptedQuantity },
       recipient: { request: { state: { in: [...OPEN_ORDER_STATES] } } },
@@ -190,6 +192,9 @@ export async function reviewWorkshop(
         adminId: admin.id,
       },
     });
+    // Undelivered shares are cancelled and refunded with the ban, or not at all.
+    if (cmd.approval === "BANNED")
+      await refundBanned(tx, id, admin.id, new Date());
   });
   const updated = await client.artisanProfile.findUniqueOrThrow({
     where: { id },

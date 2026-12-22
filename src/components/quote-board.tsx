@@ -7,27 +7,40 @@ import { schemaErrors } from "@/lib/form-errors";
 import { formatDate, formatVnd } from "@/lib/format";
 import { MoneyHint } from "./money-hint";
 import { SplitForm } from "./split-form";
-import { quoteStateLabels } from "@/lib/quote-states";
+import { orderLabel } from "@/lib/quote-states";
+import { OrderTimeline, ShareMoney } from "./order-money";
 import { command, draft } from "@/validations/quotation";
 import type { listQuotes } from "@/services/quotations";
 import { categories } from "@/lib/product-categories";
 type Quote = Awaited<ReturnType<typeof listQuotes>>["items"][number];
 // A workshop that was not chosen must not read "Đã chốt xưởng" as if it won.
 export function statusLabel(
-  q: Pick<Quote, "state" | "recipients">,
+  q: Pick<Quote, "state" | "recipients" | "paid">,
   buyer: boolean,
 ) {
-  const closed = ["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(
-    q.state,
-  );
-  if (
-    !buyer &&
-    closed &&
-    !q.recipients.some((r) => (r.bid?.acceptedQuantity ?? 0) > 0)
-  )
+  const closed = [
+    "BUYER_ACCEPTED",
+    "IN_PRODUCTION",
+    "DELIVERED",
+    "CANCELLED",
+  ].includes(q.state);
+  const bids = q.recipients.flatMap((r) => (r.bid ? [r.bid] : []));
+  if (!buyer && closed && !bids.some((b) => b.acceptedQuantity > 0))
     return "Đã chốt xưởng khác";
-  return quoteStateLabels[q.state];
+  if (!buyer && closed && bids.every((b) => b.cancelledAt))
+    return "Phần của xưởng đã hủy";
+  return orderLabel(
+    q.state,
+    q.paid,
+    bids.some((b) => b.holds.some((h) => h.status === "HELD")),
+  );
 }
+// Shares cancelled with a refund; the buyer may ask for them again elsewhere.
+const missingQuantity = (q: Quote) =>
+  q.recipients.reduce(
+    (sum, r) => sum + (r.bid?.cancelledAt ? r.bid.acceptedQuantity : 0),
+    0,
+  );
 function dateValue(value: string) {
   return new Date(new Date(value).getTime() + 7 * 3600000)
     .toISOString()
@@ -168,13 +181,17 @@ function SplitOffers({
 }) {
   const offers = q.recipients.flatMap(({ name, bid, acceptingOrders }) =>
     // The server also refuses an expired offer, with a reason.
-    bid && acceptingOrders
+    bid && acceptingOrders && !bid.cancelledAt
       ? [{ id: bid.id, name, capacity: bid.quantity }]
       : [],
   );
   if (offers.length < 2) return null;
   return (
-    <SplitForm quantity={q.quantity} offers={offers} onSubmit={onSubmit} />
+    <SplitForm
+      quantity={q.quantity - missingQuantity(q)}
+      offers={offers}
+      onSubmit={onSubmit}
+    />
   );
 }
 export function QuoteBoard({
@@ -223,6 +240,25 @@ export function QuoteBoard({
     } finally {
       setBusy(false);
     }
+  }
+  // A new draft for what was refunded; the buyer still chooses when to send it.
+  async function requestMissing(q: Quote) {
+    const later = Date.now() + 30 * 864e5;
+    const ok = await save({
+      category: q.category,
+      description: q.description,
+      quantity: missingQuantity(q),
+      budget: null,
+      deadline:
+        Date.parse(q.deadline) > Date.now()
+          ? q.deadline
+          : new Date(later).toISOString(),
+    });
+    if (ok)
+      setMessages((previous) => ({
+        ...previous,
+        [q.id]: "Đã tạo bản nháp mới cho phần còn thiếu.",
+      }));
   }
   async function submitDraft(e: FormEvent<HTMLFormElement>, q?: Quote) {
     e.preventDefault();
@@ -296,29 +332,29 @@ export function QuoteBoard({
                 {statusLabel(q, buyer)} · {q.category} · {q.quantity} sản phẩm ·
                 Giao trước {formatDate(q.deadline)}
               </p>
-              {q.mockPaidAmount ? (
-                <p>Đã thanh toán mô phỏng · {formatVnd(q.mockPaidAmount)}</p>
-              ) : (
-                buyer &&
+              {q.paid && (
+                <p>
+                  Đã thanh toán mô phỏng
+                  {q.mockPaidAmount &&
+                    ` · tổng đã trả ${formatVnd(q.mockPaidAmount)}`}
+                </p>
+              )}
+              {buyer &&
+                q.due !== "0" &&
                 ["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(
                   q.state,
                 ) && (
                   <button onClick={() => save({ action: "pay" }, q)}>
-                    Thanh toán mô phỏng ·{" "}
-                    {BigInt(
-                      q.recipients.reduce(
-                        (sum, r) =>
-                          sum +
-                          (r.bid
-                            ? BigInt(r.bid.unitPrice) *
-                              BigInt(r.bid.acceptedQuantity)
-                            : BigInt(0)),
-                        BigInt(0),
-                      ),
-                    ).toLocaleString("vi-VN")}{" "}
-                    ₫
+                    Thanh toán mô phỏng · {formatVnd(q.due)}
                   </button>
-                )
+                )}
+              {buyer && missingQuantity(q) > 0 && (
+                <p>
+                  Còn thiếu {missingQuantity(q)} sản phẩm do phần đơn bị hủy.{" "}
+                  <button type="button" onClick={() => requestMissing(q)}>
+                    Tạo yêu cầu mới cho phần thiếu
+                  </button>
+                </p>
               )}
               {q.budget && <p>Ngân sách {formatVnd(q.budget)}</p>}
               {buyer && q.state === "DRAFT_REQUEST" && (
@@ -356,6 +392,19 @@ export function QuoteBoard({
                                 " · đã giao đủ"}
                             </p>
                           )}
+                          <ShareMoney
+                            bid={bid}
+                            buyer={buyer}
+                            onConfirm={() =>
+                              save({ action: "confirm", bidId: bid.id }, q)
+                            }
+                            onComplain={(note) =>
+                              save(
+                                { action: "complain", bidId: bid.id, note },
+                                q,
+                              )
+                            }
+                          />
                           {buyer && !acceptingOrders && (
                             <p className="text-sm">Xưởng hiện không nhận đơn</p>
                           )}
@@ -363,7 +412,9 @@ export function QuoteBoard({
                             <button
                               disabled={
                                 !acceptingOrders ||
-                                bid.quantity < q.quantity ||
+                                !!bid.cancelledAt ||
+                                bid.quantity <
+                                  q.quantity - missingQuantity(q) ||
                                 Date.parse(bid.completionDate) <= Date.now()
                               }
                               onClick={() =>
@@ -473,17 +524,24 @@ export function QuoteBoard({
               {!buyer &&
                 q.recipients.some(
                   (r) =>
-                    r.bid && r.bid.acceptedQuantity > r.bid.deliveredQuantity,
+                    r.bid &&
+                    !r.bid.cancelledAt &&
+                    r.bid.acceptedQuantity > r.bid.deliveredQuantity,
                 ) &&
                 (q.state === "BUYER_ACCEPTED" ? (
-                  <button onClick={() => save({ action: "start" }, q)}>
-                    Bắt đầu sản xuất
-                  </button>
+                  q.paid ? (
+                    <button onClick={() => save({ action: "start" }, q)}>
+                      Bắt đầu sản xuất
+                    </button>
+                  ) : (
+                    <p>Chờ người mua thanh toán rồi mới bắt đầu sản xuất.</p>
+                  )
                 ) : q.state === "IN_PRODUCTION" ? (
                   <button onClick={() => save({ action: "deliver" }, q)}>
                     Xác nhận đã giao hàng
                   </button>
                 ) : null)}
+              <OrderTimeline q={q} />
             </div>
           </article>
         ))}

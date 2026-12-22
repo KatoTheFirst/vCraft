@@ -50,15 +50,15 @@ Mỗi kịch bản tự tạo tài khoản riêng (đăng ký qua API). Mỗi fi
 3. Cả 2 xưởng được mời thấy đơn; **chào giá cùng lúc, cả hai đều thành công** (Đ-7).
 4. Người mua tải lại, thấy 2 chào giá; chốt bằng phiên bản cũ bị 409; chốt xưởng rẻ hơn bằng phiên bản mới thì được.
 5. Xưởng không được chọn thấy "Đã chốt xưởng khác" và không bắt đầu sản xuất được (403).
-6. Xưởng được chọn: bắt đầu sản xuất → giao hàng → người mua thanh toán giả lập (số tiền = đơn giá × số lượng).
-7. Trạng thái cuối `DELIVERED` nhất quán ở người mua, cả 2 xưởng và trong DB; trang người mua hiện "Đã giao hàng".
+6. Người mua thanh toán mô phỏng (tiền được giữ) → xưởng được chọn bắt đầu sản xuất → giao hàng.
+7. Trạng thái `DELIVERED` nhất quán ở người mua, cả 2 xưởng và trong DB; trang người mua hiện "Đã giao, chờ xác nhận", người mua xác nhận thì "Hoàn tất".
 
 ## Kịch bản B.1 — Chia đơn cho nhiều xưởng (`tests/e2e/shared-order.test.ts`)
 
 1. Đơn 120 sản phẩm; hai xưởng mỗi xưởng chỉ chào được 80. Chốt một xưởng nhận hết bị 409.
 2. Chia 70/50: tổng sai (110) bị 400; đúng thì đơn sang BUYER_ACCEPTED, mỗi xưởng thấy đúng phần của mình, người mua thấy cả hai.
 3. Một xưởng bắt đầu → IN_PRODUCTION; xưởng A giao phần của mình, đơn vẫn IN_PRODUCTION (người mua thấy "Đã giao 70"); xưởng B giao → DELIVERED.
-4. Thanh toán giả lập = 70 × 50.000 + 50 × 45.000.
+4. Số tiền đã trả = 70 × 50.000 + 50 × 45.000 (trả trước khi sản xuất).
 
 (Bất biến, kiểm tra tổng/vượt năng lực/đồng thời nằm trong `tests/edge/concurrency.test.ts`, các ca "B.1".)
 
@@ -68,7 +68,18 @@ Mỗi kịch bản tự tạo tài khoản riêng (đăng ký qua API). Mỗi fi
 - Kịch bản 2: mở URL của QR, thấy huy hiệu và 3 mốc đúng thứ tự; sửa 1 ký tự thì thấy cảnh báo. Chụp màn hình vào `test-results/` (đã loại khỏi git) để xem dấu tiếng Việt.
 - Kịch bản 3: tìm xưởng trên bản đồ, thấy liên kết "Xem đường đi" tới Google Maps; người mua bấm "Chọn xưởng"; xưởng còn lại thấy "Đã chốt xưởng khác".
 
-## Kết quả thực tế (21/12/2026)
+## Kịch bản giữ tiền trung gian (`tests/browser/escrow.spec.ts`)
+
+Đơn chia hai xưởng → thanh toán → xưởng A "Hiện không nhận đơn" → cấm A → phần A được hoàn → xưởng B giao → người mua xác nhận → B nhận tiền. Đặt `SHOTS=<thư mục>` để lưu ảnh từng bước.
+
+## Kết quả thực tế (22/12/2026)
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `npm test` có DB | 186 đạt, 0 lỗi, 0 skip |
+| `HEADED=1 npm run test:e2e:browser` (Edge có giao diện) | 11/11 đạt |
+
+## Kết quả cũ (21/12/2026)
 
 | Lệnh | Kết quả |
 | --- | --- |

@@ -233,8 +233,27 @@ test(
         bidId: await w.bidId(q),
       })
     ).json.data;
-    q = (await w.patch(w.artisan.call, q, { action: "start" })).json.data;
-    q = (await w.patch(w.artisan.call, q, { action: "deliver" })).json.data;
+    // Production now waits for payment, so an unpaid delivered order only exists
+    // as data from before escrow: build it directly.
+    await prisma().quoteBid.updateMany({
+      where: { requestId: q.id, acceptedQuantity: { gt: 0 } },
+      data: {
+        producedQuantity: 8,
+        deliveredQuantity: 8,
+        deliveredAt: new Date(),
+      },
+    });
+    await prisma().quoteRequest.update({
+      where: { id: q.id },
+      data: { state: "DELIVERED" },
+    });
+    q = {
+      ...q,
+      ...(await prisma().quoteRequest.findUniqueOrThrow({
+        where: { id: q.id },
+        select: { version: true },
+      })),
+    };
     const done = await w.patch(w.buyer.call, q, { action: "pay" });
     assert.equal(done.status, 200, "pay after delivery");
     assert.equal(done.json.data.state, "DELIVERED");

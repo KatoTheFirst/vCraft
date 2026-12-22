@@ -164,8 +164,12 @@ test(
     const lv = (await find(b.call))!.version;
     assert.equal((await patch(b.call, lv, { action: "start" })).status, 403);
 
-    // 6. Production, delivery, simulated payment.
-    const started = await patch(a.call, accepted.json.data.version, {
+    // 6. Simulated payment first (held), then production, delivery, confirmation.
+    const paid = await patch(buyer.call, accepted.json.data.version, {
+      action: "pay",
+    });
+    assert.equal(paid.status, 200, paid.text);
+    const started = await patch(a.call, paid.json.data.version, {
       action: "start",
     });
     assert.equal(started.status, 200, started.text);
@@ -175,10 +179,6 @@ test(
     });
     assert.equal(delivered.status, 200, delivered.text);
     assert.equal(delivered.json.data.state, "DELIVERED");
-    const paid = await patch(buyer.call, delivered.json.data.version, {
-      action: "pay",
-    });
-    assert.equal(paid.status, 200, paid.text);
 
     // 7. Same final state on both sides and in the database.
     for (const c of [buyer.call, a.call, b.call])
@@ -195,8 +195,16 @@ test(
     assert.equal(won.deliveredQuantity, quantity);
     assert.ok(
       (await buyer.call("/dashboard/buyer/quotes")).text.includes(
-        "Đã giao hàng",
+        "Đã giao, chờ xác nhận",
       ),
+    );
+    const confirmed = await patch(buyer.call, delivered.json.data.version, {
+      action: "confirm",
+      bidId: winner.id,
+    });
+    assert.equal(confirmed.status, 200, confirmed.text);
+    assert.ok(
+      (await buyer.call("/dashboard/buyer/quotes")).text.includes("Hoàn tất"),
     );
   },
 );

@@ -54,6 +54,10 @@ Tuổi ảnh tính theo thời gian sửa file vì `MediaAsset` không lưu ngà
 
 Để chạy kiểm thử HTTP, khởi động app với database kiểm thử riêng, thư mục ảnh kiểm thử riêng và SESSION_SECRET, rồi chạy npm test với TEST_DATABASE_URL trỏ cùng database và TEST_BASE_URL trỏ tới app đó. Bài kiểm thử tạo tài khoản và ảnh riêng cho từng lần chạy.
 
+## Giữ tiền trung gian và xử lý xưởng
+
+Tiền chỉ là **mô phỏng**. Người mua chốt xưởng → thanh toán, hệ thống giữ → xưởng sản xuất và báo giao → người mua xác nhận → giải ngân. Admin giải ngân hoặc hoàn tiền (có lý do) khi có khiếu nại, quá 7 ngày, hoặc xưởng bị cấm. Xưởng có bốn mức: đang hoạt động, hiện không nhận đơn, tạm khóa, cấm. Chi tiết: [docs/api.md](docs/api.md).
+
 ## Cơ sở dữ liệu Bát Tràng
 
 Schema chính nằm trong [prisma/schema.prisma](prisma/schema.prisma). Chạy `npm run db:migrate` trên database cần cài đặt hoặc nâng cấp, sau đó chạy `npm run db:seed` cho môi trường phát triển. Lịch sử migration bao gồm khóa ngoại, index và các trigger kiểm soát tổng phân bổ khi nhiều xưởng cùng nhận một đơn.

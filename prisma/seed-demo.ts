@@ -156,6 +156,19 @@ const workshops: {
     images: ["13"],
     note: "Thông tin chứng nhận chưa khớp với hồ sơ, đề nghị bổ sung (dữ liệu demo).",
   },
+  {
+    key: "gio-nom",
+    email: "nam.gionom.demo@example.test",
+    owner: "Ngô Văn Nam",
+    name: "Xưởng gốm Gió Nồm",
+    approval: "RESTRICTED",
+    isOpen: true,
+    lat: 20.97306,
+    lng: 105.91521,
+    story: "Xưởng làm chum vại và chậu men nâu, đang hoàn tất các đơn đã nhận.",
+    images: ["23"],
+    note: "Đang xác minh phản ánh giao hàng chậm (dữ liệu demo).",
+  },
 ];
 
 type Step = [title: string, photos: string[]];
@@ -432,6 +445,10 @@ const quotes: {
   invited: string[];
   bids: Bid[];
   paid?: boolean;
+  // C: the held money was already released, or the buyer says nothing arrived.
+  released?: boolean;
+  complaint?: string;
+  deliveredAt?: string;
 }[] = [
   {
     id: "demo-bg-1-dang-chao",
@@ -507,6 +524,66 @@ const quotes: {
     deadline: "2026-12-20",
     invited: ["lam-giang"],
     bids: [["lam-giang", 80, 700000, 80, 80, 80]],
+    paid: true,
+    released: true,
+    deliveredAt: "2026-12-12",
+  },
+  {
+    id: "demo-bg-6-xuong-ngung-nhan",
+    buyer: "ha",
+    description: "60 chậu men nâu cho sân quán trà.",
+    quantity: 60,
+    budget: 8000000,
+    category: "Chậu cây",
+    state: "IN_PRODUCTION",
+    deadline: "2027-02-05",
+    invited: ["gio-nom"],
+    bids: [["gio-nom", 60, 90000, 60]],
+    paid: true,
+  },
+  {
+    id: "demo-bg-7-cho-xac-nhan",
+    buyer: "tuan",
+    description: "40 ấm trà men lam làm quà hội nghị.",
+    quantity: 40,
+    budget: 25000000,
+    category: "Trà cụ",
+    state: "DELIVERED",
+    deadline: "2027-01-10",
+    invited: ["lam-giang"],
+    bids: [["lam-giang", 40, 520000, 40, 40, 40]],
+    paid: true,
+    deliveredAt: "2026-12-05",
+  },
+  {
+    id: "demo-bg-8-khieu-nai",
+    buyer: "ha",
+    description: "50 bình hoa men vàng nâu cho phòng khách sạn.",
+    quantity: 50,
+    budget: 20000000,
+    category: "Bình hoa",
+    state: "DELIVERED",
+    deadline: "2027-01-05",
+    invited: ["cuc-vang"],
+    bids: [["cuc-vang", 50, 350000, 50, 50, 50]],
+    paid: true,
+    deliveredAt: "2026-12-16",
+    complaint: "Đã quá ngày hẹn nhưng kiện hàng chưa tới.",
+  },
+  {
+    id: "demo-bg-9-chia-dang-giu",
+    buyer: "tuan",
+    description: "100 bộ bát đĩa men ngọc cho nhà hàng, chia hai xưởng.",
+    quantity: 100,
+    budget: 30000000,
+    category: "Đồ bàn ăn",
+    state: "IN_PRODUCTION",
+    deadline: "2027-02-25",
+    invited: ["lam-giang", "men-ngoc-song-hong"],
+    bids: [
+      ["lam-giang", 60, 240000, 60],
+      ["men-ngoc-song-hong", 60, 230000, 40],
+    ],
     paid: true,
   },
 ];
@@ -739,21 +816,46 @@ async function main() {
           acceptedQuantity: acc,
           producedQuantity: prod,
           deliveredQuantity: del,
+          deliveredAt:
+            acc > 0 && del === acc
+              ? new Date((q.deliveredAt ?? "2026-12-12") + "T09:00:00+07:00")
+              : null,
         },
       });
     }
     if (q.paid) {
+      const paidAt = new Date("2026-12-04T10:00:00+07:00");
       const total = q.bids.reduce(
-        (s, [, , unit, acc = 0]) => s + unit * acc,
+        (sum, [, , unit, acc = 0]) => sum + unit * acc,
         0,
       );
-      // updateMany + null guard: a rerun never overwrites a real payment.
-      await db.quoteRequest.updateMany({
-        where: { id: q.id, mockPaidAt: null },
-        data: {
-          mockPaidAt: new Date("2026-12-10T10:00:00+07:00"),
-          mockPaidAmount: total,
-        },
+      await db.$transaction(async (tx) => {
+        // updateMany + null guard: a rerun never overwrites a real payment.
+        const { count } = await tx.quoteRequest.updateMany({
+          where: { id: q.id, mockPaidAt: null },
+          data: { mockPaidAt: paidAt, mockPaidAmount: total },
+        });
+        if (!count) return;
+        const shares = await tx.quoteBid.findMany({
+          where: { requestId: q.id, acceptedQuantity: { gt: 0 } },
+        });
+        await tx.paymentHold.createMany({
+          data: shares.map((b) => ({
+            bidId: b.id,
+            amount: Number(b.unitPrice) * b.acceptedQuantity,
+            heldAt: paidAt,
+            ...(q.released && {
+              status: "RELEASED" as const,
+              settledAt: b.deliveredAt,
+              settledById: buyers[q.buyer as "tuan" | "ha"].id,
+              settleReason: "Người mua xác nhận đã nhận hàng",
+            }),
+            ...(q.complaint && {
+              disputedAt: new Date("2026-12-18T15:00:00+07:00"),
+              disputeNote: q.complaint,
+            }),
+          })),
+        });
       });
     }
   }
