@@ -77,7 +77,7 @@ Dashboard dùng sidebar trên desktop và lưới điều hướng hai cột ph�
 
 | Vai trò   | Đường dẫn                     | Nội dung                                                  |
 | --------- | ----------------------------- | --------------------------------------------------------- |
-| Nghệ nhân | `/dashboard/artisan`          | Doanh số — màn hình đang phát triển, không có số liệu giả |
+| Nghệ nhân | `/dashboard/artisan`          | Doanh số: giá trị đơn được chọn/đã giao, đơn theo trạng thái |
 | Nghệ nhân | `/dashboard/artisan/profile`  | Hồ sơ và liên kết trang trưng bày                         |
 | Nghệ nhân | `/dashboard/artisan/products` | Sản phẩm, lô, nhật ký và QR hiện có                       |
 | Nghệ nhân | `/dashboard/artisan/quotes`   | Yêu cầu báo giá hiện có                                   |
@@ -87,7 +87,7 @@ Dashboard dùng sidebar trên desktop và lưới điều hướng hai cột ph�
 
 `/dashboard/admin` chuyển tới `/admin`. Nghệ nhân truy cập `/dashboard/quotes` được chuyển sang mục báo giá mới, giữ số trang; khách hàng vẫn sử dụng trang cũ. Quyền tài khoản và điều kiện xưởng được duyệt vẫn được kiểm tra phía server. Quyết định duyệt/từ chối/khóa nằm trong trang chi tiết hồ sơ, không còn trên hàng danh sách. View đã đăng ký bao gồm các hồ sơ không ở trạng thái PENDING; API kiểm duyệt vẫn giữ hợp đồng lọc theo một trạng thái như trước.
 
-Tổng số tài khoản nghệ nhân, khách hàng và hồ sơ chờ duyệt dùng PostgreSQL thật. Lượt xem, người trực tuyến hiện tại và biểu đồ 10 ngày là **dữ liệu minh họa**, ghi nhãn riêng tại từng mục; không triển khai tracking. "Trực tuyến" dự kiến là hoạt động trong 5 phút gần nhất; biểu đồ biểu diễn đỉnh đồng thời mỗi ngày. Không dùng số liệu mock để quyết định nghiệp vụ.
+Trang `/admin` hiển thị số hộ đang hoạt động, số lô đã cấp QR, đơn báo giá theo tình trạng và biểu đồ, tất cả đọc từ PostgreSQL qua `GET /api/v1/admin/stats`. Không có theo dõi lượt xem hay người đang trực tuyến.
 
 Trang `/admin/news` đăng, sửa, hẹn giờ, ghim và xóa tin cộng đồng (xem [docs/api.md](docs/api.md)); ảnh bìa dùng dịch vụ upload 4.2.
 

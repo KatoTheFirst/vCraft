@@ -13,37 +13,14 @@ import {
 import { categories } from "@/lib/product-categories";
 import { catalogQuery, PAGE_SIZE } from "@/validations/catalog";
 
-const mockProducts: ArtisanProduct[] = Array.from({ length: 5 }, (_, i) => ({
-  id: `sample-${i}`,
-  name: "Bình gốm Bát Tràng",
-  price: "100000",
-  images: ["/images/binh_bat_trang.jpeg"],
-  story: "Sản phẩm minh họa cho không gian trưng bày của xưởng.",
-  mock: true,
-}));
 const heading =
   "border-t border-brand/60 pt-5 text-center font-sans text-2xl text-brand";
 function ProductGrid({ products }: { products: ArtisanProduct[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-      {products.map((product) =>
-        product.mock ? (
-          <article key={product.id} className="rounded-xl bg-white p-3">
-            <Image
-              src={product.images[0]}
-              alt={product.name}
-              width={260}
-              height={260}
-              className="aspect-square w-full rounded-lg object-cover"
-            />
-            <h3 className="text-sm font-normal">{product.name}</h3>
-            <p className="text-brand">100.000₫</p>
-            <p className="text-xs text-brand">Sản phẩm minh họa</p>
-          </article>
-        ) : (
-          <ProductCard key={product.id} product={product} />
-        ),
-      )}
+      {products.map((product) => (
+        <ProductCard key={product.id} product={product} />
+      ))}
     </div>
   );
 }
@@ -62,12 +39,8 @@ export default async function Artisan({
   });
   const query = parsed.success ? parsed.data : catalogQuery.parse({});
   const result = await publicArtisanProducts(slug, query.category, query.page);
-  const latest = result.latest.length ? result.latest : mockProducts;
-  const catalog = result.latest.length
-    ? result.items
-    : query.category
-      ? []
-      : mockProducts;
+  const latest = result.latest;
+  const catalog = result.items;
   const base = `/artisan/${encodeURIComponent(slug)}`;
   const pageUrl = (page: number) =>
     `${base}?${new URLSearchParams({ category: query.category, page: String(page) })}#products`;
@@ -100,10 +73,6 @@ export default async function Artisan({
                 ? "Đang mở cửa đón khách"
                 : "Chưa mở cửa đón khách"}
             </p>
-            <p className="text-xs italic text-brand">
-              Liên hệ minh họa: Địa chỉ xưởng tại Bát Tràng · 0123 456 789 ·
-              xuong@example.com
-            </p>
           </div>
         </header>
         <section>
@@ -126,7 +95,7 @@ export default async function Artisan({
                 {(
                   workshop.story ||
                   workshop.familyHistory ||
-                  "Khám phá những câu chuyện và nét đẹp của nghề gốm truyền thống. (Nội dung minh họa)"
+                  "Xưởng chưa cập nhật câu chuyện."
                 ).slice(0, 180)}
               </p>
               <details className="group relative open:pb-12">
@@ -142,12 +111,11 @@ export default async function Artisan({
                 <h2 className="text-brand text-center">Lịch sử gia đình</h2>
                 <p className="whitespace-pre-line leading-8 text-center">
                   {workshop.familyHistory ||
-                    "Nhiều thế hệ cùng gìn giữ và truyền lại tình yêu với đất và gốm. (Nội dung minh họa)"}
+                    "Xưởng chưa cập nhật lịch sử gia đình."}
                 </p>
                 <h2 className="text-brand text-center">Câu chuyện làm nghề</h2>
                 <p className="whitespace-pre-line leading-8 text-center">
-                  {workshop.story ||
-                    "Từ tạo hình đến nung men, mỗi công đoạn gửi gắm sự chăm chút của người thợ. (Nội dung minh họa)"}
+                  {workshop.story || "Xưởng chưa cập nhật câu chuyện làm nghề."}
                 </p>
                 {workshop.images.length > 1 && (
                   <div className="grid grid-cols-2 gap-3">
@@ -185,8 +153,7 @@ export default async function Artisan({
                   </div>
                 ) : (
                   <p className="rounded-lg border border-dashed border-clay bg-peach p-6 text-center">
-                    Vị trí chứng nhận minh họa — chưa có chứng nhận được cung
-                    cấp.
+                    Xưởng chưa cung cấp chứng nhận.
                   </p>
                 )}
               </details>
@@ -195,7 +162,13 @@ export default async function Artisan({
         </section>
         <section className="mt-8">
           <h2 className={heading}>Tác phẩm nổi bật</h2>
-          <ArtisanFeaturedProducts products={latest} />
+          {latest.length ? (
+            <ArtisanFeaturedProducts products={latest} />
+          ) : (
+            <p role="status" className="rounded-xl bg-white p-5">
+              Xưởng chưa đăng sản phẩm.
+            </p>
+          )}
         </section>
         <section className="mt-8">
           <h2 className={heading}>Bản đồ</h2>
@@ -203,7 +176,13 @@ export default async function Artisan({
         </section>
         <section className="mt-8">
           <h2 className={heading}>Sản phẩm mới</h2>
-          <ProductGrid products={latest.slice(0, 5)} />
+          {latest.length ? (
+            <ProductGrid products={latest.slice(0, 5)} />
+          ) : (
+            <p role="status" className="rounded-xl bg-white p-5">
+              Chưa có sản phẩm mới.
+            </p>
+          )}
         </section>
         <section id="products" className="mt-8 scroll-mt-28">
           <h2 className={heading}>Danh mục sản phẩm</h2>

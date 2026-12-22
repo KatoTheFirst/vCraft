@@ -309,6 +309,13 @@ test("route × role matrix", { skip }, async () => {
       {},
       [401, 403, 403, 403, 403, 403, 403, 415],
     ],
+    [
+      "Số liệu quản trị",
+      "GET",
+      "/api/v1/admin/stats",
+      undefined,
+      [401, 403, 403, 403, 403, 403, 403, 200],
+    ],
     // Account (buyers only) and public news.
     [
       "Đổi thông tin tài khoản (body rỗng)",

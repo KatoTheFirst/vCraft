@@ -259,3 +259,49 @@ test("2.2: bad input is stopped before sending; suggestions work by keyboard", a
   await box.press("Enter");
   await page.waitForURL("**/products/" + pid);
 });
+
+test("B.4: the overview shows the database counts; the product button opens the quote form", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  const pid = (
+    await owner.call("/api/v1/products", {
+      method: "POST",
+      json: product({ category: "Trà cụ" }),
+    })
+  ).json.data.id as string;
+  const admin = await newAdmin();
+  await signIn(page, admin.email);
+  await page.goto("/admin");
+  const db = prisma();
+  const kpi = (name: string) =>
+    page.getByRole("region", { name }).locator("p").first();
+  await expect(kpi("Hộ nghệ nhân đang hoạt động")).toHaveText(
+    (
+      await db.artisanProfile.count({
+        where: { approval: "APPROVED", user: { role: "ARTISAN" } },
+      })
+    ).toLocaleString("vi-VN"),
+  );
+  await expect(kpi("Lô đã cấp mã QR")).toHaveText(
+    (
+      await db.productionBatch.count({ where: { qrIssuedAt: { not: null } } })
+    ).toLocaleString("vi-VN"),
+  );
+  await page.getByRole("img", { name: /^Đã giao hàng:/ }).focus();
+  await expect(page.getByText(/^Đã giao hàng: \d+ đơn$/)).toBeVisible();
+  await page.getByRole("button", { name: "Làm mới số liệu" }).click();
+  await expect(
+    page.getByRole("button", { name: "Làm mới số liệu" }),
+  ).toBeEnabled();
+
+  const buyer = await newUser("BUYER");
+  await page.context().clearCookies();
+  await page.goto("/products/" + pid);
+  await page.getByRole("link", { name: "Yêu cầu báo giá" }).click();
+  await page.getByLabel("Tên đăng nhập").fill(buyer.email);
+  await page.getByLabel(/Mật khẩu/).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await page.waitForURL(/\/dashboard\/buyer\/quotes\?category=/);
+  await expect(page.getByLabel("Phân loại sản phẩm")).toHaveValue("Trà cụ");
+});

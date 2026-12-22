@@ -3,6 +3,7 @@ import {
   type PrismaClient,
   type Role,
   type Approval,
+  type QuoteState,
 } from "@prisma/client";
 import { Problem } from "../lib/endpoint";
 import { authorize } from "../lib/policy";
@@ -20,12 +21,18 @@ export async function listQuotes(
   client: PrismaClient,
   user: Actor,
   page: number,
+  only: { id?: string; states?: readonly QuoteState[] } = {},
 ) {
   const actor = participant(user);
   const scope =
     actor.role === "ARTISAN" ? { artisanId: actor.profile!.id } : undefined;
   const rows = await client.quoteRequest.findMany({
-    where: scope ? { recipients: { some: scope } } : { buyerId: actor.id },
+    where: {
+      ...(scope ? { recipients: { some: scope } } : { buyerId: actor.id }),
+      // Narrows the caller's own list only; it cannot widen it.
+      ...(only.id && { id: only.id }),
+      ...(only.states && { state: { in: [...only.states] } }),
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * 10,
     take: 11,

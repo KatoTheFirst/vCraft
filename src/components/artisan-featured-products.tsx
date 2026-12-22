@@ -7,7 +7,6 @@ import EmblaCarousel from "./embla/embla-carousel-slides";
 
 export type ArtisanProduct = ProductCardData & {
   story: string | null;
-  mock?: boolean;
 };
 function ArtisanFeaturedProductPanel({
   product,
@@ -38,21 +37,14 @@ function ArtisanFeaturedProductPanel({
             {product.name}
           </h3>
           <p className="whitespace-pre-line line-clamp-6 leading-8 italic text-center md:text-left">
-            {product.story ||
-              "Một tác phẩm gốm thủ công mang nét đẹp truyền thống. (Nội dung minh họa)"}
+            {product.story || "Xưởng chưa cập nhật câu chuyện sản phẩm."}
           </p>
-          {product.mock ? (
-            <p className="mt-auto text-sm text-brand text-center md:text-left">
-              Sản phẩm minh họa
-            </p>
-          ) : (
-            <Link
-              className="mt-auto pt-6 text-brand text-center md:text-left"
-              href={`/products/${product.id}`}
-            >
-              Xem thêm về sản phẩm
-            </Link>
-          )}
+          <Link
+            className="mt-auto pt-6 text-brand text-center md:text-left"
+            href={`/products/${product.id}`}
+          >
+            Xem thêm về sản phẩm
+          </Link>
         </div>
       </div>
     </div>

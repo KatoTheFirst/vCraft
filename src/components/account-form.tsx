@@ -4,7 +4,13 @@ import Link from "next/link";
 import { FieldError, ValidForm } from "./valid-form";
 import { schemaErrors } from "@/lib/form-errors";
 import { credentials, registration } from "@/validations/auth";
-export function AccountForm({ register = false }: { register?: boolean }) {
+export function AccountForm({
+  register = false,
+  next = "/dashboard",
+}: {
+  register?: boolean;
+  next?: string;
+}) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -41,7 +47,7 @@ export function AccountForm({ register = false }: { register?: boolean }) {
             );
             const body = await r.json();
             if (!r.ok) throw new Error(body.message);
-            location.assign(register ? "/login?registered=1" : "/dashboard");
+            location.assign(register ? "/login?registered=1" : next);
           } catch (error) {
             setMessage(
               error instanceof Error ? error.message : "Không thể kết nối.",
@@ -88,11 +94,6 @@ export function AccountForm({ register = false }: { register?: boolean }) {
           <input name="email" type="email" autoComplete="email" required />
           <FieldError name="email" />
         </label>
-        {!register && (
-          <p className="-mt-2 mb-2 border-b border-white/75 pb-[0.9rem] text-left text-[0.8rem] font-bold text-white">
-            Quên mật khẩu?
-          </p>
-        )}
         <label>
           Mật khẩu
           <input

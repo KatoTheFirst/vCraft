@@ -6,18 +6,11 @@ import { ValidForm, FieldError } from "./valid-form";
 import { schemaErrors } from "@/lib/form-errors";
 import { formatDate, formatVnd } from "@/lib/format";
 import { MoneyHint } from "./money-hint";
+import { quoteStateLabels } from "@/lib/quote-states";
 import { command, draft } from "@/validations/quotation";
 import type { listQuotes } from "@/services/quotations";
 import { categories } from "@/lib/product-categories";
 type Quote = Awaited<ReturnType<typeof listQuotes>>["items"][number];
-const labels = {
-  DRAFT_REQUEST: "Bản nháp",
-  SENT_TO_ARTISANS: "Đã gửi tới xưởng",
-  ARTISANS_BIDDING: "Đang chào giá",
-  BUYER_ACCEPTED: "Đã chốt xưởng",
-  IN_PRODUCTION: "Đang sản xuất",
-  DELIVERED: "Đã giao hàng",
-};
 // A workshop that was not chosen must not read "Đã chốt xưởng" as if it won.
 export function statusLabel(
   q: Pick<Quote, "state" | "recipients">,
@@ -32,7 +25,7 @@ export function statusLabel(
     !q.recipients.some((r) => (r.bid?.acceptedQuantity ?? 0) > 0)
   )
     return "Đã chốt xưởng khác";
-  return labels[q.state];
+  return quoteStateLabels[q.state];
 }
 function dateValue(value: string) {
   return new Date(new Date(value).getTime() + 7 * 3600000)
@@ -96,7 +89,8 @@ function DeadlineField({ initial }: { initial?: string }) {
     </label>
   );
 }
-function DraftFields({ q }: { q?: Quote }) {
+function DraftFields({ q, category }: { q?: Quote; category?: string }) {
+  const chosen = q?.category ?? category;
   return (
     <>
       <label>
@@ -104,9 +98,8 @@ function DraftFields({ q }: { q?: Quote }) {
         <select
           name="category"
           defaultValue={
-            q?.category &&
-            (categories as readonly string[]).includes(q.category)
-              ? q.category
+            chosen && (categories as readonly string[]).includes(chosen)
+              ? chosen
               : ""
           }
           required
@@ -168,15 +161,20 @@ function DraftFields({ q }: { q?: Quote }) {
 export function QuoteBoard({
   items,
   buyer,
+  openId,
+  newCategory,
 }: {
   items: Quote[];
   buyer: boolean;
+  openId?: string;
+  // Coming from a product page: open the new-request form on this category.
+  newCategory?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false),
     [pending, refresh] = useTransition(),
     [messages, setMessages] = useState<Record<string, string>>({});
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(openId ?? null);
   async function save(data: Record<string, unknown>, q?: Quote) {
     if (busy || pending) return false;
     const key = q?.id ?? "new";
@@ -218,10 +216,10 @@ export function QuoteBoard({
       <fieldset disabled={busy || pending}>
         <legend>{buyer ? "Mua sỉ" : "Chào giá và tiến độ"}</legend>
         {buyer && (
-          <details>
+          <details open={!!newCategory}>
             <summary>Tạo yêu cầu mua sỉ</summary>
             <ValidForm check={draftCheck} onSubmit={(e) => submitDraft(e)}>
-              <DraftFields />
+              <DraftFields category={newCategory} />
               <button>Lưu bản nháp</button>
               <p role="status">{messages.new}</p>
             </ValidForm>

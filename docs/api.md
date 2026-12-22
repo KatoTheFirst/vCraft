@@ -290,3 +290,7 @@ PATCH /api/v1/quotes/{id} hỗ trợ action pay cùng version. Buyer sở hữu 
 ## Gợi ý tìm kiếm (2.2)
 
 `GET /api/v1/suggestions?q=` (công khai, tối đa 120 ký tự): tối đa 5 sản phẩm và 5 xưởng đang công khai, khớp theo tên sản phẩm, tên xưởng hoặc tên làng nghề. `data` là mảng `{ href, label }`.
+
+## Số liệu quản trị (B.4)
+
+`GET /api/v1/admin/stats` (chỉ ADMIN, không cache): `activeWorkshops`, `pending`, `artisans`, `buyers`, `qrBatches`, và ba chuỗi `{ key, label, value }`: `workshops` (theo trạng thái duyệt), `quotes` (theo trạng thái đơn), `qrByMonth` (6 tháng gần nhất, giờ Việt Nam).
