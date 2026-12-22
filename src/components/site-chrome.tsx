@@ -101,11 +101,16 @@ export function SiteFooter() {
           </ul>
         </nav>
         <div>
-          <strong>Liên hệ</strong>
-          <ul className="m-0 mt-2 list-none space-y-1 p-0">
-            <li className="break-words">Email: abc.vcraft@gmail.com</li>
-            <li>LH: 0123 456 789</li>
-          </ul>
+          <strong>Đồ án môn học – Nhóm 9</strong>
+          <p className="m-0 mt-2">
+            <a
+              href="https://github.com/KatoTheFirst/vCraft"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Mã nguồn trên GitHub
+            </a>
+          </p>
         </div>
       </div>
     </footer>

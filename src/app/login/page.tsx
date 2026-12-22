@@ -20,9 +20,16 @@ export default async function Login({
         <p className="m-0 rounded-lg bg-[#24130f]/75 px-3 py-2 text-center text-[0.75rem] text-white md:text-left md:text-[0.8rem]">
           vCraft - Làng gốm trực tuyến
           <br />
-          Email: abc.vcraft@gmail.com
+          Đồ án môn học – Nhóm 9
           <br />
-          LH: 0123 456 789
+          <a
+            href="https://github.com/KatoTheFirst/vCraft"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-white!"
+          >
+            Mã nguồn trên GitHub
+          </a>
         </p>
       </div>
       <div className="relative z-1 m-0 flex min-h-0 w-full max-w-[21.5rem] flex-col justify-start bg-brand px-6 pt-10 pb-7 md:ml-auto md:min-h-screen md:w-[min(36rem,58%)] md:max-w-none md:px-[clamp(2rem,7vw,7rem)] md:py-[clamp(2rem,7vw,6rem)]">
