@@ -1,6 +1,6 @@
+import { formatDate } from "@/lib/format";
 import Image from "next/image";
-export const vnDate = (d: Date) =>
-  d.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+export const vnDate = formatDate;
 // Logs arrive already ordered by occurredAt; the index is the step number.
 export function Timeline({
   logs,

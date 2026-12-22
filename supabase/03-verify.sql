@@ -35,3 +35,9 @@ WHERE relnamespace='public'::regnamespace AND relname IN
  ('User','CraftVillage','ArtisanProfile','Product','ProductionBatch','ProductionLog',
   'QuoteRequest','QuoteRecipient','QuoteBid','CommunityNews','LoginSession','AuthAttempt','MediaAsset')
 ORDER BY relname;
+
+-- Migration 202612220001: cả hai dòng phải có, MediaAsset.artisanId cho phép NULL.
+SELECT table_name, column_name, is_nullable FROM information_schema.columns
+WHERE table_schema='public' AND (table_name, column_name) IN
+ (('CommunityNews','category'), ('MediaAsset','artisanId'))
+ORDER BY table_name;

@@ -6,34 +6,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { landingContent } from "@/services/home";
 
-const fallbackProducts = [
-  {
-    id: "demo-coc-men-lam",
-    name: "Lọ gốm Hoa Sen",
-    category: "Gốm trang trí",
-    story: "Sản phẩm thủ công hoàn thiện theo từng mẻ nhỏ.",
-    images: [],
-    artisan: { name: "Xưởng gốm Bát Tràng" },
-  },
-];
-
-const fallbackNews = [
-  {
-    id: "welcome",
-    title: "What is Lorem Ipsum?",
-    content:
-      "Khám phá câu chuyện nghề, những người thợ và các sản phẩm gốm được làm tại Bát Tràng.",
-    imageUrl: null as string | null,
-  },
-];
-
 export default async function Home() {
   const [{ products, news }, mapArtisans] = await Promise.all([
     landingContent(),
     publicMapArtisans(),
   ]);
-  const displayedProducts = products.length > 0 ? products : fallbackProducts;
-  const displayedNews = news.length > 0 ? news : fallbackNews;
 
   return (
     <div className="overflow-hidden bg-peach text-[#70483c]">
@@ -85,7 +62,11 @@ export default async function Home() {
             Những sản phẩm được tuyển chọn từ các xưởng đang hoạt động trong
             làng nghề.
           </p>
-          <FeaturedProductsCarousel products={displayedProducts} />
+          {products.length ? (
+            <FeaturedProductsCarousel products={products} />
+          ) : (
+            <p role="status">Chưa có sản phẩm nào được công khai.</p>
+          )}
         </section>
 
         <section className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center">
@@ -102,7 +83,12 @@ export default async function Home() {
         >
           <SectionHeading>Tin tức</SectionHeading>
           <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-4 md:grid-cols-3">
-            {displayedNews.map((item, index) => (
+            {!news.length && (
+              <p role="status" className="col-span-full">
+                Chưa có tin tức.
+              </p>
+            )}
+            {news.map((item, index) => (
               <article
                 className={
                   index === 0
@@ -127,13 +113,11 @@ export default async function Home() {
                 </figure>
                 <div>
                   <h3>
-                    <Link href={news.length ? `/news/${item.id}` : "/news"}>
-                      {item.title}
-                    </Link>
+                    <Link href={`/news/${item.id}`}>{item.title}</Link>
                   </h3>
                   <p>{item.content.slice(0, 240)}</p>
                   <Link
-                    href={news.length ? `/news/${item.id}` : "/news"}
+                    href={`/news/${item.id}`}
                     className="inline-block rounded px-3 py-[0.4rem] bg-brand text-[#fff8f5] text-xs no-underline"
                   >
                     &gt;&gt; Xem thêm

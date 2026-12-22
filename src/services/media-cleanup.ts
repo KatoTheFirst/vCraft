@@ -3,7 +3,11 @@ import path from "node:path";
 import type { PrismaClient } from "@prisma/client";
 type Client = Pick<
   PrismaClient,
-  "artisanProfile" | "product" | "productionLog" | "mediaAsset"
+  | "artisanProfile"
+  | "product"
+  | "productionLog"
+  | "mediaAsset"
+  | "communityNews"
 >;
 const FILE = /^([a-f0-9-]{36})-(web|thumb)\.webp$/;
 const ID = /^\/media\/([a-f0-9-]{36})\/web$/;
@@ -11,17 +15,20 @@ const ID = /^\/media\/([a-f0-9-]{36})\/web$/;
 // shortcut: loads every reference into memory, fine for one village; page it
 // if the tables reach hundreds of thousands of rows.
 export async function referencedIds(client: Client) {
-  const [profiles, products, logs] = await Promise.all([
+  const [profiles, products, logs, news] = await Promise.all([
     client.artisanProfile.findMany({
       select: { images: true, certificates: true },
     }),
     client.product.findMany({ select: { images: true } }),
     client.productionLog.findMany({ select: { images: true } }),
+    client.communityNews.findMany({ select: { imageUrl: true } }),
   ]);
   const urls = [
     ...profiles.flatMap((p) => [...p.images, ...p.certificates]),
     ...products.flatMap((p) => p.images),
     ...logs.flatMap((l) => l.images),
+    // Drafts and scheduled articles count: their pictures are still wanted.
+    ...news.flatMap((n) => (n.imageUrl ? [n.imageUrl] : [])),
   ];
   return new Set(urls.map((u) => ID.exec(u)?.[1]).filter(Boolean) as string[]);
 }

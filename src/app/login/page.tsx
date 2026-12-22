@@ -1,9 +1,10 @@
 import { AccountForm } from "@/components/account-form";
 import Link from "next/link";
+import { returnPath } from "@/lib/return-path";
 export default async function Login({
   searchParams,
 }: {
-  searchParams: Promise<{ registered?: string }>;
+  searchParams: Promise<{ registered?: string; next?: string }>;
 }) {
   return (
     <div
@@ -39,7 +40,7 @@ export default async function Login({
             Đã tạo tài khoản. Bạn có thể đăng nhập.
           </p>
         )}
-        <AccountForm />
+        <AccountForm next={returnPath((await searchParams).next)} />
       </div>
     </div>
   );

@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   directionsUrl,
+  distanceKm,
+  filterArtisans,
+  formatDistance,
   hasPosition,
   type MapArtisan,
 } from "../src/components/maps/types";
@@ -53,4 +56,47 @@ test("directions link is a fixed Google Maps URL with only api and destination",
   assert.deepEqual([...odd.searchParams.keys()].sort(), ["api", "destination"]);
   assert.equal(odd.searchParams.get("api"), "1");
   assert.equal(odd.hash, "");
+});
+
+test("distance is the great-circle distance", () => {
+  const hanoi = { latitude: 21.0285, longitude: 105.8542 };
+  const hcm = { latitude: 10.8231, longitude: 106.6297 };
+  assert.ok(Math.abs(distanceKm(hanoi, hcm) - 1137) < 5);
+  assert.equal(distanceKm(hanoi, hanoi), 0);
+  assert.equal(formatDistance(0.45), "450 m");
+  assert.equal(formatDistance(12.34), "12,3 km");
+});
+test("map filters combine, and a start point sorts nearest first", () => {
+  const shop = (id: string, extra: Partial<MapArtisan>) => ({
+    ...at(21, 105.9),
+    id,
+    slug: id,
+    name: id,
+    ...extra,
+  });
+  const all = [
+    shop("xa", { latitude: 22, isOpen: true, categories: ["Trà cụ"] }),
+    shop("khong-toa-do", { latitude: null, isOpen: true, categories: [] }),
+    shop("gan", { isOpen: false, categories: ["Trà cụ", "Bình hoa"] }),
+  ];
+  const ids = (f: Parameters<typeof filterArtisans>[1]) =>
+    filterArtisans(all, f).map((a) => a.id);
+  assert.deepEqual(ids({}), ["xa", "khong-toa-do", "gan"]);
+  assert.deepEqual(ids({ openOnly: true }), ["xa", "khong-toa-do"]);
+  assert.deepEqual(ids({ category: "Trà cụ" }), ["xa", "gan"]);
+  assert.deepEqual(ids({ category: "Trà cụ", openOnly: true }), ["xa"]);
+  assert.deepEqual(ids({ origin: { latitude: 21, longitude: 105.9 } }), [
+    "gan",
+    "xa",
+    "khong-toa-do",
+  ]);
+});
+test("a picked start point is added to the directions link", () => {
+  const url = new URL(
+    directionsUrl(
+      { latitude: 20.9, longitude: 105.9 },
+      { latitude: 21, longitude: 105 },
+    ),
+  );
+  assert.equal(url.searchParams.get("origin"), "21,105");
 });

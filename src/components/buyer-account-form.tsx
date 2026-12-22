@@ -1,6 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { FieldError, ValidForm } from "./valid-form";
+import { schemaErrors } from "@/lib/form-errors";
+import { formatPhone } from "@/lib/format";
+import { accountInfo, accountPassword } from "@/validations/account";
 export function BuyerAccountForm({
   account,
 }: {
@@ -13,8 +17,14 @@ export function BuyerAccountForm({
   return (
     <div className="space-y-6">
       {([false, true] as const).map((password) => (
-        <form
+        <ValidForm
           key={String(password)}
+          check={(form) =>
+            schemaErrors(
+              password ? accountPassword : accountInfo,
+              Object.fromEntries(new FormData(form)),
+            )
+          }
           onSubmit={async (e) => {
             e.preventDefault();
             if (busy) return;
@@ -69,6 +79,7 @@ export function BuyerAccountForm({
                     required
                     maxLength={128}
                   />
+                  <FieldError name="currentPassword" />
                 </label>
                 <label>
                   Mật khẩu mới
@@ -80,6 +91,7 @@ export function BuyerAccountForm({
                     minLength={10}
                     maxLength={72}
                   />
+                  <FieldError name="newPassword" />
                 </label>
                 <p className="text-sm">
                   Ít nhất 10 ký tự, có chữ và số; tối đa 72 byte.
@@ -93,6 +105,7 @@ export function BuyerAccountForm({
                     required
                     maxLength={128}
                   />
+                  <FieldError name="confirmPassword" />
                 </label>
               </>
             ) : (
@@ -107,6 +120,7 @@ export function BuyerAccountForm({
                     maxLength={100}
                     defaultValue={account.name}
                   />
+                  <FieldError name="name" />
                 </label>
                 <label>
                   Email
@@ -124,8 +138,9 @@ export function BuyerAccountForm({
                     type="tel"
                     autoComplete="tel"
                     required
-                    defaultValue={account.phone ?? ""}
+                    defaultValue={formatPhone(account.phone ?? "")}
                   />
+                  <FieldError name="phone" />
                 </label>
               </>
             )}
@@ -138,7 +153,7 @@ export function BuyerAccountForm({
             </button>
             <p role="status">{password ? passwordMessage : infoMessage}</p>
           </fieldset>
-        </form>
+        </ValidForm>
       ))}
     </div>
   );

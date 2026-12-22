@@ -8,7 +8,12 @@ export default async function NewsArticlePage({
 }: PageProps<"/news/[id]">) {
   const article = await publicNewsDetail((await params).id);
   if (!article) notFound();
-  const date = newsDisplayDate(article);
+  // A scheduled article first appears at publishedAt, not when it was typed.
+  const shown = {
+    createdAt: article.publishedAt ?? article.createdAt,
+    updatedAt: article.updatedAt,
+  };
+  const date = newsDisplayDate(shown);
   return (
     <div className="bg-peach p-4 md:p-8">
       <Link href="/news" className="text-brand">
@@ -21,7 +26,7 @@ export default async function NewsArticlePage({
         <div className="mb-8 border-b border-clay/40 pb-5 text-sm text-brand">
           <p>Tác giả: {article.author.name}</p>
           <p>
-            {article.updatedAt > article.createdAt ? "Cập nhật" : "Ngày đăng"}:{" "}
+            {shown.updatedAt > shown.createdAt ? "Cập nhật" : "Ngày đăng"}:{" "}
             <time dateTime={date.toISOString()}>
               {date.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
             </time>

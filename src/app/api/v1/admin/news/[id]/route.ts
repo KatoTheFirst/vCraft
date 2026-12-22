@@ -1,0 +1,51 @@
+import { db } from "@/lib/db";
+import { endpoint, input } from "@/lib/endpoint";
+import { json } from "@/lib/http";
+import { currentUser } from "@/services/auth";
+import {
+  deleteNews,
+  pinNews,
+  readNews,
+  updateNews,
+} from "@/services/news-admin";
+type Context = RouteContext<"/api/v1/admin/news/[id]">;
+export function GET(req: Request, ctx: Context) {
+  return endpoint(req, async () =>
+    json(
+      200,
+      "Thành công",
+      await readNews(db, await currentUser(), (await ctx.params).id),
+    ),
+  );
+}
+export function PUT(req: Request, ctx: Context) {
+  return endpoint(req, async () => {
+    const user = await currentUser();
+    const { id } = await ctx.params;
+    return json(
+      200,
+      "Đã lưu bài viết.",
+      await updateNews(db, user, id, await input(req)),
+    );
+  });
+}
+// Pin or unpin only.
+export function PATCH(req: Request, ctx: Context) {
+  return endpoint(req, async () => {
+    const user = await currentUser();
+    const { id } = await ctx.params;
+    return json(
+      200,
+      "Đã cập nhật.",
+      await pinNews(db, user, id, await input(req)),
+    );
+  });
+}
+export function DELETE(req: Request, ctx: Context) {
+  return endpoint(req, async () => {
+    const user = await currentUser();
+    const { id } = await ctx.params;
+    await deleteNews(db, user, id, await input(req));
+    return json(200, "Đã xóa bài viết.");
+  });
+}

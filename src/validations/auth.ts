@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { normalizePhone } from "@/lib/format";
 // Trim and lowercase before the email check, otherwise padded input is rejected.
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 export const credentials = z
@@ -10,7 +11,16 @@ export const registration = credentials
     name: z.string().trim().min(2).max(100),
     phone: z
       .string()
-      .regex(/^(?:0|\+84)[1-9]\d{8}$/, "Số điện thoại Việt Nam không hợp lệ."),
+      // Separators between digits only; padded input is still refused.
+      .transform((v) => (v === v.trim() ? normalizePhone(v) : v))
+      .pipe(
+        z
+          .string()
+          .regex(
+            /^(?:0|\+84)[1-9]\d{8}$/,
+            "Số điện thoại Việt Nam không hợp lệ.",
+          ),
+      ),
     role: z.enum(["ARTISAN", "BUYER"]),
     password: z
       .string()

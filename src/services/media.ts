@@ -6,6 +6,7 @@ import path from "node:path";
 import type { Approval, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { Problem } from "@/lib/endpoint";
+import { publishedNewsWhere } from "@/repositories/news";
 import { throttle } from "./rate-limit";
 export const purposes = [
   "workshop",
@@ -14,6 +15,9 @@ export const purposes = [
   "production-log",
 ] as const;
 export type Purpose = (typeof purposes)[number];
+// "news" images belong to no workshop and are only uploaded by admins, so it is
+// deliberately not in the list the workshop upload route accepts.
+export type StoredPurpose = Purpose | "news";
 const formats: Record<string, string> = {
   jpeg: "image/jpeg",
   png: "image/png",
@@ -24,6 +28,7 @@ const formats: Record<string, string> = {
 export const UPLOAD_REQUESTS_PER_15_MIN = 20;
 export const MEDIA_QUOTA_PENDING = 30;
 export const MEDIA_QUOTA_APPROVED = 600;
+export const MEDIA_QUOTA_NEWS = 600;
 const quota = (approval: Approval) =>
   approval === "APPROVED" ? MEDIA_QUOTA_APPROVED : MEDIA_QUOTA_PENDING;
 // 409: the request is valid, but conflicts with what the workshop already stores.
@@ -61,6 +66,15 @@ export async function admitUpload(artisanId: string) {
 async function saveWithinQuota(rows: Prisma.MediaAssetCreateManyInput[]) {
   const artisanId = rows[0].artisanId;
   await db.$transaction(async (tx) => {
+    if (!artisanId) {
+      // No workshop row to lock: serialize admin uploads on an advisory lock.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('news-media'))`;
+      const used = await tx.mediaAsset.count({ where: { artisanId: null } });
+      if (used + rows.length > MEDIA_QUOTA_NEWS)
+        throw new Problem(409, `Kho ảnh tin tức đã đầy (${used} ảnh).`);
+      await tx.mediaAsset.createMany({ data: rows });
+      return;
+    }
     const [p] = await tx.$queryRaw<{ approval: Approval }[]>`
       SELECT approval FROM "ArtisanProfile" WHERE id = ${artisanId} FOR UPDATE`;
     overQuota(
@@ -82,7 +96,11 @@ function filename(id: string, variant: string) {
   return path.join(root(), id + "-" + variant + ".webp");
 }
 export class ImageUploadService {
-  async upload(artisanId: string, purpose: Purpose, files: File[]) {
+  async upload(
+    artisanId: string | null,
+    purpose: StoredPurpose,
+    files: File[],
+  ) {
     if (!files.length || files.length > 6)
       throw new Problem(400, "Chọn từ 1 đến 6 ảnh.");
     const written: string[] = [];
@@ -191,8 +209,20 @@ export async function mediaBytes(
     },
   });
   if (!asset) return null;
-  const a = asset.artisan;
   const url = "/media/" + id + "/web";
+  // Decided before any owner check: a news image has no owner, and "no owner"
+  // must never compare equal to "not signed in".
+  if (asset.purpose === "news") {
+    const published =
+      isAdmin ||
+      !!(await db.communityNews.findFirst({
+        where: { imageUrl: url, ...publishedNewsWhere() },
+        select: { id: true },
+      }));
+    return published ? readFile(filename(id, variant)) : null;
+  }
+  const a = asset.artisan;
+  if (!a || !asset.artisanId) return null;
   const onProfile = a.images.includes(url) || a.certificates.includes(url);
   // Admins review photos and certificates attached to any workshop profile (7.1).
   if (a.userId !== ownerId && !(isAdmin && onProfile)) {

@@ -25,7 +25,6 @@ export const dashboardNavigation = {
   admin: [
     { href: "/admin", label: "Tổng quan", icon: "chart" },
     { href: "/admin/workshops", label: "Quản lý nghệ nhân", icon: "people" },
-    { href: "/admin/homepage", label: "Nội dung trang chủ", icon: "home" },
     { href: "/admin/news", label: "Tin tức", icon: "document" },
   ],
 } as const;

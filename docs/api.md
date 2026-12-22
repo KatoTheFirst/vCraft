@@ -268,8 +268,32 @@ Ví dụ: `GET /api/v1/news?q=g%E1%BB%91m`
 
 Từ khóa sai trả 400; lỗi nội bộ trả 500 với thông báo chung. Phản hồi lỗi giữ hợp đồng `{ status: "error", message, data: null }`.
 
-Các trang HTML `/news` và `/news/{id}` đọc service trực tiếp trên server. Chưa có endpoint JSON `GET /api/v1/news/{id}`. Trang đọc bài hiển thị tác giả, nội dung và thời điểm muộn hơn giữa `createdAt`/`updatedAt` theo giờ Việt Nam; bài thiếu, nháp hoặc hẹn xuất bản trong tương lai trả 404. Ba mục Thông báo, Sự kiện, Giới thiệu hiện dùng cùng danh sách mới nhất; chưa có bộ lọc category hoặc API xuất bản tin mới.
+Các trang HTML `/news` và `/news/{id}` đọc service trực tiếp trên server. Chưa có endpoint JSON `GET /api/v1/news/{id}`. Trang đọc bài hiển thị tác giả, nội dung và thời điểm muộn hơn giữa `createdAt`/`updatedAt` theo giờ Việt Nam; bài thiếu, nháp hoặc hẹn xuất bản trong tương lai trả 404. Tin ghim đứng đầu. Mỗi mục Thông báo, Sự kiện, Giới thiệu trên `/news` chỉ hiện bài thuộc loại đó; mục không có bài thì ẩn.
+
+## Quản trị tin tức (7.2)
+
+Chỉ ADMIN; yêu cầu ghi kiểm tra Origin như các API khác.
+
+| Method và URL | Body | Kết quả |
+|---|---|---|
+| GET /api/v1/admin/news?page= | — | 200, page, hasNext, items (20 bài, gồm cả nháp và hẹn giờ) |
+| POST /api/v1/admin/news | title (2–160), content (1–10000), category (`NOTICE`/`EVENT`/`INTRO`), imageUrl (hoặc null), status (`draft`/`publish`/`schedule`), publishAt (ISO, bắt buộc khi hẹn giờ, phải ở tương lai) | 201 |
+| GET /api/v1/admin/news/{id} | — | 200 |
+| PUT /api/v1/admin/news/{id} | như POST, thêm `version` = updatedAt đang xem | 200; 409 nếu bài đã đổi |
+| PATCH /api/v1/admin/news/{id} | `{ "pinned": true }` | 200; không đổi updatedAt |
+| DELETE /api/v1/admin/news/{id} | `{ "version": "..." }` | 200; 409 nếu bài đã đổi |
+| POST /api/v1/admin/news/images | multipart, đúng 1 trường `files` | 201, như /api/v1/uploads |
+
+`imageUrl` chỉ nhận ảnh do admin tải lên hoặc đường dẫn nội bộ `/images/...`. Ảnh tải lên chỉ công khai khi có bài đã đăng dùng nó. Nội dung hiển thị dạng văn bản, giữ xuống dòng, không dựng HTML. Sửa bài đã đăng giữ nguyên thời điểm đăng đầu tiên.
 
 Sản phẩm có một category chính và danh sách extraCategories tùy chọn (tối đa 19 mục). Form xưởng nhận các tên phân cách bằng dấu phẩy. Phân phối báo giá xét cả phân loại chính lẫn phụ.
 
 PATCH /api/v1/quotes/{id} hỗ trợ action pay cùng version. Buyer sở hữu đơn có thể thanh toán mô phỏng một lần từ BUYER_ACCEPTED trở đi. Server tính số tiền VND bằng tổng đơn giá nhân số lượng đã chốt của từng xưởng và lưu mockPaidAmount, mockPaidAt. Luồng sản xuất và giao hàng vẫn hoạt động độc lập với mô phỏng.
+
+## Gợi ý tìm kiếm (2.2)
+
+`GET /api/v1/suggestions?q=` (công khai, tối đa 120 ký tự): tối đa 5 sản phẩm và 5 xưởng đang công khai, khớp theo tên sản phẩm, tên xưởng hoặc tên làng nghề. `data` là mảng `{ href, label }`.
+
+## Số liệu quản trị (B.4)
+
+`GET /api/v1/admin/stats` (chỉ ADMIN, không cache): `activeWorkshops`, `pending`, `artisans`, `buyers`, `qrBatches`, và ba chuỗi `{ key, label, value }`: `workshops` (theo trạng thái duyệt), `quotes` (theo trạng thái đơn), `qrByMonth` (6 tháng gần nhất, giờ Việt Nam).

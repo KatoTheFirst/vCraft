@@ -25,7 +25,12 @@ test("news search is bounded, literal, case-insensitive and stably sorted", asyn
   } as unknown as Parameters<typeof recentNews>[0];
   await recentNews(client, "gốm%_", 99);
   assert.equal(args?.take, 10);
-  assert.deepEqual(args?.orderBy, [{ publishedAt: "desc" }, { id: "asc" }]);
+  // 7.2: pinned articles come first.
+  assert.deepEqual(args?.orderBy, [
+    { pinned: "desc" },
+    { publishedAt: "desc" },
+    { id: "asc" },
+  ]);
   assert.deepEqual(args?.where?.OR, [
     { title: { contains: "gốm\\%\\_", mode: "insensitive" } },
     { content: { contains: "gốm\\%\\_", mode: "insensitive" } },

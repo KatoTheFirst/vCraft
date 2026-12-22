@@ -6,7 +6,7 @@ export async function publicMapArtisans(slug?: string): Promise<MapArtisan[]> {
   const result: MapArtisan[] = [];
   let cursor: string | undefined;
   for (;;) {
-    const batch: MapArtisan[] = await db.artisanProfile.findMany({
+    const batch = await db.artisanProfile.findMany({
       where: { ...visible, ...(slug ? { slug } : {}) },
       select: {
         id: true,
@@ -15,12 +15,26 @@ export async function publicMapArtisans(slug?: string): Promise<MapArtisan[]> {
         latitude: true,
         longitude: true,
         village: { select: { name: true } },
+        isOpen: true,
+        products: {
+          where: { published: true },
+          select: { category: true, extraCategories: true },
+        },
       },
       orderBy: { id: "asc" },
       take: 200,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
-    result.push(...batch);
+    result.push(
+      ...batch.map(({ products, ...a }) => ({
+        ...a,
+        categories: [
+          ...new Set(
+            products.flatMap((p) => [p.category, ...p.extraCategories]),
+          ),
+        ],
+      })),
+    );
     if (batch.length < 200) break;
     cursor = batch[batch.length - 1].id;
   }

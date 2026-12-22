@@ -187,3 +187,175 @@ test("scenario 3: buyer picks a workshop on the quotes page; the other workshop 
   await other.goto("/dashboard/artisan/quotes");
   await expect(other.getByText("Đã chốt xưởng khác").first()).toBeVisible();
 });
+
+test("7.2: admin writes, pins and deletes a news article in the browser", async ({
+  page,
+}) => {
+  const admin = await newAdmin();
+  const title = "Hỗ trợ làng nghề " + randomUUID().slice(0, 8);
+  await signIn(page, admin.email);
+  await page.goto("/admin/news/new");
+  await page.getByLabel("Tiêu đề bài viết").fill(title);
+  await page.getByLabel("Phân loại").selectOption({ label: "Sự kiện" });
+  await page.getByLabel("Tải ảnh bìa").setInputFiles({
+    name: "bia.png",
+    mimeType: "image/png",
+    buffer: await png(64),
+  });
+  await expect(page.getByText("Đã chọn 1 ảnh")).toBeVisible();
+  await page.getByLabel("Nội dung bài viết").fill("Dòng một\nDòng hai");
+  await page.getByLabel("Trạng thái").selectOption({ label: "Đăng ngay" });
+  await page.getByRole("button", { name: "Xem trước" }).click();
+  await expect(page.getByLabel("Bản xem trước")).toContainText("Dòng hai");
+  await page.getByRole("button", { name: "Tiếp tục chỉnh sửa" }).click();
+  await page.getByRole("button", { name: "Lưu bài viết" }).click();
+  await page.waitForURL(/\/admin\/news$/);
+  const row = page.locator("li.card").filter({ hasText: title });
+  await row.getByRole("button", { name: "Ghim" }).click();
+  await expect(row).toContainText("Đang ghim");
+  await page.goto("/news");
+  await expect(page.getByText(title).first()).toBeVisible();
+  await page.goto("/admin/news");
+  await row.getByRole("button", { name: "Xóa" }).click();
+  await page.getByRole("button", { name: "Xác nhận xóa" }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test("2.2: bad input is stopped before sending; suggestions work by keyboard", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  const name = "Lọ " + randomUUID().slice(0, 8);
+  const pid = (
+    await owner.call("/api/v1/products", {
+      method: "POST",
+      json: product({ name }),
+    })
+  ).json.data.id as string;
+  let sent = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/auth/register")) sent++;
+  });
+  await page.goto("/register");
+  await page.getByRole("button", { name: "Đăng ký" }).click();
+  const fullName = page.getByLabel("Họ và tên");
+  await expect(fullName).toBeFocused();
+  await expect(fullName).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Vui lòng nhập trường này.")).toHaveCount(4);
+  await page.getByLabel("Email").fill("khong-phai-email");
+  await page.getByLabel("Số điện thoại").fill("12");
+  await page.getByLabel("Họ và tên").focus();
+  await expect(page.getByText("Email không hợp lệ.")).toBeVisible();
+  await expect(
+    page.getByText("Số điện thoại Việt Nam không hợp lệ."),
+  ).toBeVisible();
+  expect(sent).toBe(0);
+
+  await page.goto("/");
+  const box = page.getByRole("combobox", { name: "Tìm kiếm" });
+  await box.fill(name);
+  await expect(page.getByRole("option", { name })).toBeVisible();
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await page.waitForURL("**/products/" + pid);
+});
+
+test("B.4: the overview shows the database counts; the product button opens the quote form", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  const pid = (
+    await owner.call("/api/v1/products", {
+      method: "POST",
+      json: product({ category: "Trà cụ" }),
+    })
+  ).json.data.id as string;
+  const admin = await newAdmin();
+  await signIn(page, admin.email);
+  await page.goto("/admin");
+  const db = prisma();
+  const kpi = (name: string) =>
+    page.getByRole("region", { name }).locator("p").first();
+  await expect(kpi("Hộ nghệ nhân đang hoạt động")).toHaveText(
+    (
+      await db.artisanProfile.count({
+        where: { approval: "APPROVED", user: { role: "ARTISAN" } },
+      })
+    ).toLocaleString("vi-VN"),
+  );
+  await expect(kpi("Lô đã cấp mã QR")).toHaveText(
+    (
+      await db.productionBatch.count({ where: { qrIssuedAt: { not: null } } })
+    ).toLocaleString("vi-VN"),
+  );
+  await page.getByRole("img", { name: /^Đã giao hàng:/ }).focus();
+  await expect(page.getByText(/^Đã giao hàng: \d+ đơn$/)).toBeVisible();
+  await page.getByRole("button", { name: "Làm mới số liệu" }).click();
+  await expect(
+    page.getByRole("button", { name: "Làm mới số liệu" }),
+  ).toBeEnabled();
+
+  const buyer = await newUser("BUYER");
+  await page.context().clearCookies();
+  await page.goto("/products/" + pid);
+  await page.getByRole("link", { name: "Yêu cầu báo giá" }).click();
+  await page.getByLabel("Tên đăng nhập").fill(buyer.email);
+  await page.getByLabel(/Mật khẩu/).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await page.waitForURL(/\/dashboard\/buyer\/quotes\?category=/);
+  await expect(page.getByLabel("Phân loại sản phẩm")).toHaveValue("Trà cụ");
+});
+
+test("B.2: open-only and category filters, my location, and picking by hand", async ({
+  page,
+  context,
+}) => {
+  const tag = "bd" + randomUUID().slice(0, 8);
+  const shop = async (name: string, isOpen: boolean, latitude: number) => {
+    const owner = await newUser("ARTISAN", "APPROVED");
+    await prisma().artisanProfile.update({
+      where: { id: owner.profile!.id },
+      data: { name: `${name} ${tag}`, isOpen, latitude, longitude: 105.9 },
+    });
+    await owner.call("/api/v1/products", {
+      method: "POST",
+      json: product({ category: "Chậu cây" }),
+    });
+  };
+  await shop("Xa", true, 21.5);
+  await shop("Đóng", false, 20.98);
+  await shop("Gần", true, 20.99);
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 20.99, longitude: 105.9 });
+  const sentLocation: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("20.99")) sentLocation.push(r.url());
+  });
+  await page.goto("/map");
+  await page.getByLabel("Tìm xưởng hoặc làng nghề").fill(tag);
+  const names = page.locator("aside [data-slug] strong");
+  await expect(names).toHaveCount(3);
+  await page.getByLabel("Chỉ xưởng đang mở cửa").check();
+  await expect(names).toHaveCount(2);
+  await page.getByLabel("Dòng sản phẩm").selectOption("Trà cụ");
+  await expect(names).toHaveCount(0);
+  await page.getByLabel("Dòng sản phẩm").selectOption("Chậu cây");
+  await page.getByRole("button", { name: "Vị trí của tôi" }).click();
+  await expect(names.first()).toHaveText("Gần " + tag);
+  await expect(page.locator("aside [data-slug]").first()).toContainText(
+    "đường chim bay",
+  );
+  expect(sentLocation).toEqual([]);
+
+  // Denied: the visitor picks the start on the map instead.
+  await context.clearPermissions();
+  await page.reload();
+  await page.getByRole("button", { name: "Vị trí của tôi" }).click();
+  await expect(page.getByText("Bấm lên bản đồ")).toBeVisible({
+    timeout: 20_000,
+  });
+  await page
+    .locator(".leaflet-container")
+    .click({ position: { x: 40, y: 250 } });
+  await expect(page.getByText("từ điểm đã chọn")).toBeVisible();
+});

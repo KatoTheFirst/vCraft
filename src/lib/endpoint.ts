@@ -13,13 +13,23 @@ export class Problem extends Error {
 // PostgreSQL text cannot store this character (error 22021).
 const NUL = String.fromCharCode(0);
 const nulMessage = "Dữ liệu chứa ký tự không hợp lệ.";
+// The request's own origin, or the one public address of this deployment: a
+// tunnel or reverse proxy rewrites Host, so req.url no longer matches what the
+// browser sends. No forwarding header from the client is ever trusted.
+function sameSite(origin: string, url: string) {
+  if (origin === new URL(url).origin) return true;
+  const base = process.env.PUBLIC_APP_URL;
+  if (!base || !URL.canParse(base)) return false;
+  const known = new URL(base);
+  return /^https?:$/.test(known.protocol) && origin === known.origin;
+}
 export async function endpoint(req: Request, action: () => Promise<Response>) {
   try {
     // PostgreSQL text cannot hold NUL; reject it here instead of a 500 later.
     if (/%00/.test(new URL(req.url).pathname + new URL(req.url).search))
       throw new Problem(400, nulMessage);
     const origin = req.headers.get("origin");
-    if (req.method !== "GET" && origin && origin !== new URL(req.url).origin)
+    if (req.method !== "GET" && origin && !sameSite(origin, req.url))
       throw new Problem(403, "Nguồn yêu cầu không hợp lệ.");
     return await action();
   } catch (e) {

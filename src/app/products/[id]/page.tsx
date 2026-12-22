@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { publicProduct } from "@/services/visibility";
+import { currentUser } from "@/services/auth";
 import { publicRelatedProducts } from "@/services/catalog";
 import { Timeline, vnDate } from "@/components/timeline";
 import { ProductGallery } from "@/components/product-gallery";
@@ -27,6 +28,8 @@ export default async function ProductPage({
     product.artisan.slug,
     product.category,
   );
+  const user = await currentUser();
+  const quoteForm = `/dashboard/buyer/quotes?category=${encodeURIComponent(product.category)}`;
   const back = returnLink((await searchParams).returnTo);
   return (
     <article className="space-y-6 bg-peach p-4 text-ink md:p-6">
@@ -79,16 +82,23 @@ export default async function ProductPage({
             Giá: {product.price.toLocaleString("vi-VN")}₫
           </p>
         </div>
-        <div className="grid content-center grid-cols-2 gap-3">
-          <button type="button" className="col-span-2 rounded-lg bg-brand py-3">
-            Thêm vào giỏ hàng
-          </button>
-          <button type="button" className="rounded-lg bg-brand py-3">
-            Mua ngay
-          </button>
-          <button type="button" className="rounded-lg bg-brand py-3">
-            Đặt hàng
-          </button>
+        <div className="grid content-center">
+          {!user || user.role === "BUYER" ? (
+            <Link
+              href={
+                user
+                  ? quoteForm
+                  : "/login?next=" + encodeURIComponent(quoteForm)
+              }
+              className="rounded-lg bg-brand py-3 text-center font-bold text-white no-underline"
+            >
+              Yêu cầu báo giá
+            </Link>
+          ) : (
+            <p className="m-0 text-center text-sm">
+              Tài khoản khách hàng mới gửi được yêu cầu báo giá.
+            </p>
+          )}
         </div>
       </section>
       <section className="rounded-xl bg-white p-5 md:p-10">

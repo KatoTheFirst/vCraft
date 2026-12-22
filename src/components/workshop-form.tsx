@@ -2,6 +2,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ImagePicker } from "@/components/image-picker";
+import { FieldError, ValidForm } from "@/components/valid-form";
+import { formatCoordinates } from "@/lib/format";
 import type { ownProfile } from "@/services/workshop";
 type Profile = Awaited<ReturnType<typeof ownProfile>>;
 export function WorkshopForm({ profile }: { profile: Profile }) {
@@ -14,6 +16,11 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
     [message, setMessage] = useState("");
   const [uploading, setUploading] = useState(false);
   const busy = saving || uploading;
+  const [place, setPlace] = useState(
+    profile.latitude !== null && profile.longitude !== null
+      ? formatCoordinates(profile.latitude, profile.longitude)
+      : "",
+  );
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -34,7 +41,22 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
       <p className="inline-block rounded-full bg-peach px-3 py-1 text-sm text-brand">
         {current.approval === "APPROVED" ? "Đã được duyệt" : "Đang chờ duyệt"}
       </p>
-      <form
+      <ValidForm
+        check={(form) => {
+          const f = new FormData(form);
+          const [lat, lng] = [f.get("latitude"), f.get("longitude")];
+          if (!lat === !lng) return {} as Record<string, string>;
+          return {
+            [lat ? "longitude" : "latitude"]: "Nhập đủ cả vĩ độ và kinh độ.",
+          };
+        }}
+        onInput={(e) => {
+          const f = new FormData(e.currentTarget);
+          const [lat, lng] = [f.get("latitude"), f.get("longitude")];
+          setPlace(
+            lat && lng ? formatCoordinates(Number(lat), Number(lng)) : "",
+          );
+        }}
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
@@ -83,6 +105,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
               maxLength={120}
               defaultValue={current.name}
             />
+            <FieldError name="name" />
           </label>
           <div className="rounded-xl bg-peach/30 p-4">
             <h2 className="mt-0">Câu chuyện xưởng</h2>
@@ -93,6 +116,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
                 maxLength={5000}
                 defaultValue={current.familyHistory ?? ""}
               />
+              <FieldError name="familyHistory" />
             </label>
             <label>
               Câu chuyện làm nghề
@@ -101,6 +125,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
                 maxLength={5000}
                 defaultValue={current.story ?? ""}
               />
+              <FieldError name="story" />
             </label>
           </div>
           <div className="rounded-xl bg-peach/30 p-4">
@@ -116,6 +141,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
                   name="latitude"
                   defaultValue={current.latitude ?? ""}
                 />
+                <FieldError name="latitude" />
               </label>
               <label>
                 Kinh độ
@@ -127,8 +153,10 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
                   name="longitude"
                   defaultValue={current.longitude ?? ""}
                 />
+                <FieldError name="longitude" />
               </label>
             </div>
+            {place && <p className="text-sm">{place}</p>}
             <label>
               <input
                 type="checkbox"
@@ -144,7 +172,9 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
               className="rounded-xl border border-clay/30 p-4"
             >
               <ImagePicker
-                label={field === "images" ? "Ảnh xưởng" : "Chứng nhận chất lượng"}
+                label={
+                  field === "images" ? "Ảnh xưởng" : "Chứng nhận chất lượng"
+                }
                 purpose={field === "images" ? "workshop" : "certificate"}
                 urls={lists[field]}
                 max={24}
@@ -160,7 +190,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
           <button>Lưu hồ sơ</button>
         </fieldset>
         <p role="status">{message}</p>
-      </form>
+      </ValidForm>
     </section>
   );
 }

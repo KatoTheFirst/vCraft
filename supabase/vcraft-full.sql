@@ -391,4 +391,7 @@ JOIN (VALUES(0,'Lịch mở xưởng cuối tuần','Các hộ đăng ký khung 
 ALTER TABLE "Product" ADD COLUMN "extraCategories" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
 ALTER TABLE "QuoteRequest" ADD COLUMN "mockPaidAt" TIMESTAMPTZ(3), ADD COLUMN "mockPaidAmount" DECIMAL(30,0), ADD CHECK (("mockPaidAt" IS NULL) = ("mockPaidAmount" IS NULL) AND "mockPaidAmount" > 0);
 ALTER TABLE "CommunityNews" ADD COLUMN "imageUrl" TEXT;
+CREATE TYPE "NewsCategory" AS ENUM ('NOTICE', 'EVENT', 'INTRO');
+ALTER TABLE "CommunityNews" ADD COLUMN "category" "NewsCategory" NOT NULL DEFAULT 'NOTICE';
+ALTER TABLE "MediaAsset" ALTER COLUMN "artisanId" DROP NOT NULL;
 COMMIT;

@@ -35,6 +35,7 @@ test(
         logPhoto: randomUUID(),
         oldLoose: randomUUID(),
         newLoose: randomUUID(),
+        newsPhoto: randomUUID(),
         orphanFile: randomUUID(),
       };
       const url = (id: string) => `/media/${id}/web`;
@@ -69,6 +70,15 @@ test(
           occurredAt: new Date(),
           title: "Nung",
           images: [url(ids.logPhoto)],
+        },
+      });
+      // 7.2: a picture used by an article, even a draft, is not unused.
+      await client.communityNews.create({
+        data: {
+          authorId: user.id,
+          title: "Nháp",
+          content: "x",
+          imageUrl: url(ids.newsPhoto),
         },
       });
       const withRow = Object.values(ids).filter((id) => id !== ids.orphanFile);

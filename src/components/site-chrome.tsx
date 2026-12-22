@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { currentUser } from "@/services/auth";
 import { Logout } from "@/components/logout";
+import { SuggestInput } from "@/components/suggest-input";
 import { destinations } from "@/lib/policy";
 
 export async function SiteHeader() {
@@ -22,7 +23,7 @@ export async function SiteHeader() {
           role="search"
           className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#b5651d]"
         >
-          <input
+          <SuggestInput
             className="min-w-0 flex-1 rounded-full! border-0! bg-transparent! text-ink! focus:outline-none!"
             type="search"
             name="q"
