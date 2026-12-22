@@ -359,3 +359,77 @@ test("B.2: open-only and category filters, my location, and picking by hand", as
     .click({ position: { x: 40, y: 250 } });
   await expect(page.getByText("từ điểm đã chọn")).toBeVisible();
 });
+
+test("B.1: the buyer splits an order, the admin follows each share", async ({
+  page,
+}) => {
+  const category = "Trà cụ";
+  const tag = "chiaui" + randomUUID().slice(0, 8);
+  const shops = [];
+  for (const n of ["Một", "Hai"]) {
+    const w = await newUser("ARTISAN", "APPROVED");
+    await prisma().artisanProfile.update({
+      where: { id: w.profile!.id },
+      data: { name: `Xưởng ${n} ${tag}` },
+    });
+    await w.call("/api/v1/products", {
+      method: "POST",
+      json: product({ category }),
+    });
+    shops.push(w);
+  }
+  const buyer = await newUser("BUYER");
+  const draft = (
+    await buyer.call("/api/v1/quotes", {
+      method: "POST",
+      json: {
+        category,
+        description: "Đơn " + tag,
+        quantity: 120,
+        budget: null,
+        deadline: days(30),
+      },
+    })
+  ).json.data;
+  const sent = (
+    await buyer.call("/api/v1/quotes/" + draft.id, {
+      method: "PATCH",
+      json: { action: "send", version: draft.version },
+    })
+  ).json.data;
+  for (const w of shops)
+    await w.call("/api/v1/quotes/" + draft.id, {
+      method: "PATCH",
+      json: {
+        action: "bid",
+        unitPrice: 1000,
+        quantity: 80,
+        completionDate: days(14),
+        version: sent.version,
+      },
+    });
+  await signIn(page, buyer.email);
+  await page.goto("/dashboard/buyer/quotes?id=" + draft.id);
+  await page.getByText("Chia đơn cho nhiều xưởng").click();
+  const first = page.getByLabel(`Xưởng Một ${tag}`);
+  const second = page.getByLabel(`Xưởng Hai ${tag}`);
+  const confirm = page.getByRole("button", { name: "Xác nhận chia đơn" });
+  await first.fill("90");
+  await second.fill("30");
+  await expect(confirm).toBeDisabled(); // over the offered capacity
+  await first.fill("70");
+  await expect(page.getByText("còn lại 20")).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  await second.fill("50");
+  await confirm.click();
+  await expect(page.getByText("Đã nhận 70")).toBeVisible();
+  await expect(page.getByText("Đã nhận 50")).toBeVisible();
+
+  const admin = await newAdmin();
+  await page.context().clearCookies();
+  await signIn(page, admin.email);
+  await page.goto("/admin/orders");
+  const order = page.locator("li.card").filter({ hasText: "Đơn " + tag });
+  await expect(order).toContainText(`Xưởng Một ${tag}: nhận 70, đã giao 0`);
+  await expect(order).toContainText(`Xưởng Hai ${tag}: nhận 50, đã giao 0`);
+});

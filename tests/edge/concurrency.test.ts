@@ -91,11 +91,8 @@ async function market() {
         "bid progress order",
       );
     if (["BUYER_ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(q.state))
-      assert.equal(
-        bids.filter((x) => x.acceptedQuantity > 0).length,
-        1,
-        "exactly one chosen bid",
-      );
+      // B.1: one or several workshops, but the shares always add up to the order.
+      assert.equal(accepted, q.quantity, "accepted shares add up to the order");
     else assert.equal(accepted, 0, "nothing accepted before BUYER_ACCEPTED");
     if (q.state === "DELIVERED")
       assert.ok(bids.every((x) => x.deliveredQuantity === x.acceptedQuantity));
@@ -556,5 +553,299 @@ test(
     okOr409(rs, "double reselect");
     assert.equal(wins(rs), 1);
     assert.equal((await m.invariants(r.q.id)).state, "ARTISANS_BIDDING");
+  },
+);
+
+// B.1 (6.2, Đạt): one large order shared by several workshops.
+type Alloc = { bidId: string; quantity: number };
+const split = (
+  m: Awaited<ReturnType<typeof market>>,
+  q: Quote,
+  allocations: Alloc[],
+  c: Client = m.buyer.call,
+) => m.patch(c, q, { action: "split", allocations });
+test(
+  "B.1: split validation — totals, capacity, duplicates, roles, state, version",
+  { skip, timeout: 120_000 },
+  async () => {
+    const m = await market();
+    const r = await m.biddingRound(); // quantity 10, both bids offer capacity 10
+    const a = r.bidA;
+    const b = r.bidB;
+    const stat = async (allocs: Alloc[], q: Quote = r.q) =>
+      (await split(m, q, allocs)).status;
+    assert.equal(
+      await stat([
+        { bidId: a, quantity: 5 },
+        { bidId: b, quantity: 4 },
+      ]),
+      400,
+      "sum too small",
+    );
+    assert.equal(
+      await stat([
+        { bidId: a, quantity: 6 },
+        { bidId: b, quantity: 5 },
+      ]),
+      400,
+      "sum too large",
+    );
+    assert.equal(
+      await stat([
+        { bidId: a, quantity: 5 },
+        { bidId: a, quantity: 5 },
+      ]),
+      400,
+      "duplicate bid",
+    );
+    assert.equal(
+      await stat([{ bidId: a, quantity: 10 }]),
+      400,
+      "needs two shares",
+    );
+    assert.equal(
+      await stat([
+        { bidId: a, quantity: 0 },
+        { bidId: b, quantity: 10 },
+      ]),
+      400,
+      "zero share",
+    );
+    assert.equal(
+      await stat([
+        { bidId: a, quantity: -1 },
+        { bidId: b, quantity: 11 },
+      ]),
+      400,
+      "negative share",
+    );
+    assert.equal(
+      await stat([
+        { bidId: a, quantity: 5.5 },
+        { bidId: b, quantity: 4.5 },
+      ]),
+      400,
+      "fraction",
+    );
+    assert.equal(
+      await stat([
+        { bidId: a, quantity: 5 },
+        { bidId: "khong-co", quantity: 5 },
+      ]),
+      409,
+      "unknown bid",
+    );
+    // A bid from a different order is refused.
+    const other = await m.biddingRound();
+    assert.equal(
+      await stat([
+        { bidId: a, quantity: 5 },
+        { bidId: other.bidB, quantity: 5 },
+      ]),
+      409,
+      "foreign bid",
+    );
+    // Capacity: a workshop that offered 3 cannot be given 6.
+    const low = await m.biddingRound();
+    await m.patch(
+      m.b.call,
+      (await prisma().quoteRequest.findUniqueOrThrow({
+        where: { id: low.q.id },
+      })) as unknown as Quote,
+      {
+        action: "bid",
+        unitPrice: 48000,
+        quantity: 3,
+        completionDate: days(10),
+      },
+    );
+    const fresh = (await prisma().quoteRequest.findUniqueOrThrow({
+      where: { id: low.q.id },
+    })) as unknown as Quote;
+    assert.equal(
+      await stat(
+        [
+          { bidId: low.bidA, quantity: 4 },
+          { bidId: low.bidB, quantity: 6 },
+        ],
+        fresh,
+      ),
+      409,
+      "over capacity",
+    );
+    // Roles, ownership, version.
+    const ok = [
+      { bidId: a, quantity: 6 },
+      { bidId: b, quantity: 4 },
+    ];
+    assert.equal(
+      (await split(m, r.q, ok, m.a.call)).status,
+      403,
+      "workshop cannot split",
+    );
+    assert.equal(
+      (await split(m, r.q, ok, (await newUser("BUYER")).call)).status,
+      404,
+      "other buyer",
+    );
+    const stale = { ...r.q, version: r.q.version - 1 };
+    assert.equal((await split(m, stale, ok)).status, 409, "stale version");
+    const done = await split(m, r.q, ok);
+    assert.equal(done.status, 200, done.text);
+    assert.equal(done.json.data.state, "BUYER_ACCEPTED");
+    assert.equal(
+      (await split(m, done.json.data, ok)).status,
+      409,
+      "already split",
+    );
+    const rows = await prisma().quoteBid.findMany({
+      where: { requestId: r.q.id },
+    });
+    assert.deepEqual(rows.map((x) => x.acceptedQuantity).sort(), [4, 6]);
+    await m.invariants(r.q.id);
+  },
+);
+test(
+  "B.1: shared order goes through production and delivery, payment adds up",
+  { skip, timeout: 120_000 },
+  async () => {
+    const m = await market();
+    const r = await m.biddingRound(); // A: 50000, B: 48000
+    const q = (
+      await split(m, r.q, [
+        { bidId: r.bidA, quantity: 6 },
+        { bidId: r.bidB, quantity: 4 },
+      ])
+    ).json.data as Quote;
+    const paid = await m.patch(m.buyer.call, q, { action: "pay" });
+    assert.equal(paid.status, 200, paid.text);
+    const row = await prisma().quoteRequest.findUniqueOrThrow({
+      where: { id: r.q.id },
+    });
+    assert.equal(Number(row.mockPaidAmount), 6 * 50000 + 4 * 48000);
+    const started = await m.patch(m.b.call, paid.json.data, {
+      action: "start",
+    });
+    assert.equal(started.status, 200, started.text);
+    assert.equal(started.json.data.state, "IN_PRODUCTION");
+    // The other chosen workshop sees production running; its own start is refused.
+    assert.equal(
+      (await m.patch(m.a.call, started.json.data, { action: "start" })).status,
+      409,
+    );
+    const first = await m.patch(m.a.call, started.json.data, {
+      action: "deliver",
+    });
+    assert.equal(first.status, 200, first.text);
+    assert.equal(
+      first.json.data.state,
+      "IN_PRODUCTION",
+      "one workshop done, order not delivered",
+    );
+    assert.equal(
+      (await m.patch(m.a.call, first.json.data, { action: "deliver" })).status,
+      409,
+      "no second delivery",
+    );
+    const last = await m.patch(m.b.call, first.json.data, {
+      action: "deliver",
+    });
+    assert.equal(last.status, 200, last.text);
+    assert.equal(last.json.data.state, "DELIVERED");
+    await m.invariants(r.q.id);
+  },
+);
+test(
+  "B.1: races — two splits, split vs accept, split vs capacity edit, two deliveries",
+  { skip, timeout: 280_000 },
+  async () => {
+    for (let i = 0; i < 10; i++) {
+      const m = await market();
+      let r = await m.biddingRound();
+      const shares = (x: number): Alloc[] => [
+        { bidId: r.bidA, quantity: x },
+        { bidId: r.bidB, quantity: 10 - x },
+      ];
+      let rs = await Promise.all([
+        split(m, r.q, shares(3)),
+        split(m, r.q, shares(7)),
+      ]);
+      okOr409(rs, "two splits");
+      assert.equal(wins(rs), 1, "two splits: one wins");
+      await m.invariants(r.q.id);
+      r = await m.biddingRound();
+      rs = await Promise.all([
+        split(m, r.q, shares(5)),
+        m.patch(m.buyer.call, r.q, { action: "accept", bidId: r.bidA }),
+      ]);
+      okOr409(rs, "split vs accept");
+      assert.equal(wins(rs), 1, "split vs accept: one wins");
+      await m.invariants(r.q.id);
+      // The workshop lowers its capacity at the moment the buyer splits.
+      r = await m.biddingRound();
+      rs = await Promise.all([
+        split(m, r.q, shares(5)),
+        m.patch(m.b.call, r.q, {
+          action: "bid",
+          unitPrice: 48000,
+          quantity: 3,
+          completionDate: days(10),
+        }),
+      ]);
+      okOr409(rs, "split vs capacity edit");
+      await m.invariants(r.q.id); // never a share above the capacity
+      // Both workshops deliver at the same moment.
+      r = await m.biddingRound();
+      const q = (await split(m, r.q, shares(5))).json.data as Quote;
+      const started = (await m.patch(m.a.call, q, { action: "start" })).json
+        .data as Quote;
+      rs = await Promise.all([
+        m.patch(m.a.call, started, { action: "deliver" }),
+        m.patch(m.b.call, started, { action: "deliver" }),
+      ]);
+      assert.deepEqual(
+        rs.map((x) => x.status),
+        [200, 200],
+        "both deliveries are accepted",
+      );
+      assert.equal((await m.invariants(r.q.id)).state, "DELIVERED");
+    }
+  },
+);
+test(
+  "B.1 + Đ-3: one of the chosen workshops is suspended, the buyer starts over",
+  { skip, timeout: 120_000 },
+  async () => {
+    const m = await market();
+    const admin = await newAdmin();
+    const r = await m.biddingRound();
+    const q = (
+      await split(m, r.q, [
+        { bidId: r.bidA, quantity: 6 },
+        { bidId: r.bidB, quantity: 4 },
+      ])
+    ).json.data as Quote;
+    assert.equal((await suspend(admin.call, m.a.profile!.id)).status, 200);
+    const reopened = await m.patch(m.buyer.call, q, { action: "reselect" });
+    assert.equal(reopened.status, 200, reopened.text);
+    const rows = await prisma().quoteBid.findMany({
+      where: { requestId: r.q.id },
+    });
+    assert.ok(
+      rows.every((x) => x.acceptedQuantity === 0),
+      "every share is released",
+    );
+    // The suspended workshop's bid cannot be used; the whole order goes to the other.
+    const bad = await split(m, reopened.json.data, [
+      { bidId: r.bidA, quantity: 6 },
+      { bidId: r.bidB, quantity: 4 },
+    ]);
+    assert.equal(bad.status, 409);
+    const all = await m.patch(m.buyer.call, reopened.json.data, {
+      action: "accept",
+      bidId: r.bidB,
+    });
+    assert.equal(all.status, 200, all.text);
+    await m.invariants(r.q.id);
   },
 );

@@ -6,6 +6,7 @@ import { ValidForm, FieldError } from "./valid-form";
 import { schemaErrors } from "@/lib/form-errors";
 import { formatDate, formatVnd } from "@/lib/format";
 import { MoneyHint } from "./money-hint";
+import { SplitForm } from "./split-form";
 import { quoteStateLabels } from "@/lib/quote-states";
 import { command, draft } from "@/validations/quotation";
 import type { listQuotes } from "@/services/quotations";
@@ -156,6 +157,22 @@ function DraftFields({ q, category }: { q?: Quote; category?: string }) {
       </label>
       <DeadlineField initial={q && dateValue(q.deadline)} />
     </>
+  );
+}
+function SplitOffers({
+  q,
+  onSubmit,
+}: {
+  q: Quote;
+  onSubmit: (allocations: { bidId: string; quantity: number }[]) => unknown;
+}) {
+  const offers = q.recipients.flatMap(({ name, bid }) =>
+    // The server refuses an expired or suspended offer with a reason.
+    bid ? [{ id: bid.id, name, capacity: bid.quantity }] : [],
+  );
+  if (offers.length < 2) return null;
+  return (
+    <SplitForm quantity={q.quantity} offers={offers} onSubmit={onSubmit} />
   );
 }
 export function QuoteBoard({
@@ -330,6 +347,8 @@ export function QuoteBoard({
                             <p>
                               Đã nhận {bid.acceptedQuantity} · Đã giao{" "}
                               {bid.deliveredQuantity}
+                              {bid.deliveredQuantity === bid.acceptedQuantity &&
+                                " · đã giao đủ"}
                             </p>
                           )}
                           {buyer && q.state === "ARTISANS_BIDDING" && (
@@ -352,6 +371,14 @@ export function QuoteBoard({
                     </li>
                   ))}
                 </ul>
+              )}
+              {buyer && q.state === "ARTISANS_BIDDING" && (
+                <SplitOffers
+                  q={q}
+                  onSubmit={(allocations) =>
+                    save({ action: "split", allocations }, q)
+                  }
+                />
               )}
               {buyer && q.canReselect && (
                 <>
