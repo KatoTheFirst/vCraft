@@ -38,7 +38,8 @@ export default async function BuyerOrders({
                 : sum + BigInt(b.unitPrice) * BigInt(b.acceptedQuantity),
             BigInt(0),
           );
-          const holds = chosen.flatMap((b) => b.holds);
+          // Every payment of the order, including one taken back by reselect.
+          const holds = o.recipients.flatMap((r) => r.bid?.holds ?? []);
           const sum = (status: string) =>
             formatVnd(
               holds.reduce(

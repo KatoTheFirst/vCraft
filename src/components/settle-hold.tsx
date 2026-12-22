@@ -45,7 +45,7 @@ export function SettleHold({
     >
       <fieldset disabled={busy}>
         <label>
-          Lý do
+          Lý do (người mua và xưởng đều đọc được)
           <textarea name="reason" required minLength={5} maxLength={1000} />
         </label>
         {release && (

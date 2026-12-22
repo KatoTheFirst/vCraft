@@ -99,7 +99,9 @@ export const decision = z
       .string()
       .trim()
       .min(5, "Ghi lý do ít nhất 5 ký tự.")
-      .max(1000, "Lý do tối đa 1000 ký tự."),
+      .max(1000, "Lý do tối đa 1000 ký tự.")
+      // PostgreSQL text cannot hold NUL.
+      .refine((v) => !v.includes("\u0000"), "Lý do không hợp lệ."),
   })
   .strict();
 
@@ -115,6 +117,8 @@ export async function adminSettle(
   const admin = authorize(user, "ADMIN");
   const cmd = decision.parse(raw);
   const bid = { select: { id: true, artisanId: true, requestId: true } };
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(holdId))
+    throw new Problem(404, "Không tìm thấy khoản tiền.");
   const found = await client.paymentHold.findUnique({
     where: { id: holdId },
     select: { bid },
@@ -140,8 +144,12 @@ export async function adminSettle(
     if (approval === "SUSPENDED")
       throw new Problem(409, "Xưởng đang tạm khóa nên tiền được giữ nguyên.");
     if (cmd.action === "release") {
+      // The later of the two: a late payment of an old delivery still gets its days.
+      const before = overdueBefore(now);
       const overdue =
-        !!hold.bid.deliveredAt && hold.bid.deliveredAt < overdueBefore(now);
+        !!hold.bid.deliveredAt &&
+        hold.bid.deliveredAt < before &&
+        hold.heldAt < before;
       if (!delivered || !(banned || hold.disputedAt || overdue))
         throw new Problem(
           409,

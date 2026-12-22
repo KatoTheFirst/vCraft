@@ -212,7 +212,13 @@ export async function adminOrders(
       : filter === "overdue"
         ? {
             deliveredAt: { lt: overdueBefore(now) },
-            holds: { some: { status: "HELD", disputedAt: null } },
+            holds: {
+              some: {
+                status: "HELD",
+                disputedAt: null,
+                heldAt: { lt: overdueBefore(now) },
+              },
+            },
           }
         : undefined;
   const rows = await client.quoteRequest.findMany({
@@ -233,7 +239,14 @@ export async function adminOrders(
       mockPaidAt: true,
       buyer: { select: { name: true } },
       recipients: {
-        where: { bid: { is: { acceptedQuantity: { gt: 0 } } } },
+        // Also a share taken back by reselect: its refund must stay on screen.
+        where: {
+          bid: {
+            is: {
+              OR: [{ acceptedQuantity: { gt: 0 } }, { holds: { some: {} } }],
+            },
+          },
+        },
         orderBy: { artisanId: "asc" },
         select: {
           artisan: { select: { name: true, approval: true } },
@@ -249,6 +262,7 @@ export async function adminOrders(
                   id: true,
                   amount: true,
                   status: true,
+                  heldAt: true,
                   disputedAt: true,
                   disputeNote: true,
                   settleReason: true,

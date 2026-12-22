@@ -24,7 +24,7 @@ Dữ liệu demo do `npm run db:seed:demo` tạo (xưởng, người dùng, tên
 
 Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực Bát Tràng (Đường Chợ Gốm, Đường Giang Cao, cổng làng Kim Lan, cụm công nghiệp làng nghề), không phải địa chỉ cơ sở thật.
 
-Đơn báo giá có sẵn: `demo-bg-1` đang chào giá (2 xưởng), `demo-bg-2` đã chốt chưa thanh toán, `demo-bg-3` đang sản xuất (đã thanh toán mô phỏng), `demo-bg-4` đã giao, `demo-bg-5` 150 lọ gốm trang trí chờ **chia cho hai xưởng** (mỗi xưởng chỉ nhận được 100 và 80).
+Đơn báo giá có sẵn: `demo-bg-1` đang chào giá (2 xưởng), `demo-bg-2` đã chốt chưa thanh toán (thử thanh toán), `demo-bg-3` đang sản xuất (đã thanh toán mô phỏng), `demo-bg-4` đã giao, `demo-bg-5` 150 lọ gốm trang trí chờ **chia cho hai xưởng** (mỗi xưởng chỉ nhận được 100 và 80).
 
 ## Kịch bản 1 — Ban quản lý duyệt xưởng
 
@@ -41,10 +41,28 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 
 ## Kịch bản 3 — Người mua: bản đồ, chỉ đường, báo giá, thanh toán
 
-1. `/map`: 3 xưởng đang công khai (thêm Đồng Xanh và Nhà Tre nếu đã duyệt, mở khóa ở kịch bản 1); chọn xưởng → nút chỉ đường mở Google Maps.
+1. `/map`: 4 xưởng đang công khai (Gió Nồm ghi “Hiện không nhận đơn”) (thêm Đồng Xanh và Nhà Tre nếu đã duyệt, mở khóa ở kịch bản 1); chọn xưởng → nút chỉ đường mở Google Maps.
 2. Đăng nhập Tuấn → **Yêu cầu báo giá**: tạo yêu cầu mới (chọn phân loại trong danh sách) hoặc mở đơn `demo-bg-1` đang có 2 chào giá, bấm **Chọn xưởng** ở một chào giá.
 3. **Thanh toán mô phỏng** (không có tiền thật). Đơn `demo-bg-2` của Hà dùng để thử thanh toán riêng.
 4. **Chia đơn (B.1):** đơn 150 lọ gốm trang trí → khối chia đơn: nhập 90 cho Lam Giang, 60 cho men ngọc Sông Hồng → xác nhận. Hai xưởng lần lượt giao phần của mình; Admin xem tiến độ từng xưởng ở **Đơn hàng**.
+
+## Kịch bản 4 — Giữ tiền trung gian và xử lý xưởng (mô phỏng)
+
+Dùng hai xưởng Lam Giang (A) và men ngọc Sông Hồng (B) với đơn `demo-bg-5` (150 lọ, chờ chia). Tiền chỉ là mô phỏng.
+
+1. **Đặt đơn chia:** đăng nhập Tuấn → đơn 150 lọ → chia 90 cho Lam Giang, 60 cho Sông Hồng → xác nhận.
+2. **Thanh toán:** bấm **Thanh toán mô phỏng**. Mỗi xưởng có một khoản "Hệ thống đang giữ"; đăng nhập xưởng thấy "Khách đã thanh toán…".
+3. **Nghi ngờ xưởng A:** Admin → hồ sơ Lam Giang → **Ngừng nhận đơn** (ghi lý do). Người mua thấy "Xưởng hiện không nhận đơn", không thấy lý do.
+4. **Cấm xưởng A:** **Cấm**, gõ lại tên xưởng. Phần của A được hoàn ngay; trang hồ sơ có "Lịch sử xử lý".
+5. **Xưởng B vẫn làm:** Sông Hồng **Bắt đầu sản xuất** → **Xác nhận đã giao hàng**. Đơn hiện "Đã giao, chờ xác nhận", tiền vẫn giữ.
+6. **Người mua xác nhận:** Tuấn bấm **Đã nhận hàng** → B nhận tiền, đơn "Hoàn tất". **Tạo yêu cầu mới cho phần thiếu** tạo bản nháp 90 lọ.
+7. Xưởng B → **Doanh số** chỉ tính tiền đã giải ngân; Admin → **Tổng quan** mục "Tiền mô phỏng".
+
+Cấm là không mở lại được: muốn diễn lại thì tạo lại DB demo.
+
+**Đơn dựng sẵn cho trang Đơn hàng của Admin:** `demo-bg-7` chờ xác nhận quá 7 ngày, `demo-bg-8` có khiếu nại, `demo-bg-9` đơn chia đang giữ tiền, `demo-bg-6` thuộc xưởng Gió Nồm (`nam.gionom.demo@example.test`, hiện không nhận đơn).
+
+Kịch bản này có test trình duyệt: `tests/browser/escrow.spec.ts`.
 
 ## Ca biên nên cho thấy
 
@@ -56,8 +74,9 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 
 ## Giới hạn đã biết (nói trước)
 
-- **B.1:** Admin chỉ xem đơn và tiến độ, không chia thay người mua.
-- **Xử lý xưởng:** “Hiện không nhận đơn” vẫn làm đơn cũ; “Tạm khóa để điều tra” thì đơn đứng yên (chưa sản xuất, chưa thanh toán mô phỏng thì người mua bấm **Chọn lại xưởng**); “Cấm” là vĩnh viễn, việc hủy và hoàn phần chưa giao thuộc bước giữ tiền trung gian.
+- **B.1:** Admin không chia đơn thay người mua.
+- **Xử lý xưởng:** “Hiện không nhận đơn” vẫn làm đơn cũ; “Tạm khóa” thì đơn đứng yên và tiền giữ nguyên (chưa sản xuất thì người mua **Chọn lại xưởng** được, kể cả đã trả); “Cấm” là vĩnh viễn, phần chưa giao được hoàn.
+- **Giữ tiền:** xưởng đang hoạt động mà không giao thì tiền giữ đến khi Ban quản lý cấm xưởng đó; chưa có thao tác hủy riêng một đơn trễ hạn. Không có cọc, giải ngân theo giai đoạn, phí sàn.
 - Chữ ký HMAC chống tem làm giả/sửa mã, **không chống sao chép nguyên một tem thật** dán lên hàng khác.
 - Thanh toán chỉ mô phỏng.
 - Ảnh hiện vật bảo tàng dùng minh họa sản phẩm (xem credits), không phải hàng của xưởng hư cấu.

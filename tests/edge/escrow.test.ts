@@ -242,6 +242,15 @@ test(
       where: { id: o.bidOf(a) },
       data: { deliveredAt: new Date(Date.now() - 8 * 864e5) },
     });
+    // Delivered long ago but paid today: the buyer still gets the seven days.
+    assert.equal(
+      (await settle(admin, await o.holdOf(a), "release")).status,
+      409,
+    );
+    await prisma().paymentHold.update({
+      where: { id: await o.holdOf(a) },
+      data: { heldAt: new Date(Date.now() - 9 * 864e5) },
+    });
     const page = await admin("/admin/orders?filter=overdue");
     assert.ok(page.text.includes("Giải ngân cho xưởng"));
     assert.equal(

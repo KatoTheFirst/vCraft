@@ -67,7 +67,8 @@ export const command = z.discriminatedUnion("action", [
         .string()
         .trim()
         .min(5, "Ghi rõ vấn đề ít nhất 5 ký tự.")
-        .max(1000, "Ghi chú tối đa 1000 ký tự."),
+        .max(1000, "Ghi chú tối đa 1000 ký tự.")
+        .refine((v) => !v.includes("\u0000"), "Ghi chú không hợp lệ."),
       version,
     })
     .strict(),

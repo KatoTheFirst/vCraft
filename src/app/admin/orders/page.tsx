@@ -56,6 +56,7 @@ export default async function AdminOrders({
                   o.state,
                   o.recipients.every(
                     (r) =>
+                      !r.bid!.acceptedQuantity ||
                       !!r.bid!.cancelledAt ||
                       r.bid!.holds.some((h) => h.status !== "REFUNDED"),
                   ),
@@ -78,6 +79,7 @@ export default async function AdminOrders({
                     {r.artisan.name}: nhận {bid.acceptedQuantity}, đã giao{" "}
                     {bid.deliveredQuantity}
                     {bid.cancelledAt && " · đã hủy"}
+                    {!bid.acceptedQuantity && " · người mua đã chọn lại xưởng"}
                     {!canFulfil(r.artisan.approval) &&
                       " · xưởng " +
                         statusLabel[r.artisan.approval].toLowerCase()}
@@ -91,7 +93,9 @@ export default async function AdminOrders({
                         delivered &&
                         (banned ||
                           !!h.disputedAt ||
-                          (!!bid.deliveredAt && bid.deliveredAt < overdue));
+                          (!!bid.deliveredAt &&
+                            bid.deliveredAt < overdue &&
+                            h.heldAt < overdue));
                       const refund = open && (banned || !!h.disputedAt);
                       return (
                         <div key={h.id}>
