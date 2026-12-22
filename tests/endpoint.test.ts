@@ -70,3 +70,52 @@ test("validation errors reach the user in Vietnamese", async () => {
     );
   }
 });
+
+// Behind a tunnel the Host header is rewritten to localhost, so the browser's
+// Origin no longer matches req.url; PUBLIC_APP_URL names the one extra origin.
+test("writes accept exactly the PUBLIC_APP_URL origin besides the request's own", async () => {
+  const previous = process.env.PUBLIC_APP_URL;
+  const tunnel = "https://abc-3100.asse.devtunnels.ms";
+  const status = async (origin: string, headers: Record<string, string> = {}) =>
+    (
+      await endpoint(
+        new Request("http://localhost:3100/api/v1/x", {
+          method: "POST",
+          headers: { origin, ...headers },
+        }),
+        async () => json(200, "ok"),
+      )
+    ).status;
+  try {
+    process.env.PUBLIC_APP_URL = tunnel + "/";
+    assert.equal(await status(tunnel), 200);
+    assert.equal(await status("http://localhost:3100"), 200, "own origin");
+    for (const bad of [
+      "https://evil.test",
+      "http://abc-3100.asse.devtunnels.ms", // other scheme
+      "https://abc-3101.asse.devtunnels.ms", // other host
+      "https://abc-3100.asse.devtunnels.ms.evil.test",
+      "https://abc-3100.asse.devtunnels.ms:8443",
+      "null",
+    ])
+      assert.equal(await status(bad), 403, bad);
+    // Client-supplied forwarding headers are never trusted.
+    assert.equal(
+      await status("https://evil.test", {
+        "x-forwarded-host": "evil.test",
+        "x-forwarded-proto": "https",
+      }),
+      403,
+    );
+    delete process.env.PUBLIC_APP_URL;
+    assert.equal(await status(tunnel), 403, "unset: unchanged behaviour");
+    // An unusable value must not turn into the opaque origin "null".
+    process.env.PUBLIC_APP_URL = "file:///tmp/x";
+    assert.equal(await status("null"), 403);
+    process.env.PUBLIC_APP_URL = "not a url";
+    assert.equal(await status(tunnel), 403);
+  } finally {
+    if (previous === undefined) delete process.env.PUBLIC_APP_URL;
+    else process.env.PUBLIC_APP_URL = previous;
+  }
+});
