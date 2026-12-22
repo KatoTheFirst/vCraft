@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/form-errors";
 import { useState } from "react";
 import Image from "next/image";
 // Uploads through the shared 4.2 endpoint and keeps the returned URLs.
@@ -69,9 +70,7 @@ export function ImagePicker({
                 ]);
                 setStatus("Đã tải ảnh. Nhấn Lưu để cập nhật.");
               } catch (err) {
-                setStatus(
-                  err instanceof Error ? err.message : "Tải ảnh thất bại.",
-                );
+                setStatus(errorText(err, "Tải ảnh thất bại."));
               } finally {
                 setBusy(false);
                 onBusyChange?.(false);

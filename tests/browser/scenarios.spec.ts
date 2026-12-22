@@ -441,3 +441,29 @@ test("B.1: the buyer splits an order, the admin follows each share", async ({
   await expect(order).toContainText(`Xưởng Một ${tag}: nhận 70, đã giao 0`);
   await expect(order).toContainText(`Xưởng Hai ${tag}: nhận 50, đã giao 0`);
 });
+
+test("long unspaced names do not widen the page on a phone", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  const name = "Ấ".repeat(120);
+  const pid = (
+    await owner.call("/api/v1/products", {
+      method: "POST",
+      json: product({ name, story: name }),
+    })
+  ).json.data.id as string;
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const path of [
+    "/products/" + pid,
+    "/products?q=" + name.slice(0, 100),
+  ]) {
+    await page.goto(path);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+      path,
+    ).toBeLessThanOrEqual(0);
+  }
+});

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { FieldError, ValidForm } from "./valid-form";
-import { schemaErrors } from "@/lib/form-errors";
+import { schemaErrors, errorText } from "@/lib/form-errors";
 import { credentials, registration } from "@/validations/auth";
 export function AccountForm({
   register = false,
@@ -49,9 +49,7 @@ export function AccountForm({
             if (!r.ok) throw new Error(body.message);
             location.assign(register ? "/login?registered=1" : next);
           } catch (error) {
-            setMessage(
-              error instanceof Error ? error.message : "Không thể kết nối.",
-            );
+            setMessage(errorText(error, "Không thể kết nối."));
             setBusy(false);
           }
         }}

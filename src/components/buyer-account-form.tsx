@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FieldError, ValidForm } from "./valid-form";
-import { schemaErrors } from "@/lib/form-errors";
+import { schemaErrors, errorText } from "@/lib/form-errors";
 import { formatPhone } from "@/lib/format";
 import { accountInfo, accountPassword } from "@/validations/account";
 export function BuyerAccountForm({
@@ -52,11 +52,7 @@ export function BuyerAccountForm({
               }
               router.refresh();
             } catch (error) {
-              message(
-                error instanceof Error
-                  ? error.message
-                  : "Không thể lưu thay đổi.",
-              );
+              message(errorText(error, "Không thể lưu thay đổi."));
             } finally {
               setBusy(false);
             }

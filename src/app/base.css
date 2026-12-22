@@ -14,6 +14,8 @@
 /* Shared element defaults; page and component layouts use utilities. */
 @layer base {
   body {
+    /* Long unspaced names or descriptions must not widen the page. */
+    overflow-wrap: anywhere;
     margin: 0;
     background: #faf8f3;
     color: var(--color-ink);

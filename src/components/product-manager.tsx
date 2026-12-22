@@ -7,7 +7,7 @@ import type { ownProducts } from "@/services/production";
 import { ImagePicker } from "./image-picker";
 import { ValidForm, FieldError } from "./valid-form";
 import { MoneyHint } from "./money-hint";
-import { schemaErrors } from "@/lib/form-errors";
+import { schemaErrors, errorText } from "@/lib/form-errors";
 import { batch as batchRules, productionLog } from "@/validations/production";
 import { vnDate } from "./timeline";
 import { categories } from "@/lib/product-categories";
@@ -45,7 +45,7 @@ function useSend() {
       router.refresh();
       return true;
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Không thể lưu.");
+      setMessage(errorText(err, "Không thể lưu."));
       return false;
     } finally {
       setBusy(false);

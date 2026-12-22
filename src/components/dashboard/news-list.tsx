@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/form-errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -33,7 +34,7 @@ export function NewsAdminList({ items }: { items: NewsRow[] }) {
       setMessage(done);
       router.refresh();
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Không thể kết nối.");
+      setMessage(errorText(err, "Không thể kết nối."));
     } finally {
       setBusy(false);
     }

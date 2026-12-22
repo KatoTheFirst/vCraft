@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/form-errors";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -121,7 +122,7 @@ export function NewsEditor({ article }: { article?: EditableNews }) {
       router.push("/admin/news");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể kết nối.");
+      setError(errorText(err, "Không thể kết nối."));
       setBusy(false);
     }
   }

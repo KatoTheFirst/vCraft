@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/form-errors";
 import Link from "next/link";
 import { useState } from "react";
 import { formatDateTime } from "@/lib/format";
@@ -17,7 +18,7 @@ export function AdminOverview({ initial }: { initial: AdminStats }) {
       if (!r.ok) throw new Error(result.message);
       setStats(result.data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể kết nối.");
+      setError(errorText(err, "Không thể kết nối."));
     } finally {
       setBusy(false);
     }

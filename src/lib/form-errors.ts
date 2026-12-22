@@ -51,3 +51,12 @@ export function nativeError(field: Control): string {
   if (field.validity.stepMismatch) return "Vui lòng nhập số nguyên.";
   return "";
 }
+// fetch() rejects with a TypeError when offline and res.json() with a
+// SyntaxError on a proxy's HTML page; both carry English browser wording.
+export function errorText(err: unknown, fallback = "Không thể lưu.") {
+  return err instanceof TypeError || err instanceof SyntaxError
+    ? "Không thể kết nối. Kiểm tra mạng rồi thử lại."
+    : err instanceof Error
+      ? err.message
+      : fallback;
+}

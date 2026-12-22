@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/form-errors";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import type { Approval } from "@prisma/client";
@@ -73,7 +74,7 @@ export function ReviewActions({
       setMessage("Đã cập nhật: " + statusLabel[to] + ".");
       onReviewed(result.data);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Không thể kết nối.");
+      setMessage(errorText(err, "Không thể kết nối."));
     } finally {
       setBusy(false);
     }

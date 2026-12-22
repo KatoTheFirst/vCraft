@@ -1,4 +1,5 @@
 "use client";
+import { errorText } from "@/lib/form-errors";
 import { useState } from "react";
 import Link from "next/link";
 import { ImagePicker } from "@/components/image-picker";
@@ -88,7 +89,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
             setCurrent(result.data);
             setMessage("Đã lưu hồ sơ xưởng.");
           } catch (err) {
-            setMessage(err instanceof Error ? err.message : "Không thể lưu.");
+            setMessage(errorText(err, "Không thể lưu."));
           } finally {
             setSaving(false);
           }

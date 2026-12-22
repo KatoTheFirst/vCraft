@@ -7,7 +7,7 @@ import {
   formatVnd,
   normalizePhone,
 } from "../src/lib/format";
-import { nativeError, schemaErrors } from "../src/lib/form-errors";
+import { errorText, nativeError, schemaErrors } from "../src/lib/form-errors";
 import { registration } from "../src/validations/auth";
 import { accountPassword } from "../src/validations/account";
 
@@ -96,4 +96,15 @@ test("input attributes are explained in Vietnamese", () => {
     }),
     "Muộn nhất là 01/01/2027.",
   );
+});
+
+test("browser network errors are shown in Vietnamese, server messages as sent", () => {
+  const offline = "Không thể kết nối. Kiểm tra mạng rồi thử lại.";
+  assert.equal(errorText(new TypeError("Failed to fetch")), offline);
+  assert.equal(errorText(new SyntaxError("Unexpected token <")), offline);
+  assert.equal(
+    errorText(new Error("Vui lòng đăng nhập.")),
+    "Vui lòng đăng nhập.",
+  );
+  assert.equal(errorText("x", "Tải ảnh thất bại."), "Tải ảnh thất bại.");
 });
