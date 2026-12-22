@@ -46,3 +46,29 @@ test("status label depends on whether the viewer's workshop was chosen", async (
     "Đang chào giá",
   );
 });
+
+test("buyer may report a missing share once its promised date passed", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { ShareMoney } = await import("../src/components/order-money");
+  const render = (completionDate: string, buyer: boolean) =>
+    renderToStaticMarkup(
+      createElement(ShareMoney, {
+        bid: {
+          completionDate,
+          acceptedQuantity: 10,
+          deliveredQuantity: 0,
+          cancelledAt: null,
+          holds: [{ id: "h", status: "HELD", amount: "1", disputedAt: null }],
+        } as unknown as Parameters<typeof ShareMoney>[0]["bid"],
+        buyer,
+        onConfirm: () => {},
+        onComplain: () => {},
+      }),
+    );
+  const late = render("2020-01-01T00:00:00.000Z", true);
+  assert.ok(late.includes("Báo chưa nhận hàng"));
+  assert.ok(!late.includes("Đã nhận hàng"), "nothing to confirm yet");
+  assert.ok(!render("2999-01-01T00:00:00.000Z", true).includes("Báo chưa"));
+  assert.ok(!render("2020-01-01T00:00:00.000Z", false).includes("Báo chưa"));
+});

@@ -1,7 +1,13 @@
 import { z } from "zod";
+import { db } from "@/lib/db";
 import { endpoint } from "@/lib/endpoint";
 import { json } from "@/lib/http";
 import { suggest } from "@/services/catalog";
+import { throttle } from "@/services/rate-limit";
+// Per 15 minutes. Without a proxy in front the address header can be forged, so
+// the shared ceiling bounds what any mix of addresses can cost the database.
+const PER_ADDRESS = 300;
+const ALL_ADDRESSES = 5000;
 const query = z
   .string()
   .trim()
@@ -11,6 +17,12 @@ const query = z
 export function GET(req: Request) {
   return endpoint(req, async () => {
     const q = query.parse(new URL(req.url).searchParams.get("q") ?? "");
-    return json(200, "Thành công", q ? await suggest(q) : []);
+    if (!q) return json(200, "Thành công", []);
+    const address =
+      req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "";
+    // Address first: a blocked one does not use up the shared ceiling.
+    await throttle(db, "suggest", address, PER_ADDRESS);
+    await throttle(db, "suggest-all", "", ALL_ADDRESSES);
+    return json(200, "Thành công", await suggest(q));
   });
 }

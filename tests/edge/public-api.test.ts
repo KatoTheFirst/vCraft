@@ -130,3 +130,15 @@ test(
     );
   },
 );
+
+test("suggestions are rate limited per address", { skip }, async () => {
+  const anon = client();
+  const from = (address: string) =>
+    anon("/api/v1/suggestions?q=gom", {
+      headers: { "x-forwarded-for": address },
+    });
+  const address = "203.0.113." + (Date.now() % 250);
+  for (let i = 0; i < 300; i++) assert.equal((await from(address)).status, 200);
+  assert.equal((await from(address)).status, 429);
+  assert.equal((await from("198.51.100.7")).status, 200);
+});

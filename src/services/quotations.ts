@@ -253,6 +253,7 @@ export async function adminOrders(
           bid: {
             select: {
               acceptedQuantity: true,
+              completionDate: true,
               deliveredQuantity: true,
               deliveredAt: true,
               cancelledAt: true,
@@ -643,7 +644,8 @@ export async function changeQuote(
         }
         break;
       }
-      // The buyer ends a delivered share's payment, or says the goods never came.
+      // The buyer ends a delivered share's payment, or says the goods never came:
+      // after the workshop reports delivery, or once its own promised date has passed.
       case "confirm":
       case "complain": {
         const bid = await tx.quoteBid.findFirst({
@@ -655,8 +657,15 @@ export async function changeQuote(
         });
         if (!bid) throw new Problem(404, "Không tìm thấy phần đơn này.");
         const [hold] = bid.holds;
-        if (!hold || bid.deliveredQuantity !== bid.acceptedQuantity)
-          throw conflict("Phần này không có khoản tiền đang chờ xác nhận.");
+        const delivered = bid.deliveredQuantity === bid.acceptedQuantity;
+        const late =
+          cmd.action === "complain" && bid.completionDate < new Date();
+        if (!hold || !(delivered || late))
+          throw conflict(
+            cmd.action === "complain"
+              ? "Chỉ báo chưa nhận hàng khi xưởng đã báo giao hoặc đã quá ngày hoàn thành đã hẹn."
+              : "Phần này không có khoản tiền đang chờ xác nhận.",
+          );
         if (cmd.action === "complain") {
           if (hold.disputedAt) throw conflict("Đã gửi khiếu nại cho phần này.");
           await tx.paymentHold.update({

@@ -425,3 +425,101 @@ test(
     }
   },
 );
+
+const pastDue = (bidId: string) =>
+  prisma().quoteBid.update({
+    where: { id: bidId },
+    data: { completionDate: new Date(Date.now() - 60_000) },
+  });
+
+test(
+  "a share past its promised date can be disputed before delivery",
+  { skip, timeout: 240_000 },
+  async () => {
+    const admin = (await newAdmin()).call;
+    const [a, b] = [await seller(), await seller()];
+    const buyer = (await newUser("BUYER")).call;
+    const o = await order(buyer, [a, b]);
+    let q = await ok(patch(buyer, o.q, { action: "pay" }));
+    q = await ok(patch(a.call, q, { action: "start" }));
+    const complain = (w: Seller) => ({
+      action: "complain",
+      bidId: o.bidOf(w),
+      note: "Quá hẹn chưa thấy hàng",
+    });
+    assert.equal((await patch(buyer, q, complain(a))).status, 409, "not due");
+    await pastDue(o.bidOf(a));
+    // Each workshop has its own date: B is not late.
+    assert.equal((await patch(buyer, q, complain(b))).status, 409);
+    assert.equal((await patch(a.call, q, complain(a))).status, 403);
+    q = await ok(patch(buyer, q, complain(a)));
+    assert.equal((await patch(buyer, q, complain(a))).status, 409, "once");
+    const hold = await o.holdOf(a);
+    assert.equal(
+      (await money(q.id)).sum.HELD,
+      BigInt(500000),
+      "no auto refund",
+    );
+    assert.equal((await settle(admin, hold, "release")).status, 409);
+    const seen = (await a.call("/api/v1/quotes")).json.data.items.find(
+      (x: Quote) => x.id === q.id,
+    );
+    assert.equal(
+      seen.recipients[0].bid.holds[0].disputeNote,
+      "Quá hẹn chưa thấy hàng",
+    );
+    // The workshop may still deliver; the claim stays until someone ends it.
+    await ok(patch(a.call, q, { action: "deliver" }));
+    assert.ok(
+      (await prisma().paymentHold.findUniqueOrThrow({ where: { id: hold } }))
+        .disputedAt,
+    );
+    await ok(
+      patch(buyer, await fresh(buyer, q.id), {
+        action: "confirm",
+        bidId: o.bidOf(a),
+      }),
+    );
+    assert.equal((await money(q.id)).sum.RELEASED, BigInt(250000));
+  },
+);
+
+test(
+  "races: admin refunds a late share while the workshop delivers it",
+  { skip, timeout: 600_000 },
+  async () => {
+    const admin = (await newAdmin()).call;
+    const buyer = (await newUser("BUYER")).call;
+    const a = await seller();
+    for (let i = 0; i < ROUNDS; i++) {
+      const o = await order(buyer, [a]);
+      let q = await ok(patch(buyer, o.q, { action: "pay" }));
+      q = await ok(patch(a.call, q, { action: "start" }));
+      await pastDue(o.bidOf(a));
+      q = await ok(
+        patch(buyer, q, {
+          action: "complain",
+          bidId: o.bidOf(a),
+          note: "Quá hẹn chưa thấy hàng",
+        }),
+      );
+      const hold = await o.holdOf(a);
+      const [refund, deliver] = await Promise.all([
+        settle(admin, hold, "refund"),
+        patch(a.call, q, { action: "deliver" }),
+      ]);
+      assert.equal(refund.status, 200, refund.text);
+      // 403: the refund won, so the share is off the order.
+      assert.ok([200, 403].includes(deliver.status), deliver.text);
+      const m = await money(q.id);
+      assert.equal(m.sum.REFUNDED, BigInt(500000));
+      assert.equal(m.sum.HELD, undefined);
+      assert.equal(m.state, "CANCELLED");
+      assert.ok(m.bids[0].cancelledAt);
+      assert.equal(
+        m.bids[0].deliveredQuantity,
+        deliver.status === 200 ? 10 : 0,
+      );
+    }
+  },
+);

@@ -2,6 +2,7 @@
 // C: what happened to the money of each workshop's share, and the buyer's two
 // answers to a delivery. Every amount here is simulated.
 import { formatDateTime, formatVnd } from "@/lib/format";
+import { useState } from "react";
 import { ValidForm } from "./valid-form";
 import type { listQuotes } from "@/services/quotations";
 
@@ -30,11 +31,17 @@ export function ShareMoney({
   onConfirm: () => unknown;
   onComplain: (note: string) => unknown;
 }) {
+  // Read once: a render must not depend on the clock. The server decides anyway.
+  const [now] = useState(() => Date.now());
   const waiting = bid.holds.find((h) => h.status === "HELD");
   const delivered =
     bid.acceptedQuantity > 0 &&
     bid.deliveredQuantity === bid.acceptedQuantity &&
     !bid.cancelledAt;
+  const late =
+    !delivered &&
+    !bid.cancelledAt &&
+    Date.parse(bid.completionDate) < now;
   return (
     <>
       {bid.cancelledAt && <p>Phần này đã hủy.</p>}
@@ -50,12 +57,18 @@ export function ShareMoney({
           )}
         </p>
       ))}
-      {buyer && delivered && waiting && (
+      {buyer && waiting && (delivered || late) && (
         <>
-          <p>Xưởng báo đã giao. Hãy xác nhận khi đã nhận đủ hàng.</p>
-          <button type="button" onClick={onConfirm}>
-            Đã nhận hàng
-          </button>
+          {delivered ? (
+            <>
+              <p>Xưởng báo đã giao. Hãy xác nhận khi đã nhận đủ hàng.</p>
+              <button type="button" onClick={onConfirm}>
+                Đã nhận hàng
+              </button>
+            </>
+          ) : (
+            <p>Đã quá ngày xưởng hẹn hoàn thành mà phần này chưa giao xong.</p>
+          )}
           {!waiting.disputedAt && (
             <details>
               <summary>Báo chưa nhận hàng</summary>

@@ -78,6 +78,7 @@ export default async function AdminOrders({
                   <li key={i}>
                     {r.artisan.name}: nhận {bid.acceptedQuantity}, đã giao{" "}
                     {bid.deliveredQuantity}
+                    {" · hẹn hoàn thành " + formatDate(bid.completionDate)}
                     {bid.cancelledAt && " · đã hủy"}
                     {!bid.acceptedQuantity && " · người mua đã chọn lại xưởng"}
                     {!canFulfil(r.artisan.approval) &&

@@ -106,7 +106,7 @@ Dashboard Buyer dùng `/dashboard/buyer/quotes`; Artisan dùng `/dashboard/artis
 | reselect | Buyer sở hữu đơn, đơn ở BUYER_ACCEPTED và một xưởng được chọn đang SUSPENDED (kể cả đã thanh toán). Tiền đang giữ được hoàn toàn bộ, đơn quay về ARTISANS_BIDDING; `canReselect` cho biết khi nào dùng được. Phần đã bị hủy không được chia lại. |
 | pay      | Buyer trả cho các phần chưa trả (BUYER_ACCEPTED, IN_PRODUCTION hoặc DELIVERED). Server tính tiền và giữ theo từng phần. Xưởng trong phần cần trả đang SUSPENDED thì 409. |
 | confirm  | Buyer gửi `bidId`: đã nhận hàng, giải ngân phần đó. Chỉ khi xưởng đã báo giao đủ, tiền đang giữ và xưởng không SUSPENDED. |
-| complain | Buyer gửi `bidId`, `note` (5–1000 ký tự): chưa nhận được hàng. Phần đó chờ Admin quyết định; người mua vẫn xác nhận được nếu hàng tới sau. |
+| complain | Buyer gửi `bidId`, `note` (5–1000 ký tự): chưa nhận được hàng. Được gửi khi xưởng đã báo giao, hoặc đã quá ngày hoàn thành trong chào giá của chính xưởng đó mà chưa giao xong; phần đó phải đang giữ tiền. Không tự hoàn: Admin xem rồi quyết định. Xưởng vẫn báo giao được, khiếu nại còn mở tới khi người mua xác nhận hoặc Admin quyết định. |
 | split   | B.1: Buyer chia đơn cho nhiều xưởng khi đơn ở ARTISANS_BIDDING: `allocations` gồm 2–20 phần `{bidId, quantity}`, bidId không trùng. Tổng `quantity` phải đúng bằng số lượng đơn (sai trả 400); mỗi phần không vượt năng lực xưởng đã chào, xưởng còn APPROVED và chào giá còn hiệu lực (sai trả 409). Thành công: đơn sang BUYER_ACCEPTED, `acceptedQuantity` từng xưởng = phần được giao. |
 | accept  | Buyer gửi bidId để chọn một chào giá còn hiệu lực, đủ số lượng của đơn.                                                                                                               |
 | start   | Xưởng được chọn chuyển BUYER_ACCEPTED sang IN_PRODUCTION, **chỉ khi mọi phần đã thanh toán** và không xưởng nào cùng đơn bị khóa. |
@@ -316,7 +316,7 @@ Thanh toán mô phỏng: xem phần giữ tiền trung gian ở mục báo giá 
 
 ## Gợi ý tìm kiếm (2.2)
 
-`GET /api/v1/suggestions?q=` (công khai, tối đa 120 ký tự): tối đa 5 sản phẩm và 5 xưởng đang công khai, khớp theo tên sản phẩm, tên xưởng hoặc tên làng nghề. `data` là mảng `{ href, label }`.
+`GET /api/v1/suggestions?q=` (công khai, tối đa 120 ký tự): tối đa 5 sản phẩm và 5 xưởng đang công khai, khớp theo tên sản phẩm, tên xưởng hoặc tên làng nghề. `data` là mảng `{ href, label }`. Giới hạn 300 lần/15 phút mỗi địa chỉ (`x-forwarded-for`) và 5000 lần/15 phút cho tất cả, quá thì 429; ô tìm kiếm vẫn tìm bình thường.
 
 ## Số liệu quản trị (B.4)
 
