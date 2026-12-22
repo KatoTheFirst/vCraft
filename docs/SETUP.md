@@ -155,6 +155,8 @@ Các bước còn lại giống mục 4.
 
 Nút "Vị trí của tôi" trên bản đồ cũng cần HTTPS hoặc `localhost`; nếu không được, bấm "Chọn điểm trên bản đồ".
 
+**Bản đồ nền:** mặc định lấy ảnh từ OpenStreetMap ([quy định sử dụng](https://operations.osmfoundation.org/policies/tiles/)). Đổi nhà cung cấp bằng `NEXT_PUBLIC_MAP_TILE_URL` và `NEXT_PUBLIC_MAP_ATTRIBUTION` trong `.env` (đặt trong nháy đơn; máy chủ ảnh phải cho phép CORS), rồi build lại. Khi ảnh nền không tải được, bản đồ hiện "Không tải được bản đồ nền"; ghim và danh sách xưởng vẫn dùng được.
+
 ## 9. macOS / Linux
 
 Cài Git, Node.js 22.12+ và Docker (Docker Desktop trên macOS; Docker Engine kèm plugin Compose trên Linux), rồi:

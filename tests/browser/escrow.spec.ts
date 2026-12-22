@@ -1,7 +1,8 @@
 // The demo script of docs/demo.md, through the UI: a split order is paid and
 // held, one workshop is restricted then banned and its share refunded, the other
 // delivers and is paid when the buyer confirms.
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
+import { fakeTiles, test } from "./tiles";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import {
@@ -21,7 +22,9 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 }
 async function session(browser: Browser, email: string) {
-  const page = await (await browser.newContext()).newPage();
+  const context = await browser.newContext();
+  await fakeTiles(context);
+  const page = await context.newPage();
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill(email);
   await page.getByLabel(/Mật khẩu/).fill(password);

@@ -1,6 +1,6 @@
 // 8.1 in a real browser: the same three scenarios as tests/e2e, driven through
 // the UI where a person would click. Setup (accounts, products) uses the API.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import {
   days,
@@ -13,6 +13,7 @@ import {
   uploadForm,
 } from "../edge/helpers";
 import { BADGE, INVALID } from "../e2e/helpers";
+import { test } from "./tiles";
 import { formatCoordinates } from "../../src/lib/format";
 
 async function signIn(page: Page, email: string) {
@@ -478,13 +479,11 @@ test("the upload hint goes away once the product is saved", async ({
   await page.getByLabel("Tên sản phẩm").fill("Bát thử");
   await page.locator("input[name=categories]:visible").first().check();
   await page.getByLabel(/^Giá/).fill("10000");
-  await page
-    .locator("input[type=file]:visible")
-    .setInputFiles({
-      name: "a.png",
-      mimeType: "image/png",
-      buffer: await png(),
-    });
+  await page.locator("input[type=file]:visible").setInputFiles({
+    name: "a.png",
+    mimeType: "image/png",
+    buffer: await png(),
+  });
   await expect(page.getByText("Đã tải ảnh.")).toBeVisible();
   await page.getByRole("button", { name: "Đăng sản phẩm" }).click();
   await expect(page.getByText("Đã tạo sản phẩm.")).toBeVisible();

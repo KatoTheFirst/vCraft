@@ -68,6 +68,8 @@ Mỗi kịch bản tự tạo tài khoản riêng (đăng ký qua API). Mỗi fi
 - Kịch bản 2: mở URL của QR, thấy huy hiệu và 3 mốc đúng thứ tự; sửa 1 ký tự thì thấy cảnh báo. Chụp màn hình vào `test-results/` (đã loại khỏi git) để xem dấu tiếng Việt.
 - Kịch bản 3: tìm xưởng trên bản đồ, thấy liên kết "Xem đường đi" tới Google Maps; người mua bấm "Chọn xưởng"; xưởng còn lại thấy "Đã chốt xưởng khác".
 
+`tests/browser/map-tiles.spec.ts`: ảnh nền vẫn nhận Referer khi proxy đặt `Referrer-Policy: same-origin`; máy chủ ảnh trả 403 kèm ảnh hoặc không kết nối được thì hiện thông báo, ghim vẫn dùng được. Mọi test trình duyệt dùng `test` từ `tests/browser/tiles.ts`: request tới máy chủ bản đồ được trả ảnh giả, không tải ảnh thật.
+
 ## Kịch bản giữ tiền trung gian (`tests/browser/escrow.spec.ts`)
 
 Đơn chia hai xưởng → thanh toán → xưởng A "Hiện không nhận đơn" → cấm A → phần A được hoàn → xưởng B giao → người mua xác nhận → B nhận tiền. Đặt `SHOTS=<thư mục>` để lưu ảnh từng bước.

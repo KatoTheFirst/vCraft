@@ -14,5 +14,9 @@ export default defineConfig({
     headless: process.env.HEADED !== "1",
     locale: "vi-VN",
     screenshot: "only-on-failure",
+    // Safety net for tests/browser/tiles.ts: a missed request can never reach OSM.
+    launchOptions: {
+      args: ["--host-resolver-rules=MAP tile.openstreetmap.org ~NOTFOUND"],
+    },
   },
 });

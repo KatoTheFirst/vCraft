@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   MapContainer,
@@ -10,8 +10,18 @@ import {
   useMap,
   useMapEvents,
 } from "react-leaflet";
-import { divIcon, latLngBounds, type Marker as LeafletMarker } from "leaflet";
+import {
+  divIcon,
+  latLngBounds,
+  Util,
+  type Marker as LeafletMarker,
+} from "leaflet";
 import "leaflet/dist/leaflet.css";
+import {
+  TILE_ATTRIBUTION,
+  TILE_REFERRER_POLICY,
+  TILE_URL,
+} from "@/lib/map-tiles";
 import type { ArtisanMapProps } from "./artisan-map";
 import {
   directionsUrl,
@@ -110,8 +120,37 @@ function Pin({
     </Marker>
   );
 }
+// A refusal ("403 Access blocked") is a valid image, so <img> would show it and
+// report success. Ask for one tile first and add the layer only if it is served.
+function Tiles({ onError }: { onError: () => void }) {
+  const [served, setServed] = useState(false);
+  useEffect(() => {
+    const abort = new AbortController();
+    const url = Util.template(TILE_URL, { s: "a", r: "", x: 0, y: 0, z: 0 });
+    fetch(url, {
+      referrerPolicy: TILE_REFERRER_POLICY,
+      signal: abort.signal,
+    }).then(
+      (res) => (res.ok ? setServed(true) : onError()),
+      () => {
+        if (!abort.signal.aborted) onError();
+      },
+    );
+    return () => abort.abort();
+  }, [onError]);
+  if (!served) return null;
+  return (
+    <TileLayer
+      url={TILE_URL}
+      attribution={TILE_ATTRIBUTION}
+      referrerPolicy={TILE_REFERRER_POLICY}
+      eventHandlers={{ tileerror: onError }}
+    />
+  );
+}
 export default function LeafletMap(props: ArtisanMapProps) {
   const [tileError, setTileError] = useState(false);
+  const onTileError = useCallback(() => setTileError(true), []);
   if (!props.artisans.some(hasPosition))
     return (
       <div className="grid h-96 place-items-center rounded-xl bg-peach p-6 text-brand">
@@ -126,14 +165,7 @@ export default function LeafletMap(props: ArtisanMapProps) {
         className="h-104 w-full md:h-136"
         scrollWheelZoom={true}
       >
-        <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          eventHandlers={{
-            tileerror: () => setTileError(true),
-            load: () => {},
-          }}
-        />
+        <Tiles onError={onTileError} />
         <View {...props} />
         {props.onPick && <Picker onPick={props.onPick} />}
         {props.origin && (
@@ -158,7 +190,7 @@ export default function LeafletMap(props: ArtisanMapProps) {
       </MapContainer>
       {tileError && (
         <p role="status" className="m-0 bg-white p-2 text-sm">
-          Không tải được một số ô bản đồ. Hãy kiểm tra kết nối và tải lại trang.
+          Không tải được bản đồ nền
         </p>
       )}
     </div>
