@@ -467,3 +467,26 @@ test("long unspaced names do not widen the page on a phone", async ({
     ).toBeLessThanOrEqual(0);
   }
 });
+
+test("the upload hint goes away once the product is saved", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  await signIn(page, owner.email);
+  await page.goto("/dashboard/artisan/products");
+  await page.getByText("Thêm sản phẩm").click();
+  await page.getByLabel("Tên sản phẩm").fill("Bát thử");
+  await page.locator("input[name=categories]:visible").first().check();
+  await page.getByLabel(/^Giá/).fill("10000");
+  await page
+    .locator("input[type=file]:visible")
+    .setInputFiles({
+      name: "a.png",
+      mimeType: "image/png",
+      buffer: await png(),
+    });
+  await expect(page.getByText("Đã tải ảnh.")).toBeVisible();
+  await page.getByRole("button", { name: "Đăng sản phẩm" }).click();
+  await expect(page.getByText("Đã tạo sản phẩm.")).toBeVisible();
+  await expect(page.getByText("Đã tải ảnh.")).toBeHidden();
+});

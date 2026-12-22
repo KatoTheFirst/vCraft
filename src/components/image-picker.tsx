@@ -3,6 +3,7 @@ import { errorText } from "@/lib/form-errors";
 import { useState } from "react";
 import Image from "next/image";
 // Uploads through the shared 4.2 endpoint and keeps the returned URLs.
+const UPLOADED = "Đã tải ảnh. Nhấn Lưu để cập nhật.";
 export function ImagePicker({
   label,
   purpose,
@@ -68,7 +69,7 @@ export function ImagePicker({
                   ...urls,
                   ...result.data.map((a: { url: string }) => a.url),
                 ]);
-                setStatus("Đã tải ảnh. Nhấn Lưu để cập nhật.");
+                setStatus(UPLOADED);
               } catch (err) {
                 setStatus(errorText(err, "Tải ảnh thất bại."));
               } finally {
@@ -103,7 +104,8 @@ export function ImagePicker({
           </figure>
         ))}
       </div>
-      <p role="status">{status}</p>
+      {/* The form clears the pictures once saved; drop the "press save" hint. */}
+      <p role="status">{status === UPLOADED && !urls.length ? "" : status}</p>
     </fieldset>
   );
 }
