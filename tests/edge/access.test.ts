@@ -358,6 +358,7 @@ test("route × role matrix", { skip }, async () => {
       [`/admin/workshops/${w.target}`, ADMIN_PAGE],
       ["/admin/news", ADMIN_PAGE],
       ["/admin/news/new", ADMIN_PAGE],
+      ["/admin/orders", ADMIN_PAGE],
       ["/products", PUBLIC_PAGE],
       [`/products/${w.pid}`, PUBLIC_PAGE],
       ["/map", PUBLIC_PAGE],

@@ -8,6 +8,7 @@ import {
 import { Problem } from "../lib/endpoint";
 import { authorize } from "../lib/policy";
 import { command, draft } from "../validations/quotation";
+import { orderStates } from "../lib/quote-states";
 type Actor = {
   id: string;
   role: Role;
@@ -95,6 +96,45 @@ export async function listQuotes(
         },
       })),
     })),
+  };
+}
+export const ADMIN_ORDERS_PAGE = 20;
+// B.1: the admin follows chosen orders and each workshop's share, read only.
+export async function adminOrders(
+  client: Pick<PrismaClient, "quoteRequest">,
+  user: Actor,
+  page: number,
+) {
+  authorize(user, "ADMIN");
+  const rows = await client.quoteRequest.findMany({
+    where: { state: { in: [...orderStates] } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * ADMIN_ORDERS_PAGE,
+    take: ADMIN_ORDERS_PAGE + 1,
+    select: {
+      id: true,
+      description: true,
+      category: true,
+      quantity: true,
+      deadline: true,
+      state: true,
+      mockPaidAt: true,
+      buyer: { select: { name: true } },
+      recipients: {
+        where: { bid: { is: { acceptedQuantity: { gt: 0 } } } },
+        orderBy: { artisanId: "asc" },
+        select: {
+          artisan: { select: { name: true, approval: true } },
+          bid: {
+            select: { acceptedQuantity: true, deliveredQuantity: true },
+          },
+        },
+      },
+    },
+  });
+  return {
+    hasNext: rows.length > ADMIN_ORDERS_PAGE,
+    items: rows.slice(0, ADMIN_ORDERS_PAGE),
   };
 }
 export async function createQuote(

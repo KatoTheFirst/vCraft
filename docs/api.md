@@ -109,6 +109,8 @@ Dashboard Buyer dùng `/dashboard/buyer/quotes`; Artisan dùng `/dashboard/artis
 | start   | Xưởng được chọn chuyển BUYER_ACCEPTED sang IN_PRODUCTION.                                                                                                                             |
 | deliver | Xưởng xác nhận đã giao phần được nhận. Đơn chuyển DELIVERED khi tất cả phần đã nhận đều giao đủ.                                                                                      |
 
+Trên giao diện, người mua chia đơn ở mục "Chia đơn cho nhiều xưởng" của đơn đang chào giá; Admin xem đơn và tiến độ từng xưởng tại `/admin/orders` (chỉ xem).
+
 Đơn chia nhiều xưởng (B.1): xưởng được chọn đầu tiên bấm `start` đưa cả đơn sang IN_PRODUCTION; mỗi xưởng `deliver` phần của mình (không bắt `version` khớp, vì xưởng khác giao cũng làm `version` tăng; giao lần hai bị 409); đơn chỉ sang DELIVERED khi mọi xưởng đã giao đủ. `pay` cộng đơn giá × phần nhận của từng xưởng. `reselect` khi bất kỳ xưởng được chọn bị khóa sẽ trả mọi phần về 0 để người mua chia lại.
 
 Riêng `bid` không bắt `version` của đơn khớp (chào giá của xưởng khác cũng làm `version` tăng, nên hai xưởng chào cùng lúc đều được nhận). Khi xưởng sửa chào giá đã có, gửi thêm `bidUpdatedAt` (trường `updatedAt` của `bid` trong GET /api/v1/quotes); nếu chào giá đã đổi từ lúc đó thì trả 409, không ghi đè. Không gửi `bidUpdatedAt` thì server so `version` của đơn như cũ. Sau mỗi chào giá, `version` của đơn vẫn tăng, nên người mua đang xem bản cũ mà chốt sẽ nhận 409.
