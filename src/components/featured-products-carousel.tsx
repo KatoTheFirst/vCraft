@@ -2,6 +2,10 @@
 import Link from "next/link";
 import { NoImage } from "./no-image";
 import { Photo } from "./photo";
+import { useState } from "react";
+import type { EmblaCarouselType } from "embla-carousel";
+import Autoplay from "embla-carousel-autoplay";
+import { CarouselArrows } from "./carousel-controls";
 import EmblaCarousel from "./embla/embla-carousel-slides";
 
 type Product = { id: string; name: string; category: string; images: string[] };
@@ -49,19 +53,36 @@ export function FeaturedProductsCarousel({
 }: {
   products: Product[];
 }) {
+  const [api, setApi] = useState<EmblaCarouselType>();
+  // Pauses under the mouse or while something inside has focus; never moves on
+  // its own for people who asked for less motion.
+  const [plugins] = useState(() => [
+    Autoplay({
+      delay: 4000,
+      stopOnInteraction: false,
+      stopOnMouseEnter: true,
+      stopOnFocusIn: true,
+      rootNode: (root) => root.closest("section"),
+      breakpoints: { "(prefers-reduced-motion: reduce)": { active: false } },
+    }),
+  ]);
   if (!products.length) return null;
   return (
     <section
       aria-label="Sản phẩm tiêu biểu"
       aria-roledescription="băng chuyền"
-      className="featured-products-carousel mx-auto mt-8 max-w-4xl min-w-0 px-2"
+      className="featured-products-carousel mx-auto mt-8 relative max-w-4xl min-w-0 px-9"
     >
       <EmblaCarousel
         slides={products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
-        options={{ align: "center", containScroll: false, loop: true }}
+        // dragFree: the row glides with the finger and stops where it is let go.
+        options={{ align: "center", loop: true, dragFree: true }}
+        plugins={plugins}
+        onApi={setApi}
       />
+      <CarouselArrows api={api} />
     </section>
   );
 }

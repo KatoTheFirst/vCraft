@@ -44,7 +44,9 @@ export async function publicProduct(client: Client, id: string) {
       price: true,
       story: true,
       images: true,
-      artisan: workshop,
+      artisan: {
+        select: { ...workshop.select, story: true, images: true },
+      },
       batches: {
         orderBy: { createdAt: "desc" },
         // shortcut: newest 20 batches on the page, paginate if a product needs more.

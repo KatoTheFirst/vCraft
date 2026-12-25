@@ -1,3 +1,5 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import { ArtisanMap } from "@/components/maps/artisan-map";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -17,8 +19,7 @@ import { currentUser } from "@/services/auth";
 import { categories } from "@/lib/product-categories";
 import { catalogQuery, PAGE_SIZE } from "@/validations/catalog";
 
-const heading =
-  "border-t border-brand/60 pt-5 text-center font-sans text-2xl text-brand";
+const heading = "border-t border-brand/60 pt-5 text-center text-2xl text-brand";
 function ProductGrid({ products }: { products: ArtisanProduct[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
@@ -27,6 +28,13 @@ function ProductGrid({ products }: { products: ArtisanProduct[] }) {
       ))}
     </div>
   );
+}
+const artisanOf = cache(publicArtisan);
+export async function generateMetadata({
+  params,
+}: PageProps<"/artisan/[slug]">): Promise<Metadata> {
+  const workshop = await artisanOf((await params).slug);
+  return workshop ? { title: workshop.name } : {};
 }
 export default async function Artisan({
   params,
@@ -40,7 +48,7 @@ export default async function Artisan({
   });
   const query = parsed.success ? parsed.data : catalogQuery.parse({});
   const [workshop, result, user] = await Promise.all([
-    publicArtisan(slug),
+    artisanOf(slug),
     publicArtisanProducts(slug, query.category, query.page),
     currentUser(),
   ]);
@@ -54,8 +62,8 @@ export default async function Artisan({
     <article data-artisan-page className="bg-white">
       <div className="relative h-56 md:h-120">
         <Image
-          src="/images/bao_tang_bat_trang.jpeg"
-          alt="Ảnh bìa minh họa — Bảo tàng gốm Bát Tràng"
+          src="/images/bia_bat_trang.jpeg"
+          alt="Ảnh bìa minh họa: khu bán gốm ở làng Bát Tràng"
           fill
           priority
           sizes="100vw"
@@ -65,14 +73,14 @@ export default async function Artisan({
       <div className="mx-auto max-w-[64rem] bg-peach px-4 pb-10 md:px-8">
         <header className="relative flex flex-col gap-4 pb-8 sm:flex-row sm:items-end sm:gap-7">
           <Image
-            src="/images/gom_bat_trang.jpeg"
+            src="/images/gom_lang_nghe.jpeg"
             alt="Ảnh đại diện xưởng minh họa"
             width={180}
             height={180}
             className="-mt-12 aspect-square w-32 rounded-xl border-2 border-clay object-cover md:w-44"
           />
           <div>
-            <h1 className="font-sans text-3xl text-brand">{workshop.name}</h1>
+            <h1 className="text-3xl text-brand">{workshop.name}</h1>
             <p className="text-sm">Làng nghề: {workshop.village.name}</p>
             <p className="text-sm">
               {workshop.isOpen
@@ -90,7 +98,7 @@ export default async function Artisan({
           <h2 className={heading}>Câu chuyện của chúng tôi</h2>
           <div className="overflow-hidden rounded-xl bg-white">
             <Photo
-              src={workshop.images[0] || "/images/gom_bat_trang.jpeg"}
+              src={workshop.images[0] || "/images/gom_lang_nghe.jpeg"}
               alt={
                 workshop.images.length
                   ? "Không gian xưởng"
@@ -129,16 +137,21 @@ export default async function Artisan({
                   {workshop.story || "Xưởng chưa cập nhật câu chuyện làm nghề."}
                 </p>
                 {workshop.images.length > 1 && (
-                  <div className="grid grid-cols-2 gap-3">
+                  // Centred under the centred text, whatever the count.
+                  <div className="flex flex-wrap justify-center gap-3">
                     {workshop.images.slice(1).map((url, i) => (
-                      <a key={url} href={url}>
+                      <a
+                        key={url}
+                        href={url}
+                        className={`w-full ${workshop.images.length === 2 ? "sm:max-w-lg" : workshop.images.length === 4 ? "sm:w-[calc((100%-1.5rem)/3)]" : "sm:w-[calc((100%-0.75rem)/2)]"}`}
+                      >
                         <Photo
                           src={url}
                           alt={`Hình ảnh xưởng ${i + 2}`}
                           width={400}
                           height={300}
-                          sizes="(min-width: 1024px) 440px, 45vw"
-                          className="w-full rounded-lg"
+                          sizes="(min-width: 640px) 510px, 90vw"
+                          className="aspect-[4/3] h-auto w-full rounded-lg object-cover"
                         />
                       </a>
                     ))}

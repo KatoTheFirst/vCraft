@@ -32,8 +32,10 @@ export function ProductCard({
       )}
       <h3 className="my-2 break-words text-sm font-normal">{product.name}</h3>
       <p className="mt-auto mb-2 text-lg text-brand">
-        {Number(product.price).toLocaleString("vi-VN")}₫
-        <span className="text-xs"> (mô phỏng)</span>
+        {Number(product.price).toLocaleString("vi-VN")}₫{" "}
+        <span className="inline-block text-xs whitespace-nowrap">
+          (mô phỏng)
+        </span>
       </p>
       <Link
         href={href}

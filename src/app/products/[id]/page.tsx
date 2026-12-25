@@ -1,17 +1,23 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { cache } from "react";
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { publicProduct } from "@/services/visibility";
 import { qrDataUrl, tracePath } from "@/services/qr";
 import { currentUser } from "@/services/auth";
 import { alternativeProducts, publicRelatedProducts } from "@/services/catalog";
 import { Timeline, vnDate } from "@/components/timeline";
+import { Photo } from "@/components/photo";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { QuoteLink } from "@/components/quote-link";
 import { catalogQuery, catalogUrl } from "@/validations/catalog";
 
+// Stock photos of the sample products (prisma/sample-images.ts): not the
+// workshop's own work, and the page says so.
+const SAMPLE_PHOTOS = "/images/san-pham/";
 function returnLink(value: string | string[] | undefined) {
   if (typeof value !== "string" || !value.startsWith("/products?"))
     return "/products";
@@ -20,11 +26,19 @@ function returnLink(value: string | string[] | undefined) {
   );
   return parsed.success ? catalogUrl(parsed.data) : "/products";
 }
+// One query for both the tab title and the page.
+const productOf = cache((id: string) => publicProduct(db, id));
+export async function generateMetadata({
+  params,
+}: PageProps<"/products/[id]">): Promise<Metadata> {
+  const product = await productOf((await params).id);
+  return product ? { title: product.name } : {};
+}
 export default async function ProductPage({
   params,
   searchParams,
 }: PageProps<"/products/[id]">) {
-  const product = await publicProduct(db, (await params).id);
+  const product = await productOf((await params).id);
   if (!product) notFound();
   const [related, alternatives, user] = await Promise.all([
     publicRelatedProducts(product.id, product.artisan.slug, product.category),
@@ -50,53 +64,61 @@ export default async function ProductPage({
       >
         ← Quay lại trang sản phẩm
       </Link>
-      <h1 className="text-center font-sans text-2xl text-brand md:text-3xl">
-        {product.name}
-      </h1>
-      <ProductGallery
-        key={product.id}
-        images={product.images}
-        name={product.name}
-      />
-      <section
-        aria-label="Thông tin sản phẩm"
-        className="grid gap-6 rounded-xl bg-white p-4 md:grid-cols-2 md:p-6"
-      >
-        <div>
-          <dl className="space-y-3 text-sm">
-            <div>
-              <dt className="inline font-semibold">Tên sản phẩm: </dt>
-              <dd className="inline">{product.name}</dd>
-            </div>
-            <div>
-              <dt className="inline font-semibold">Xưởng sản xuất: </dt>
-              <dd className="inline">
-                <Link href={`/artisan/${product.artisan.slug}`}>
-                  {product.artisan.name}
-                </Link>
-              </dd>
-            </div>
-            <div>
-              <dt className="inline font-semibold">Danh mục: </dt>
-              <dd className="inline">{product.category}</dd>
-            </div>
-            <div>
-              <dt className="inline font-semibold">Ngày tạo: </dt>
-              <dd className="inline">
-                <time dateTime={product.createdAt.toISOString()}>
-                  {vnDate(product.createdAt)}
-                </time>
-              </dd>
-            </div>
-          </dl>
-          <p className="mb-0 text-2xl font-bold">
-            Giá: {product.price.toLocaleString("vi-VN")}₫
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        <div className="min-w-0">
+          <ProductGallery
+            key={product.id}
+            images={product.images}
+            name={product.name}
+          />
+          {product.images.some((src) => src.startsWith(SAMPLE_PHOTOS)) && (
+            <p className="mt-2 mb-0 text-center text-sm">
+              Ảnh minh họa ·{" "}
+              <Link href="/credits" className="inline-block py-1">
+                Nguồn ảnh
+              </Link>
+            </p>
+          )}
+        </div>
+        <section
+          aria-label="Thông tin sản phẩm"
+          className="min-w-0 rounded-xl bg-white p-5 md:p-7"
+        >
+          <p className="m-0 text-sm font-bold text-link">{product.category}</p>
+          <h1 className="mt-1 mb-3 text-3xl leading-tight text-brand lg:text-4xl">
+            {product.name}
+          </h1>
+          <p className="m-0 text-3xl font-bold">
+            {product.price.toLocaleString("vi-VN")}₫
             <span className="text-sm font-normal"> (mô phỏng)</span>
           </p>
-        </div>
-        <div className="grid content-center">
+          <dl className="my-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-y border-line py-4 text-sm [&_dd]:m-0 [&_dt]:font-semibold">
+            <dt>Xưởng làm ra</dt>
+            <dd>
+              <Link href={`/artisan/${product.artisan.slug}`}>
+                {product.artisan.name}
+              </Link>
+            </dd>
+            <dt>Làng nghề</dt>
+            <dd>{product.artisan.village.name}</dd>
+            {product.batches.length > 0 && (
+              <>
+                <dt>Lô gần nhất</dt>
+                <dd>
+                  <a href="#nhat-ky">{product.batches[0].code}</a>,{" "}
+                  {product.batches[0].quantity} sản phẩm
+                </dd>
+              </>
+            )}
+            <dt>Đăng ngày</dt>
+            <dd>
+              <time dateTime={product.createdAt.toISOString()}>
+                {vnDate(product.createdAt)}
+              </time>
+            </dd>
+          </dl>
           {!product.artisan.acceptingOrders ? (
-            <div className="text-center">
+            <div>
               <p className="m-0 font-bold">Xưởng hiện không nhận đơn</p>
               {alternatives.length > 0 && (
                 <>
@@ -117,18 +139,49 @@ export default async function ProductPage({
           ) : (
             <QuoteLink role={user?.role} query={{ product: product.id }} />
           )}
-        </div>
-      </section>
-      <section className="rounded-xl bg-white p-5 md:p-10">
-        <h2 className="mt-0 text-center font-sans text-brand">
-          Câu chuyện sản phẩm
-        </h2>
-        <p className="mx-auto max-w-2xl whitespace-pre-line leading-8 italic">
-          {product.story || "Xưởng chưa cập nhật câu chuyện sản phẩm."}
-        </p>
-      </section>
-      <section className="rounded-xl bg-white p-5 md:p-8">
-        <h2 className="mt-0 font-sans text-brand">Nhật ký sản xuất theo lô</h2>
+        </section>
+      </div>
+      <div className="grid items-start gap-6 md:grid-cols-[2fr_1fr]">
+        <section className="rounded-xl bg-white p-5 md:p-8">
+          <h2 className="mt-0 text-brand">Câu chuyện sản phẩm</h2>
+          <p className="m-0 max-w-[65ch] whitespace-pre-line text-lg leading-8">
+            {product.story || "Xưởng chưa cập nhật câu chuyện sản phẩm."}
+          </p>
+        </section>
+        <section className="overflow-hidden rounded-xl bg-white">
+          {product.artisan.images[0] && (
+            <Photo
+              src={product.artisan.images[0]}
+              alt={"Ảnh " + product.artisan.name}
+              width={480}
+              height={300}
+              sizes="(min-width: 768px) 340px, 95vw"
+              className="aspect-[8/5] h-auto w-full object-cover"
+            />
+          )}
+          <div className="p-5">
+            <h2 className="mt-0 mb-2 text-xl text-brand">
+              {product.artisan.name}
+            </h2>
+            {product.artisan.story && (
+              <p className="mt-0 line-clamp-4 text-sm">
+                {product.artisan.story}
+              </p>
+            )}
+            <Link
+              className="font-bold"
+              href={`/artisan/${product.artisan.slug}`}
+            >
+              Xem trang của xưởng
+            </Link>
+          </div>
+        </section>
+      </div>
+      <section
+        id="nhat-ky"
+        className="scroll-mt-4 rounded-xl bg-white p-5 md:p-8"
+      >
+        <h2 className="mt-0 text-brand">Nhật ký sản xuất theo lô</h2>
         {!product.batches.length && <p>Sản phẩm chưa có lô sản xuất.</p>}
         {product.batches.map((batch) => (
           <section
@@ -162,7 +215,7 @@ export default async function ProductPage({
         ))}
       </section>
       <Related
-        title={`Sản phẩm của xưởng ${product.artisan.name}`}
+        title={`Sản phẩm khác của ${product.artisan.name}`}
         items={related.manufacturer}
       />
       <Related title="Sản phẩm tương tự" items={related.similar} />
@@ -178,9 +231,7 @@ function Related({
 }) {
   return (
     <section>
-      <h2 className="border-b border-clay pb-3 font-sans text-brand">
-        {title}
-      </h2>
+      <h2 className="border-b border-clay pb-3 text-brand">{title}</h2>
       {items.length ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
           {items.map((product) => (

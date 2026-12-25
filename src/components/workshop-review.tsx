@@ -51,6 +51,12 @@ const consequence: Partial<Record<Approval, string>> = {
   PENDING:
     "Hồ sơ quay lại trạng thái chờ duyệt để nghệ nhân bổ sung, rồi được duyệt lại.",
 };
+// One line that is always under the button; the full text is its tooltip.
+const summary: Partial<Record<Approval, string>> = {
+  RESTRICTED: "Không nhận đơn mới, đơn đang làm vẫn chạy tiếp.",
+  SUSPENDED: "Tạm khóa để điều tra, ẩn trang công khai.",
+  BANNED: "Vĩnh viễn, hoàn tiền phần hàng chưa giao.",
+};
 // Đ-3: suspending stalls these orders until the workshop is reinstated.
 export function OpenOrdersWarning({ count }: { count: number }) {
   if (!count) return null;
@@ -100,23 +106,40 @@ export function ReviewActions({
     transitions[workshop.approval].includes(a.to),
   );
   return (
-    <div className="review-actions">
-      {available.map((a) => (
-        <button
-          key={a.to}
-          type="button"
-          disabled={busy}
-          className={a.destructive ? "danger" : undefined}
-          onClick={() => {
-            if (!a.reason) return send(a.to);
-            setPending(a);
-            setMessage("");
-            dialog.current?.showModal();
-          }}
-        >
-          {a.label}
-        </button>
-      ))}
+    <div className="review-actions items-start!">
+      {available.map((a) => {
+        const note = `note-${a.to}-${workshop.id}`;
+        return (
+          <div key={a.to} className="group relative w-full sm:w-52">
+            <button
+              type="button"
+              disabled={busy}
+              className={`w-full ${a.destructive ? "danger" : ""}`}
+              aria-describedby={summary[a.to] && note}
+              onClick={() => {
+                if (!a.reason) return send(a.to);
+                setPending(a);
+                setMessage("");
+                dialog.current?.showModal();
+              }}
+            >
+              {a.label}
+            </button>
+            {summary[a.to] && (
+              <>
+                <p className="mt-1 mb-0 text-sm">{summary[a.to]}</p>
+                <span
+                  role="tooltip"
+                  id={note}
+                  className="invisible absolute inset-x-0 bottom-full z-10 mb-2 rounded-lg bg-ink p-3 text-sm text-white group-focus-within:visible group-hover:visible"
+                >
+                  {consequence[a.to]}
+                </span>
+              </>
+            )}
+          </div>
+        );
+      })}
       <span role="status" aria-live="polite">
         {message}
       </span>

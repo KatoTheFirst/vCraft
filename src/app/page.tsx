@@ -20,8 +20,8 @@ export default async function Home() {
         aria-label="Giới thiệu Bát Tràng"
       >
         <Image
-          src="/images/bao_tang_bat_trang.jpeg"
-          alt="Bảo tàng Bát Tràng"
+          src="/images/bia_bat_trang.jpeg"
+          alt="Khu bán gốm ở làng Bát Tràng"
           fill
           priority
           sizes="100vw"
@@ -46,7 +46,7 @@ export default async function Home() {
             câu chuyện văn hóa Việt qua nhiều thế hệ.
           </p>
           <Image
-            src="/images/gom_bat_trang.jpeg"
+            src="/images/gom_lang_nghe.jpeg"
             alt="Các sản phẩm gốm Bát Tràng"
             width={560}
             height={420}
@@ -100,7 +100,7 @@ export default async function Home() {
               >
                 <figure className="m-0 p-1">
                   <Photo
-                    src={item.imageUrl || "/images/gom_bat_trang.jpeg"}
+                    src={item.imageUrl || "/images/gom_lang_nghe.jpeg"}
                     alt={
                       item.imageUrl
                         ? item.title

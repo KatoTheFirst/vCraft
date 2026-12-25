@@ -1,13 +1,18 @@
 "use client";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
-import type { EmblaOptionsType, EmblaCarouselType } from "embla-carousel";
+import type {
+  EmblaOptionsType,
+  EmblaCarouselType,
+  EmblaPluginType,
+} from "embla-carousel";
 import useEmblaCarousel from "embla-carousel-react";
 import { DotButton, useDotButton } from "./embla-carousel-dot-button";
 
 type PropType = {
   slides: ReactNode[];
   options?: EmblaOptionsType;
+  plugins?: EmblaPluginType[];
   onApi?: (api: EmblaCarouselType | undefined) => void;
   showDots?: boolean;
   className?: string;
@@ -20,6 +25,7 @@ type PropType = {
 export default function EmblaCarousel({
   slides,
   options,
+  plugins,
   onApi,
   showDots = true,
   className = "embla",
@@ -29,7 +35,7 @@ export default function EmblaCarousel({
   innerClassName = "embla__slide__inner",
   singleSlideView = false,
 }: PropType) {
-  const [ref, api] = useEmblaCarousel(options);
+  const [ref, api] = useEmblaCarousel(options, plugins);
   const { selectedIndex, scrollSnaps, onDotButtonClick } = useDotButton(api);
   useEffect(() => {
     onApi?.(api);
