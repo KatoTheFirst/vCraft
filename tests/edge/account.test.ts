@@ -350,3 +350,22 @@ test(
     );
   },
 );
+test(
+  "a password form sent before the script runs does not put the password in the address",
+  { skip },
+  async () => {
+    const buyer = await newUser("BUYER");
+    for (const [call, path] of [
+      [client(), "/login"],
+      [client(), "/register"],
+      [buyer.call, "/dashboard/buyer"],
+    ] as const) {
+      const { text } = await call(path);
+      const forms = text.match(/<form[^>]*>(?:(?!<\/form>).)*/gs) ?? [];
+      const secret = forms.filter((f) => f.includes('type="password"'));
+      assert.ok(secret.length > 0, path);
+      for (const form of secret)
+        assert.match(form, /^<form[^>]* method="post"/, path);
+    }
+  },
+);

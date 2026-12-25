@@ -553,3 +553,26 @@ test("A24: one click sends a request; when sending fails the draft stays", async
   await row("Lần hai").getByRole("button", { name: "Gửi yêu cầu" }).click();
   await expect(row("Lần hai")).toContainText("Đã gửi tới xưởng");
 });
+
+test("signing in on a slow line: the button waits for the script, nothing typed is lost", async ({
+  page,
+}) => {
+  const buyer = await newUser("BUYER");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/login", { waitUntil: "commit" });
+  await page.getByLabel("Email").fill(buyer.email);
+  await page.getByLabel(/Mật khẩu/).fill(password);
+  await page.getByLabel(/Mật khẩu/).press("Enter");
+  const button = page.getByRole("button", { name: "Đăng nhập" });
+  await expect(button).toBeDisabled();
+  expect(page.url()).not.toContain("password");
+
+  release();
+  await button.click();
+  await page.waitForURL((url) => url.pathname !== "/login");
+});

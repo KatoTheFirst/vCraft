@@ -76,6 +76,9 @@ export function ValidForm({
   return (
     <Errors.Provider value={{ errors, prefix }}>
       <form
+        // Sent before the script is ready, a form without this puts its fields
+        // (passwords too) in the address.
+        method="post"
         {...props}
         noValidate
         onBlur={(e) => {

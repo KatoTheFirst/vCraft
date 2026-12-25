@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FieldError, ValidForm } from "./valid-form";
 import { schemaErrors, errorText } from "@/lib/form-errors";
 import { credentials, registration } from "@/validations/auth";
+const noSubscription = () => () => {};
 export function AccountForm({
   register = false,
   next = "/dashboard",
@@ -17,6 +18,12 @@ export function AccountForm({
   const done = "/login?" + (register ? "registered=1&" : "") + query;
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  // False until the script runs: a click before that would lose what was typed.
+  const ready = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
   return (
     <section
       className={
@@ -114,7 +121,7 @@ export function AccountForm({
         {register && (
           <small>Ít nhất 10 ký tự, gồm chữ và số, tối đa 72 byte.</small>
         )}
-        <button disabled={busy}>
+        <button disabled={busy || !ready}>
           {busy ? "Đang xử lý…" : register ? "Đăng ký" : "Đăng nhập"}
         </button>
         <p role="status">{message}</p>
