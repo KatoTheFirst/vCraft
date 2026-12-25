@@ -3,18 +3,23 @@
 export const SEND_LIMIT = 3.5 * 1024 * 1024;
 // What the server takes (src/services/media.ts), checked on the shrunk file.
 export const SERVER_LIMIT = 5 * 1024 * 1024;
+// The server also counts pixels: a new iPhone's 24 MP photo is just above it.
+const PIXEL_LIMIT = 24_000_000;
 // Larger originals could exhaust the memory of a phone while they are opened.
 export const ORIGINAL_LIMIT = 30 * 1024 * 1024;
 // The server keeps at most 1600 px, so nothing visible is lost.
 const MAX_SIDE = 2000;
 
 export async function shrinkImage(file: File): Promise<File> {
-  if (file.size <= SEND_LIMIT) return file;
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
     return file; // Not a picture: let the server say so.
+  }
+  if (file.size <= SEND_LIMIT && bitmap.width * bitmap.height <= PIXEL_LIMIT) {
+    bitmap.close();
+    return file;
   }
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");

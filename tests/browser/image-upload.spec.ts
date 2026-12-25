@@ -129,3 +129,22 @@ test("a phone photo above 5 MiB is shrunk first and stays upright", async ({
   await expect(page.getByText("Ảnh quá 5 MiB.")).toBeVisible();
   expect(sizes).toHaveLength(1);
 });
+
+test("a light photo of more than 24 megapixels is shrunk too", async ({
+  page,
+}) => {
+  await openProfile(page);
+  const photo = await sharp({
+    create: { width: 5712, height: 4284, channels: 3, background: "#a52" },
+  })
+    .jpeg()
+    .toBuffer();
+  expect(photo.length).toBeLessThan(3.5 * 1024 * 1024);
+  await page.getByLabel("Tải ảnh xưởng").setInputFiles({
+    name: "24mp.jpg",
+    mimeType: "image/jpeg",
+    buffer: photo,
+  });
+  await expect(page.getByRole("img", { name: "Ảnh xưởng 1" })).toBeVisible();
+  await expect(page.getByText("24 megapixel")).toHaveCount(0);
+});
