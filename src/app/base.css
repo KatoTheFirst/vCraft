@@ -417,3 +417,7 @@ dialog h2 {
     animation: none;
   }
 }
+/* The credit line wraps before it reaches the zoom buttons on the left. */
+.leaflet-bottom.leaflet-right {
+  left: 3.5rem;
+}

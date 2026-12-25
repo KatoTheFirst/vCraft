@@ -123,4 +123,18 @@ test("the zoom buttons are at the bottom left of the profile map", async ({
   const zoom = await box(page, ".leaflet-control-zoom");
   expect(zoom.x - map.x).toBeLessThan(20);
   expect(map.y + map.height - zoom.y - zoom.height).toBeLessThan(20);
+
+  // On a phone the map is narrow: the credit line must not cover the buttons.
+  const credit = page.locator(".leaflet-control-attribution");
+  await expect(credit).toContainText("OpenStreetMap");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 812 });
+    await expect(async () => {
+      const buttons = await box(page, ".leaflet-control-zoom");
+      const line = (await credit.boundingBox())!;
+      expect(line.x, String(width)).toBeGreaterThanOrEqual(
+        buttons.x + buttons.width,
+      );
+    }).toPass({ timeout: 3000 });
+  }
 });
