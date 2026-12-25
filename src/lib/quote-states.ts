@@ -7,6 +7,16 @@ export const quoteStateLabels = {
   DELIVERED: "Đã giao hàng",
   CANCELLED: "Đã hủy",
 } as const;
+// Everything but drafts, which only their buyer ever sees.
+export const sentStates = [
+  "SENT_TO_ARTISANS",
+  "ARTISANS_BIDDING",
+  "BUYER_ACCEPTED",
+  "IN_PRODUCTION",
+  "DELIVERED",
+  "CANCELLED",
+] as const;
+export const openStates = ["SENT_TO_ARTISANS", "ARTISANS_BIDDING"] as const;
 export const orderStates = [
   "BUYER_ACCEPTED",
   "IN_PRODUCTION",
@@ -18,10 +28,13 @@ export function orderLabel(
   state: keyof typeof quoteStateLabels,
   paid: boolean,
   holding: boolean,
+  // Some shares were cancelled and refunded, the rest was delivered (B41).
+  partial = false,
 ) {
   if (state !== "DELIVERED") return quoteStateLabels[state];
   if (!paid) return "Đã giao, chờ thanh toán";
-  return holding ? "Đã giao, chờ xác nhận" : "Hoàn tất";
+  if (holding) return "Đã giao, chờ xác nhận";
+  return partial ? "Hoàn tất một phần" : "Hoàn tất";
 }
 // Month keys "YYYY-MM" in Vietnam time, oldest first, ending with `now`'s month.
 export function recentMonths(now: Date, count: number) {

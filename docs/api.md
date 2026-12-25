@@ -95,8 +95,9 @@ Dashboard Buyer dùng `/dashboard/buyer/quotes`; Artisan dùng `/dashboard/artis
 | Phương thức               | Ý nghĩa                                                                                                                                             |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET /api/v1/quotes?page=1 | Trả items và hasNext, 10 yêu cầu mỗi trang. Buyer xem yêu cầu của mình cùng các báo giá. Nghệ nhân đã duyệt xem lời mời và báo giá của chính xưởng. |
-| POST /api/v1/quotes       | Buyer lưu nháp với category, description, quantity, budget (VND hoặc null), deadline (ISO 8601 có múi giờ). Trả 201.                                |
+| POST /api/v1/quotes       | Buyer lưu nháp với category, description, quantity, budget (VND hoặc null), deadline (ISO 8601 có múi giờ, phải sau hôm nay theo giờ Việt Nam), workshop (slug của xưởng duy nhất nhận yêu cầu, hoặc null/bỏ trống để gửi mọi xưởng phù hợp). Trả 201.                                |
 | PATCH /api/v1/quotes/{id} | Gửi JSON gồm action, version hiện tại và dữ liệu bên dưới. Trả id, state, version mới.                                                              |
+| DELETE /api/v1/quotes/{id} | Khách xóa bản nháp của mình. 409 nếu đã gửi. |
 
 | action  | Người thực hiện và dữ liệu                                                                                                                                                            |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -108,6 +109,8 @@ Dashboard Buyer dùng `/dashboard/buyer/quotes`; Artisan dùng `/dashboard/artis
 | confirm  | Buyer gửi `bidId`: đã nhận hàng, giải ngân phần đó. Chỉ khi xưởng đã báo giao đủ, tiền đang giữ và xưởng không SUSPENDED. |
 | complain | Buyer gửi `bidId`, `note` (5–1000 ký tự): chưa nhận được hàng. Được gửi khi xưởng đã báo giao, hoặc đã quá ngày hoàn thành trong chào giá của chính xưởng đó mà chưa giao xong; phần đó phải đang giữ tiền. Không tự hoàn: Admin xem rồi quyết định. Xưởng vẫn báo giao được, khiếu nại còn mở tới khi người mua xác nhận hoặc Admin quyết định. |
 | split   | B.1: Buyer chia đơn cho nhiều xưởng khi đơn ở ARTISANS_BIDDING: `allocations` gồm 2–20 phần `{bidId, quantity}`, bidId không trùng. Tổng `quantity` phải đúng bằng số lượng đơn (sai trả 400); mỗi phần không vượt năng lực xưởng đã chào, xưởng còn APPROVED và chào giá còn hiệu lực (sai trả 409). Thành công: đơn sang BUYER_ACCEPTED, `acceptedQuantity` từng xưởng = phần được giao. |
+| cancel  | Buyer hủy yêu cầu khi chưa chọn xưởng (SENT_TO_ARTISANS, ARTISANS_BIDDING) → CANCELLED. Xưởng thấy "Yêu cầu đã hủy". |
+| replace | Buyer tạo bản nháp mới cho phần đã bị hủy của đơn, chỉ một lần mỗi đơn (`replacesId` là duy nhất); lần hai 409. |
 | accept  | Buyer gửi bidId để chọn một chào giá còn hiệu lực, đủ số lượng của đơn.                                                                                                               |
 | start   | Xưởng được chọn chuyển BUYER_ACCEPTED sang IN_PRODUCTION, **chỉ khi mọi phần đã thanh toán** và không xưởng nào cùng đơn bị khóa. |
 | deliver | Xưởng xác nhận đã giao phần được nhận. Đơn chuyển DELIVERED khi tất cả phần đã nhận đều giao đủ.                                                                                      |
@@ -180,11 +183,17 @@ Sản phẩm có một category chính và danh sách extraCategories tùy chọ
 PATCH /api/v1/quotes/{id} với action `pay`, `confirm`, `complain` điều khiển tiền **mô phỏng** (không có cổng thanh toán, ví hay phí sàn).
 
 - Mỗi phần của mỗi xưởng là một `PaymentHold`: HELD → RELEASED hoặc REFUNDED, kết thúc đúng một lần (unique index và trigger). Xưởng báo giao không giải ngân.
-- `mockPaidAmount` là tổng đã trả (cộng dồn, kể cả đã hoàn). Với mọi đơn: đang giữ + đã giải ngân + đã hoàn = tổng đã trả. GET /api/v1/quotes trả thêm `paid`, `due` (chỉ người mua) và `bid.holds`; xưởng chỉ thấy phần của mình.
+- `mockPaidAmount` là tổng đã trả (cộng dồn, kể cả đã hoàn). Với mọi đơn: đang giữ + đã giải ngân + đã hoàn = tổng đã trả. GET /api/v1/quotes trả thêm `code` (`VC-000123`), `onlyArtisan`, `replacement`, `paid`, `due` (chỉ người mua) và `bid.holds`; xưởng chỉ thấy phần của mình.
 - Cấm xưởng (BANNED) hủy và hoàn ngay phần chưa giao trong cùng transaction; phần đã giao vẫn giữ. Đơn mà mọi phần bị hủy chuyển CANCELLED.
 - "Hoàn tất" là DELIVERED, đã trả và không còn khoản HELD.
 
-`POST /api/v1/admin/payments/{id}` (chỉ ADMIN), body `{ "action": "release" | "refund", "reason": "5–1000 ký tự", "seen": { "deliveredQuantity": 0, "disputed": true } }`. `seen` là trạng thái phần đơn như trang admin đang hiện; nếu giao hàng, khiếu nại hoặc khoản tiền đã đổi (kiểm trong cùng khóa với thao tác ghi) thì trả 409 “Đơn vừa thay đổi. Tải lại để xem trạng thái mới.” `release`: xưởng đã giao và (quá 7 ngày chưa xác nhận, tính từ lúc giao hoặc lúc giữ tiền, lấy mốc muộn hơn; có khiếu nại, hoặc xưởng BANNED). `refund`: có khiếu nại hoặc xưởng BANNED; phần được hoàn bị hủy khỏi đơn. Xưởng SUSPENDED: 409 cả hai. Mã lỗi: 400, 401, 403, 404, 409. Trang `/admin/orders?filter=overdue|disputed` lọc đơn chờ xác nhận quá 7 ngày và đơn có khiếu nại.
+`POST /api/v1/admin/payments/{id}` (chỉ ADMIN), body `{ "action": "release" | "refund", "reason": "5–1000 ký tự", "seen": { "deliveredQuantity": 0, "disputed": true } }`. `seen` là trạng thái phần đơn như trang admin đang hiện; nếu giao hàng, khiếu nại hoặc khoản tiền đã đổi (kiểm trong cùng khóa với thao tác ghi) thì trả 409 “Đơn vừa thay đổi. Tải lại để xem trạng thái mới.” `release`: xưởng đã giao và (có khiếu nại, xưởng BANNED, hoặc quá 7 ngày; trường hợp cuối bình thường đã tự giải ngân). `refund`: có khiếu nại hoặc xưởng BANNED; phần được hoàn bị hủy khỏi đơn. Xưởng SUSPENDED: 409 cả hai. Mã lỗi: 400, 401, 403, 404, 409.
+
+**Tự giải ngân sau 7 ngày.** Phần đã giao đủ, tiền đang giữ, không khiếu nại, xưởng còn hoạt động (APPROVED hoặc RESTRICTED) và đã quá 7 ngày kể từ lúc giao hoặc lúc giữ tiền (lấy mốc muộn hơn) thì tự chuyển RELEASED, lý do "Tự động giải ngân sau 7 ngày", `settledById` để trống. Không có tiến trình chạy nền: việc này chạy khi khách, xưởng hoặc admin mở trang đơn hàng, báo giá, doanh số, tổng quan hoặc gọi GET /api/v1/quotes; mỗi lần tối đa 20 khoản trong phạm vi người xem (admin: tất cả). `bid.holds[].autoReleaseAt` cho biết thời điểm dự kiến.
+
+**Trang `/admin/orders`** nhận `q` (mã đơn, tên xưởng, tên khách, không phân biệt dấu), `state`, `min`, `max` (số lượng), `filter=short|waiting|disputed` (thiếu xưởng, chờ khách xác nhận, có khiếu nại) và `page`. Giá trị không hợp lệ được bỏ qua.
+
+`POST /api/v1/admin/quotes/{id}/invitations` (chỉ ADMIN), body `{ "artisanIds": ["…"] }` (1–50): mời thêm xưởng APPROVED, kể cả khác phân loại, vào yêu cầu đang mở. Trả 201 `{ "invited": n }`. 404 nếu là bản nháp hoặc không tồn tại; 409 nếu đã đóng chào giá, khách chỉ gửi một xưởng, xưởng không nhận đơn hoặc đã được mời. Admin không chọn xưởng thay khách.
 
 
 ## Quản lý tài khoản khách hàng

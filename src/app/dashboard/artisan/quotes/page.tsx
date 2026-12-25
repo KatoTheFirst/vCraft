@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { afterReleases } from "@/services/escrow";
 import { listQuotes } from "@/services/quotations";
 import { pageNumber } from "@/validations/quotation";
 import { QuoteBoard } from "@/components/quote-board";
@@ -17,7 +18,9 @@ export default async function QuotesPage({
       </section>
     );
   const page = pageNumber.catch(1).parse((await searchParams).page);
-  const result = await listQuotes(db, user, page);
+  const result = await afterReleases(db, user, () =>
+    listQuotes(db, user, page),
+  );
   return (
     <section>
       <h1>Yêu cầu báo giá</h1>

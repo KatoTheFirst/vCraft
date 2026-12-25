@@ -250,7 +250,7 @@ test(
 );
 
 test(
-  "seven days of silence: the admin may release",
+  "A13: seven days of silence release the money when anyone opens an order page",
   {
     skip,
     timeout: 240_000,
@@ -268,6 +268,8 @@ test(
       data: { deliveredAt: new Date(Date.now() - 8 * 864e5) },
     });
     // Delivered long ago but paid today: the buyer still gets the seven days.
+    await buyer("/dashboard/buyer/orders");
+    assert.equal((await money(q.id)).sum.HELD, BigInt(500000));
     assert.equal(
       (await settle(admin, await o.holdOf(a), "release")).status,
       409,
@@ -276,13 +278,26 @@ test(
       where: { id: await o.holdOf(a) },
       data: { heldAt: new Date(Date.now() - 9 * 864e5) },
     });
-    const page = await admin("/admin/orders?filter=overdue");
-    assert.ok(page.text.includes("Giải ngân cho xưởng"));
-    assert.equal(
-      (await settle(admin, await o.holdOf(a), "release")).status,
-      200,
-    );
+    // Another buyer's visit does not touch it; two visits at once settle it once.
+    await (await newUser("BUYER")).call("/dashboard/buyer/orders");
+    assert.equal((await money(q.id)).sum.HELD, BigInt(500000));
+    const before = await fresh(buyer, q.id);
+    const pages = await Promise.all([
+      buyer("/dashboard/buyer/orders"),
+      a.call("/dashboard/artisan"),
+      admin("/admin/orders"),
+      buyer("/dashboard/buyer/quotes?id=" + q.id),
+    ]);
+    assert.ok(pages.every((p) => p.status === 200));
     assert.equal((await money(q.id)).sum.RELEASED, BigInt(500000));
+    assert.equal((await fresh(buyer, q.id)).version, before.version + 1);
+    const hold = await prisma().paymentHold.findUniqueOrThrow({
+      where: { id: await o.holdOf(a) },
+    });
+    assert.equal(hold.settleReason, "Tự động giải ngân sau 7 ngày");
+    assert.equal(hold.settledById, null);
+    const after = await buyer("/dashboard/buyer/quotes?id=" + q.id);
+    assert.ok(after.text.includes("Tự động giải ngân sau 7 ngày"));
   },
 );
 

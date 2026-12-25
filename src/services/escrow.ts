@@ -4,6 +4,7 @@ import { Prisma, type PrismaClient, type Role } from "@prisma/client";
 import { z } from "zod";
 import { Problem } from "../lib/endpoint";
 import { authorize } from "../lib/policy";
+import { fulfilApprovals } from "../lib/workshop-access";
 
 export const ADMIN_RELEASE_AFTER_DAYS = 7;
 const STALE = "Đơn vừa thay đổi. Tải lại để xem trạng thái mới.";
@@ -16,7 +17,7 @@ export const activeShare = {
   cancelledAt: null,
 } satisfies Prisma.QuoteBidWhereInput;
 
-// Delivered before this moment and still held: the admin may release it.
+// Delivered and paid before this moment, no complaint: the money is released.
 export const overdueBefore = (now = new Date()) =>
   new Date(now.getTime() - ADMIN_RELEASE_AFTER_DAYS * 864e5);
 
@@ -31,6 +32,99 @@ export async function lockWorkshops(
     await tx.$queryRaw(
       Prisma.sql`SELECT id FROM "ArtisanProfile" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR SHARE`,
     );
+}
+
+const AUTO_RELEASE_REASON = `Tự động giải ngân sau ${ADMIN_RELEASE_AFTER_DAYS} ngày`;
+const AUTO_RELEASE_BATCH = 20;
+// A13: there is no background job, so pages that show orders or sales call this
+// first. It settles the viewer's own overdue holds (an admin: anyone's), a few at
+// a time. A failure never breaks the page; the next visit tries again.
+export async function releaseOverdue(
+  client: PrismaClient,
+  viewer: { id: string; role: Role; profile: { id: string } | null },
+  now = new Date(),
+) {
+  const before = overdueBefore(now);
+  const overdue = {
+    status: "HELD",
+    disputedAt: null,
+    // The later of the two: a late payment of an old delivery still gets its days.
+    heldAt: { lt: before },
+    bid: {
+      ...activeShare,
+      deliveredAt: { lt: before },
+      deliveredQuantity: { equals: client.quoteBid.fields.acceptedQuantity },
+      artisan: { approval: { in: fulfilApprovals } },
+    },
+  } satisfies Prisma.PaymentHoldWhereInput;
+  const own: Prisma.QuoteBidWhereInput =
+    viewer.role === "ADMIN"
+      ? {}
+      : viewer.role === "ARTISAN"
+        ? { artisanId: viewer.profile?.id ?? "" }
+        : { recipient: { request: { buyerId: viewer.id } } };
+  try {
+    const found = await client.paymentHold.findMany({
+      where: { ...overdue, bid: { ...overdue.bid, ...own } },
+      orderBy: { heldAt: "asc" },
+      take: AUTO_RELEASE_BATCH,
+      select: {
+        id: true,
+        bid: { select: { artisanId: true, requestId: true } },
+      },
+    });
+    if (!found.length) return 0;
+    const unique = (ids: string[]) => [...new Set(ids)];
+    return await client.$transaction(async (tx) => {
+      await lockWorkshops(tx, unique(found.map((h) => h.bid.artisanId)));
+      await tx.$queryRaw(
+        Prisma.sql`SELECT id FROM "QuoteRequest" WHERE id IN (${Prisma.join(unique(found.map((h) => h.bid.requestId)))}) ORDER BY id FOR UPDATE`,
+      );
+      // Asked again under the locks: a complaint, a confirmation or another
+      // visitor may have come first.
+      const due = await tx.paymentHold.findMany({
+        where: { id: { in: found.map((h) => h.id) }, ...overdue },
+        select: { id: true, bid: { select: { requestId: true } } },
+      });
+      if (!due.length) return 0;
+      const { count } = await tx.paymentHold.updateMany({
+        where: { id: { in: due.map((h) => h.id) }, status: "HELD" },
+        data: {
+          status: "RELEASED",
+          settledAt: now,
+          settleReason: AUTO_RELEASE_REASON,
+        },
+      });
+      await tx.quoteRequest.updateMany({
+        where: { id: { in: unique(due.map((h) => h.bid.requestId)) } },
+        data: { version: { increment: 1 } },
+      });
+      return count;
+    });
+  } catch (error) {
+    console.error(
+      "releaseOverdue:",
+      error instanceof Prisma.PrismaClientKnownRequestError
+        ? error.code
+        : error instanceof Error
+          ? error.name
+          : "unknown",
+    );
+    return 0;
+  }
+}
+
+// Runs both at once, so the usual visit (nothing overdue) waits for one round trip.
+export async function afterReleases<T>(
+  client: PrismaClient,
+  viewer: Parameters<typeof releaseOverdue>[1],
+  load: () => Promise<T>,
+) {
+  const [released, data] = await Promise.all([
+    releaseOverdue(client, viewer),
+    load(),
+  ]);
+  return released ? load() : data;
 }
 
 // After shares were cancelled: nothing left means CANCELLED, everything left

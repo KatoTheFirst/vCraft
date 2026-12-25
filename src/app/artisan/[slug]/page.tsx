@@ -11,6 +11,8 @@ import {
   ArtisanFeaturedProducts,
   type ArtisanProduct,
 } from "@/components/artisan-featured-products";
+import { QuoteLink } from "@/components/quote-link";
+import { currentUser } from "@/services/auth";
 import { categories } from "@/lib/product-categories";
 import { catalogQuery, PAGE_SIZE } from "@/validations/catalog";
 
@@ -36,9 +38,10 @@ export default async function Artisan({
     page: raw.page,
   });
   const query = parsed.success ? parsed.data : catalogQuery.parse({});
-  const [workshop, result] = await Promise.all([
+  const [workshop, result, user] = await Promise.all([
     publicArtisan(slug),
     publicArtisanProducts(slug, query.category, query.page),
+    currentUser(),
   ]);
   if (!workshop) notFound();
   const latest = result.latest;
@@ -75,7 +78,9 @@ export default async function Artisan({
                 ? "Đang mở cửa đón khách"
                 : "Chưa mở cửa đón khách"}
             </p>
-            {!workshop.acceptingOrders && (
+            {workshop.acceptingOrders ? (
+              <QuoteLink role={user?.role} query={{ workshop: slug }} />
+            ) : (
               <p className="text-sm font-bold">Xưởng hiện không nhận đơn</p>
             )}
           </div>

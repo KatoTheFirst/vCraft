@@ -307,11 +307,13 @@ test("B.4: the overview shows the database counts; the product button opens the 
   const buyer = await newUser("BUYER");
   await page.context().clearCookies();
   await page.goto("/products/" + pid);
-  await page.getByRole("link", { name: "Yêu cầu báo giá" }).click();
+  await page
+    .getByRole("link", { name: "Yêu cầu báo giá từ xưởng này" })
+    .click();
   await page.getByLabel("Tên đăng nhập").fill(buyer.email);
   await page.getByLabel(/Mật khẩu/).fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await page.waitForURL(/\/dashboard\/buyer\/quotes\?category=/);
+  await page.waitForURL(/\/dashboard\/buyer\/quotes\?product=/);
   await expect(page.getByLabel("Phân loại sản phẩm")).toHaveValue("Trà cụ");
 });
 
@@ -419,10 +421,9 @@ test("B.1: the buyer splits an order, the admin follows each share", async ({
     });
   await signIn(page, buyer.email);
   await page.goto("/dashboard/buyer/quotes?id=" + draft.id);
-  await page.getByText("Chia đơn cho nhiều xưởng").click();
   const first = page.getByLabel(`Xưởng Một ${tag}`);
   const second = page.getByLabel(`Xưởng Hai ${tag}`);
-  const confirm = page.getByRole("button", { name: "Xác nhận chia đơn" });
+  const confirm = page.getByRole("button", { name: "Đặt theo cách chia này" });
   await first.fill("90");
   await second.fill("30");
   await expect(confirm).toBeDisabled(); // over the offered capacity
@@ -431,16 +432,20 @@ test("B.1: the buyer splits an order, the admin follows each share", async ({
   await expect(confirm).toBeDisabled();
   await second.fill("50");
   await confirm.click();
-  await expect(page.getByText("Đã nhận 70")).toBeVisible();
-  await expect(page.getByText("Đã nhận 50")).toBeVisible();
+  await expect(page.getByText("Xưởng nhận làm 70")).toBeVisible();
+  await expect(page.getByText("Xưởng nhận làm 50")).toBeVisible();
 
   const admin = await newAdmin();
   await page.context().clearCookies();
   await signIn(page, admin.email);
   await page.goto("/admin/orders");
   const order = page.locator("li.card").filter({ hasText: "Đơn " + tag });
-  await expect(order).toContainText(`Xưởng Một ${tag}: nhận 70, đã giao 0`);
-  await expect(order).toContainText(`Xưởng Hai ${tag}: nhận 50, đã giao 0`);
+  await expect(order).toContainText(
+    `Xưởng Một ${tag}: xưởng nhận làm 70 · đã giao 0`,
+  );
+  await expect(order).toContainText(
+    `Xưởng Hai ${tag}: xưởng nhận làm 50 · đã giao 0`,
+  );
 });
 
 test("long unspaced names do not widen the page on a phone", async ({
@@ -488,4 +493,63 @@ test("the upload hint goes away once the product is saved", async ({
   await page.getByRole("button", { name: "Đăng sản phẩm" }).click();
   await expect(page.getByText("Đã tạo sản phẩm.")).toBeVisible();
   await expect(page.getByText("Đã tải ảnh.")).toBeHidden();
+});
+
+test("A24: one click sends a request; when sending fails the draft stays", async ({
+  page,
+}) => {
+  const tag = "gui" + randomUUID().slice(0, 8);
+  const shop = await newUser("ARTISAN", "APPROVED");
+  await prisma().artisanProfile.update({
+    where: { id: shop.profile!.id },
+    data: { name: "Xưởng " + tag },
+  });
+  const pid = (
+    await shop.call("/api/v1/products", {
+      method: "POST",
+      json: product({ category: "Trà cụ", name: "Ấm " + tag }),
+    })
+  ).json.data.id as string;
+  const buyer = await newUser("BUYER");
+  await signIn(page, buyer.email);
+  await page.goto("/products/" + pid);
+  await page
+    .getByRole("link", { name: "Yêu cầu báo giá từ xưởng này" })
+    .click();
+  await expect(page.getByLabel(`Chỉ xưởng Xưởng ${tag}`)).toBeChecked();
+  await expect(page.getByLabel("Quy cách và yêu cầu")).toHaveValue(
+    new RegExp("Ấm " + tag),
+  );
+  const fill = async (text: string) => {
+    await page.getByLabel("Quy cách và yêu cầu").fill(text);
+    await page.getByLabel("Số lượng cần đặt").fill("100");
+    await page.getByLabel(/^Ngân sách/).pressSequentially("52000000");
+    await page.getByLabel("Hạn giao").fill(days(30).slice(0, 10));
+  };
+  await fill("Lần một " + tag);
+  await expect(page.getByLabel(/^Ngân sách/)).toHaveValue("52.000.000");
+  await page.getByRole("button", { name: "Gửi yêu cầu" }).click();
+  await expect(page.getByText("Đã gửi yêu cầu.")).toBeVisible();
+  const row = (text: string) =>
+    page.locator("article").filter({ hasText: text + " " + tag });
+  await expect(row("Lần một")).toContainText("Đã gửi tới xưởng");
+  await expect(row("Lần một")).toContainText(/VC-\d{6}/);
+  // The form is empty again, so a second click cannot send it twice.
+  await expect(page.getByLabel("Số lượng cần đặt")).toHaveValue("");
+
+  await page.route("**/api/v1/quotes/*", (route) =>
+    route.request().method() === "PATCH" ? route.abort() : route.continue(),
+  );
+  await fill("Lần hai " + tag);
+  await page.getByRole("button", { name: "Gửi yêu cầu" }).click();
+  await expect(
+    page.getByText(/Đã lưu bản nháp nhưng chưa gửi được/),
+  ).toBeVisible();
+  await expect(row("Lần hai")).toContainText("Bản nháp");
+  await expect(row("Lần hai").getByLabel("Số lượng cần đặt")).toHaveValue(
+    "100",
+  );
+  await page.unrouteAll();
+  await row("Lần hai").getByRole("button", { name: "Gửi yêu cầu" }).click();
+  await expect(row("Lần hai")).toContainText("Đã gửi tới xưởng");
 });

@@ -9,7 +9,7 @@ test("quote board module loads", async () => {
 // Same order, two viewers: the workshop that was not chosen must not read
 // "Đã chốt xưởng" (it did not win), and the buyer's label is unchanged.
 test("status label depends on whether the viewer's workshop was chosen", async () => {
-  const { statusLabel } = await import("../src/components/quote-board");
+  const { statusLabel } = await import("../src/components/quote-status");
   const bid = (acceptedQuantity: number) => ({
     name: "X",
     bid: {
@@ -62,6 +62,7 @@ test("buyer may report a missing share once its promised date passed", async () 
           holds: [{ id: "h", status: "HELD", amount: "1", disputedAt: null }],
         } as unknown as Parameters<typeof ShareMoney>[0]["bid"],
         buyer,
+        name: "Xưởng A",
         onConfirm: () => {},
         onComplain: () => {},
       }),
@@ -96,6 +97,7 @@ test("a complaint note that ends a sentence gets no second full stop", async () 
           ],
         } as unknown as Parameters<typeof ShareMoney>[0]["bid"],
         buyer: false,
+        name: "Xưởng A",
         onConfirm: () => {},
         onComplain: () => {},
       }),
@@ -103,4 +105,72 @@ test("a complaint note that ends a sentence gets no second full stop", async () 
   assert.ok(render("Chưa thấy hàng.").includes("Chưa thấy hàng. Chờ"));
   assert.ok(render("Hàng đâu?").includes("Hàng đâu? Chờ"));
   assert.ok(render("Chưa thấy hàng").includes("Chưa thấy hàng. Chờ"));
+});
+
+const share = (extra: object) =>
+  ({
+    name: "Xưởng A",
+    slug: "a",
+    bid: {
+      acceptedQuantity: 10,
+      deliveredQuantity: 10,
+      deliveredAt: null,
+      cancelledAt: null,
+      holds: [],
+      ...extra,
+    },
+  }) as never;
+
+test("B41: a delivered order with a refunded share is only partly complete", async () => {
+  const { statusLabel, currentStep } =
+    await import("../src/components/quote-status");
+  const order = (recipients: never[]) =>
+    ({ state: "DELIVERED", paid: true, recipients }) as Parameters<
+      typeof statusLabel
+    >[0];
+  const done = share({ holds: [{ status: "RELEASED" }] });
+  const gone = share({
+    cancelledAt: "2026-12-20T00:00:00.000Z",
+    deliveredQuantity: 0,
+    holds: [{ status: "REFUNDED" }],
+  });
+  assert.equal(statusLabel(order([done]), true), "Hoàn tất");
+  assert.equal(statusLabel(order([done, gone]), true), "Hoàn tất một phần");
+  assert.equal(currentStep(order([done, gone])), 5);
+  assert.equal(
+    currentStep(order([share({ holds: [{ status: "HELD" }] })])),
+    4,
+    "delivered, not confirmed",
+  );
+});
+
+test("B52: events of the same moment follow the order they must happen in", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { OrderTimeline } = await import("../src/components/order-money");
+  const at = "2026-12-20T03:00:00.000Z";
+  const q = {
+    recipients: [
+      share({
+        deliveredAt: at,
+        cancelledAt: at,
+        holds: [
+          { status: "REFUNDED", heldAt: at, disputedAt: at, settledAt: at },
+        ],
+      }),
+    ],
+  } as unknown as Parameters<typeof OrderTimeline>[0]["q"];
+  const html = renderToStaticMarkup(createElement(OrderTimeline, { q }));
+  const places = [
+    "đã thanh toán",
+    "xưởng báo đã giao",
+    "người mua báo chưa nhận hàng",
+    "hoàn tiền",
+    "phần đơn bị hủy",
+  ].map((text) => html.indexOf(text));
+  assert.ok(places.every((p) => p > 0));
+  assert.deepEqual(
+    places,
+    [...places].sort((a, b) => a - b),
+  );
 });

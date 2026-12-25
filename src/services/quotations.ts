@@ -3,9 +3,10 @@ import {
   type PrismaClient,
   type Role,
   type Approval,
-  type QuoteState,
 } from "@prisma/client";
+import { z } from "zod";
 import { Problem } from "../lib/endpoint";
+import { orderCode } from "../lib/format";
 import { authorize } from "../lib/policy";
 import {
   canFulfil,
@@ -13,15 +14,18 @@ import {
   fulfilApprovals,
   takingApprovals,
 } from "../lib/workshop-access";
+import { category } from "../validations/production";
 import { command, draft } from "../validations/quotation";
-import { orderStates } from "../lib/quote-states";
-import { activeShare, lockWorkshops, overdueBefore } from "./escrow";
+import { openStates, orderStates } from "../lib/quote-states";
+import { ADMIN_RELEASE_AFTER_DAYS, activeShare, lockWorkshops } from "./escrow";
 type Actor = {
   id: string;
   role: Role;
   profile: { id: string; approval: Approval } | null;
 } | null;
 const conflict = (message: string) => new Problem(409, message);
+// A replacement request gets at least this long, however late the order is.
+const REPLACE_DAYS = 30;
 function participant(user: Actor) {
   return authorize(
     user,
@@ -62,7 +66,7 @@ export async function listQuotes(
   client: PrismaClient,
   user: Actor,
   page: number,
-  only: { id?: string; states?: readonly QuoteState[] } = {},
+  only: { id?: string; orders?: boolean } = {},
 ) {
   const actor = participant(user);
   const scope =
@@ -72,13 +76,23 @@ export async function listQuotes(
       ...(scope ? { recipients: { some: scope } } : { buyerId: actor.id }),
       // Narrows the caller's own list only; it cannot widen it.
       ...(only.id && { id: only.id }),
-      ...(only.states && { state: { in: [...only.states] } }),
+      // A request cancelled before any workshop was chosen never became an order.
+      ...(only.orders && {
+        state: { in: [...orderStates] },
+        recipients: {
+          some: { ...scope, bid: { is: { acceptedQuantity: { gt: 0 } } } },
+        },
+      }),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * 10,
     take: 11,
     select: {
       id: true,
+      number: true,
+      createdAt: true,
+      onlyArtisan: { select: { slug: true, name: true } },
+      replacement: { select: { id: true, number: true } },
       mockPaidAt: true,
       mockPaidAmount: true,
       description: true,
@@ -92,10 +106,11 @@ export async function listQuotes(
         where: scope,
         orderBy: { artisanId: "asc" },
         select: {
-          artisan: { select: { name: true, approval: true } },
+          artisan: { select: { slug: true, name: true, approval: true } },
           bid: {
             select: {
               id: true,
+              createdAt: true,
               quantity: true,
               unitPrice: true,
               completionDate: true,
@@ -139,6 +154,12 @@ export async function listQuotes(
     hasNext: rows.length > 10,
     items: rows.slice(0, 10).map((r) => ({
       ...r,
+      code: orderCode(r.number),
+      createdAt: r.createdAt.toISOString(),
+      replacement:
+        actor.role === "BUYER" && r.replacement
+          ? { id: r.replacement.id, code: orderCode(r.replacement.number) }
+          : null,
       mockPaidAt: r.mockPaidAt?.toISOString() ?? null,
       // Everything ever paid, refunds included.
       mockPaidAmount:
@@ -174,10 +195,19 @@ export async function listQuotes(
       deadline: r.deadline.toISOString(),
       recipients: r.recipients.map(({ artisan, bid }) => ({
         name: artisan.name,
-        // Never the level or the reason: only whether it can still be chosen.
+        slug: artisan.slug,
+        // Never the level or the reason: only whether it can still be chosen and,
+        // for a share already given to it, whether work is on hold (B47).
         acceptingOrders: canTakeOrders(artisan.approval),
+        paused:
+          actor.role === "BUYER" &&
+          artisan.approval === "SUSPENDED" &&
+          !!bid &&
+          bid.acceptedQuantity > 0 &&
+          !bid.cancelledAt,
         bid: bid && {
           ...bid,
+          createdAt: bid.createdAt.toISOString(),
           unitPrice: bid.unitPrice.toString(),
           completionDate: bid.completionDate.toISOString(),
           updatedAt: bid.updatedAt.toISOString(),
@@ -187,6 +217,14 @@ export async function listQuotes(
             ...h,
             amount: h.amount.toFixed(0),
             heldAt: h.heldAt.toISOString(),
+            // When the money goes to the workshop by itself (A13).
+            autoReleaseAt:
+              h.status === "HELD" && !h.disputedAt && bid.deliveredAt
+                ? new Date(
+                    Math.max(+h.heldAt, +bid.deliveredAt) +
+                      ADMIN_RELEASE_AFTER_DAYS * 864e5,
+                  ).toISOString()
+                : null,
             disputedAt: h.disputedAt?.toISOString() ?? null,
             settledAt: h.settledAt?.toISOString() ?? null,
           })),
@@ -195,90 +233,45 @@ export async function listQuotes(
     })),
   };
 }
-export const ADMIN_ORDERS_PAGE = 20;
-// B.1: the admin follows chosen orders and each workshop's share, read only.
-export const ADMIN_ORDER_FILTERS = ["overdue", "disputed"] as const;
-export async function adminOrders(
-  client: Pick<PrismaClient, "quoteRequest">,
-  user: Actor,
-  page: number,
-  filter?: (typeof ADMIN_ORDER_FILTERS)[number],
-  now = new Date(),
+// What a product or workshop page passes on to the new-request form (A25).
+// Anything unknown, hidden or not taking orders is simply not filled in.
+export async function draftPrefill(
+  client: Pick<PrismaClient, "product" | "artisanProfile">,
+  raw: { product?: unknown; workshop?: unknown; category?: unknown },
 ) {
-  authorize(user, "ADMIN");
-  const waiting: Prisma.QuoteBidWhereInput | undefined =
-    filter === "disputed"
-      ? { holds: { some: { status: "HELD", disputedAt: { not: null } } } }
-      : filter === "overdue"
-        ? {
-            deliveredAt: { lt: overdueBefore(now) },
-            holds: {
-              some: {
-                status: "HELD",
-                disputedAt: null,
-                heldAt: { lt: overdueBefore(now) },
-              },
-            },
-          }
-        : undefined;
-  const rows = await client.quoteRequest.findMany({
-    where: {
-      state: { in: [...orderStates] },
-      ...(waiting && { recipients: { some: { bid: { is: waiting } } } }),
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    skip: (page - 1) * ADMIN_ORDERS_PAGE,
-    take: ADMIN_ORDERS_PAGE + 1,
-    select: {
-      id: true,
-      description: true,
-      category: true,
-      quantity: true,
-      deadline: true,
-      state: true,
-      mockPaidAt: true,
-      buyer: { select: { name: true } },
-      recipients: {
-        // Also a share taken back by reselect: its refund must stay on screen.
-        where: {
-          bid: {
-            is: {
-              OR: [{ acceptedQuantity: { gt: 0 } }, { holds: { some: {} } }],
-            },
-          },
-        },
-        orderBy: { artisanId: "asc" },
-        select: {
-          artisan: { select: { name: true, approval: true } },
-          bid: {
-            select: {
-              acceptedQuantity: true,
-              completionDate: true,
-              deliveredQuantity: true,
-              deliveredAt: true,
-              cancelledAt: true,
-              holds: {
-                orderBy: { heldAt: "asc" },
-                select: {
-                  id: true,
-                  amount: true,
-                  status: true,
-                  heldAt: true,
-                  disputedAt: true,
-                  disputeNote: true,
-                  settleReason: true,
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-  return {
-    hasNext: rows.length > ADMIN_ORDERS_PAGE,
-    items: rows.slice(0, ADMIN_ORDERS_PAGE),
+  const key = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
+  const product = key.safeParse(raw.product);
+  const workshop = key.safeParse(raw.workshop);
+  const taking = {
+    approval: { in: takingApprovals },
+    user: { role: "ARTISAN" as const },
   };
+  if (product.success) {
+    const found = await client.product.findFirst({
+      where: { id: product.data, published: true, artisan: taking },
+      select: {
+        name: true,
+        category: true,
+        artisan: { select: { slug: true, name: true } },
+      },
+    });
+    return (
+      found && {
+        category: found.category,
+        description: `Sản phẩm: ${found.name}\n`,
+        workshop: found.artisan,
+      }
+    );
+  }
+  if (workshop.success) {
+    const found = await client.artisanProfile.findFirst({
+      where: { slug: workshop.data, ...taking },
+      select: { slug: true, name: true },
+    });
+    return found && { workshop: found };
+  }
+  const chosen = category.safeParse(raw.category);
+  return chosen.success ? { category: chosen.data } : null;
 }
 export async function createQuote(
   client: PrismaClient,
@@ -286,11 +279,50 @@ export async function createQuote(
   raw: unknown,
 ) {
   const buyer = authorize(user, "BUYER");
-  const data = draft.parse(raw);
+  const { workshop, ...data } = draft.parse(raw);
   return client.quoteRequest.create({
-    data: { ...data, buyerId: buyer.id },
+    data: {
+      ...data,
+      onlyArtisanId: await directWorkshop(client, workshop ?? null),
+      buyerId: buyer.id,
+    },
     select: { id: true, state: true, version: true },
   });
+}
+// A25: the workshop a request is meant for. Checked again when it is sent.
+async function directWorkshop(
+  client: Pick<PrismaClient, "artisanProfile">,
+  slug: string | null,
+) {
+  if (!slug) return null;
+  const found = await client.artisanProfile.findFirst({
+    where: {
+      slug,
+      approval: { in: takingApprovals },
+      user: { role: "ARTISAN" },
+    },
+    select: { id: true },
+  });
+  if (!found) throw conflict("Xưởng này hiện không nhận yêu cầu.");
+  return found.id;
+}
+// B39: only a draft can be deleted; anything sent is cancelled instead.
+export async function deleteDraft(
+  client: PrismaClient,
+  user: Actor,
+  id: string,
+) {
+  const buyer = authorize(user, "BUYER");
+  const { count } = await client.quoteRequest.deleteMany({
+    where: { id, buyerId: buyer.id, state: "DRAFT_REQUEST" },
+  });
+  if (count) return;
+  const other = await client.quoteRequest.count({
+    where: { id, buyerId: buyer.id },
+  });
+  throw other
+    ? conflict("Chỉ xóa được bản nháp chưa gửi.")
+    : new Problem(404, "Không tìm thấy yêu cầu.");
 }
 export async function changeQuote(
   client: PrismaClient,
@@ -307,6 +339,8 @@ export async function changeQuote(
     "split",
     "pay",
     "reselect",
+    "cancel",
+    "replace",
     "confirm",
     "complain",
   ].includes(cmd.action);
@@ -359,27 +393,31 @@ export async function changeQuote(
       throw conflict("Yêu cầu đã thay đổi. Hãy tải lại để xem báo giá mới.");
     let state = q.state;
     // What is still to be chosen: a cancelled share is not handed to anyone else.
-    const openQuantity = async () =>
-      q.quantity -
-      ((
+    const cancelledQuantity = async () =>
+      (
         await tx.quoteBid.aggregate({
           where: { requestId: id, cancelledAt: { not: null } },
           _sum: { acceptedQuantity: true },
         })
-      )._sum.acceptedQuantity ?? 0);
+      )._sum.acceptedQuantity ?? 0;
+    const openQuantity = async () => q.quantity - (await cancelledQuantity());
     switch (cmd.action) {
       case "edit": {
         if (state !== "DRAFT_REQUEST")
           throw conflict("Chỉ có thể sửa bản nháp.");
         await tx.quoteRequest.update({
           where: { id },
-          data: draft.parse({
+          data: {
             description: cmd.description,
             category: cmd.category,
             quantity: cmd.quantity,
             budget: cmd.budget,
-            deadline: cmd.deadline.toISOString(),
-          }),
+            deadline: cmd.deadline,
+            // Left out: keep whom the draft is meant for.
+            ...(cmd.workshop !== undefined && {
+              onlyArtisanId: await directWorkshop(tx, cmd.workshop),
+            }),
+          },
         });
         break;
       }
@@ -391,19 +429,25 @@ export async function changeQuote(
         )
           throw conflict("Bản nháp cần phân loại và hạn giao còn hiệu lực.");
         // FOR SHARE: a workshop being restricted right now is not invited.
+        // A request for one workshop goes there whatever its product lines are.
         const matches = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
           SELECT a.id FROM "ArtisanProfile" a
           JOIN "User" u ON u.id = a."userId"
           WHERE a.approval = 'APPROVED' AND u.role = 'ARTISAN'
-            AND EXISTS (SELECT FROM "Product" p,
+            AND CASE WHEN ${q.onlyArtisanId}::text IS NOT NULL
+              THEN a.id = ${q.onlyArtisanId} ELSE EXISTS (SELECT FROM "Product" p,
                                unnest(array_prepend(p.category, p."extraCategories")) AS c(name)
                         WHERE p."artisanId" = a.id AND p.published
-                          AND lower(c.name COLLATE "und-x-icu") = lower(${q.category}::text COLLATE "und-x-icu"))
+                          AND lower(c.name COLLATE "und-x-icu") = lower(${q.category}::text COLLATE "und-x-icu")) END
           ORDER BY a.id
           FOR SHARE OF a
         `);
         if (!matches.length)
-          throw conflict("Chưa có xưởng phù hợp với phân loại này.");
+          throw conflict(
+            q.onlyArtisanId
+              ? "Xưởng này hiện không nhận yêu cầu."
+              : "Chưa có xưởng phù hợp với phân loại này.",
+          );
         await tx.quoteRecipient.createMany({
           data: matches.map((a) => ({ requestId: id, artisanId: a.id })),
         });
@@ -582,6 +626,33 @@ export async function changeQuote(
           data: { acceptedQuantity: 0 },
         });
         state = "ARTISANS_BIDDING";
+        break;
+      }
+      // B39: nobody was chosen yet, so nothing is owed to anyone.
+      case "cancel": {
+        if (!(openStates as readonly string[]).includes(state))
+          throw conflict("Chỉ hủy được yêu cầu khi chưa chọn xưởng.");
+        state = "CANCELLED";
+        break;
+      }
+      // B40: ask again, once, for what was cancelled and refunded.
+      case "replace": {
+        const quantity = await cancelledQuantity();
+        if (!quantity || (openStates as readonly string[]).includes(state))
+          throw conflict("Đơn này không có phần nào bị thiếu.");
+        if (await tx.quoteRequest.count({ where: { replacesId: id } }))
+          throw conflict("Đã tạo yêu cầu cho phần thiếu của đơn này.");
+        const soon = new Date(Date.now() + REPLACE_DAYS * 864e5);
+        await tx.quoteRequest.create({
+          data: {
+            buyerId: q.buyerId,
+            replacesId: id,
+            category: q.category,
+            description: q.description,
+            quantity,
+            deadline: q.deadline > soon ? q.deadline : soon,
+          },
+        });
         break;
       }
       case "start":

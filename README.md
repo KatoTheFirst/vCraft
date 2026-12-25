@@ -56,7 +56,7 @@ Tuổi ảnh tính theo thời gian sửa file vì `MediaAsset` không lưu ngà
 
 ## Giữ tiền trung gian và xử lý xưởng
 
-Tiền chỉ là **mô phỏng**. Người mua chốt xưởng → thanh toán, hệ thống giữ → xưởng sản xuất và báo giao → người mua xác nhận → giải ngân. Admin giải ngân hoặc hoàn tiền (có lý do) khi có khiếu nại, quá 7 ngày, hoặc xưởng bị cấm. Xưởng có bốn mức: đang hoạt động, hiện không nhận đơn, tạm khóa, cấm. Chi tiết: [docs/api.md](docs/api.md).
+Tiền chỉ là **mô phỏng**. Người mua chốt xưởng → thanh toán, hệ thống giữ → xưởng sản xuất và báo giao → người mua xác nhận → giải ngân. Khách im lặng quá 7 ngày thì tiền tự trả cho xưởng. Admin giải ngân hoặc hoàn tiền (có lý do) khi có khiếu nại hoặc xưởng bị cấm. Xưởng có bốn mức: đang hoạt động, hiện không nhận đơn, tạm khóa, cấm. Chi tiết: [docs/api.md](docs/api.md).
 
 ## Cơ sở dữ liệu Bát Tràng
 

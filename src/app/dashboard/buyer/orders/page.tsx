@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { formatDate, formatVnd } from "@/lib/format";
-import { orderLabel, orderStates } from "@/lib/quote-states";
+import { statusLabel } from "@/components/quote-status";
+import { afterReleases } from "@/services/escrow";
 import { listQuotes } from "@/services/quotations";
 import { pageNumber } from "@/validations/quotation";
 import { requireBuyer } from "../guard";
@@ -12,9 +13,9 @@ export default async function BuyerOrders({
 }) {
   const user = await requireBuyer();
   const page = pageNumber.catch(1).parse((await searchParams).page);
-  const { items, hasNext } = await listQuotes(db, user, page, {
-    states: orderStates,
-  });
+  const { items, hasNext } = await afterReleases(db, user, () =>
+    listQuotes(db, user, page, { orders: true }),
+  );
   return (
     <section>
       <h1>Đơn hàng</h1>
@@ -49,31 +50,29 @@ export default async function BuyerOrders({
             );
           return (
             <li key={o.id} className="card">
-              <h2 className="mt-0 line-clamp-2 break-words">{o.description}</h2>
+              <p className="m-0 flex flex-wrap items-center gap-3">
+                <strong>{o.code}</strong>
+                <span className="badge">{statusLabel(o, true)}</span>
+              </p>
+              <h2 className="mt-2 line-clamp-2 break-words">{o.description}</h2>
               <p>
-                <strong>
-                  {orderLabel(
-                    o.state,
-                    o.paid,
-                    holds.some((h) => h.status === "HELD"),
-                  )}
-                </strong>{" "}
-                · {o.category} · {o.quantity} sản phẩm · Giao trước{" "}
+                {o.category} · {o.quantity} sản phẩm · Giao trước{" "}
                 {formatDate(o.deadline)}
               </p>
               <ul>
                 {chosen.map((b) => (
                   <li key={b.id}>
-                    {b.name}: nhận {b.acceptedQuantity}, đã giao{" "}
-                    {b.deliveredQuantity}
-                    {b.cancelledAt && " · đã hủy"}
+                    {b.name}:{" "}
+                    {b.cancelledAt
+                      ? "Đã hủy"
+                      : `Xưởng nhận làm ${b.acceptedQuantity} · Đã giao ${b.deliveredQuantity}`}
                     {b.holds.map((h) => (
                       <span key={h.id}>
                         {" · "}
                         {h.status === "HELD"
                           ? "đang giữ"
                           : h.status === "RELEASED"
-                            ? "đã trả"
+                            ? "đã trả cho xưởng"
                             : "đã hoàn"}{" "}
                         {formatVnd(h.amount)} (mô phỏng)
                       </span>
@@ -90,14 +89,21 @@ export default async function BuyerOrders({
                     : "Chưa thanh toán"}
                 {holds.length > 0 && (
                   <span className="block">
-                    Đang giữ {sum("HELD")} · Đã trả {sum("RELEASED")} · Đã hoàn{" "}
-                    {sum("REFUNDED")} (mô phỏng)
+                    Đang giữ {sum("HELD")} · Đã trả cho xưởng {sum("RELEASED")}{" "}
+                    · Đã hoàn {sum("REFUNDED")} (mô phỏng)
                   </span>
                 )}
               </p>
-              <Link href={"/dashboard/buyer/quotes?id=" + o.id}>
-                Xem chi tiết
-              </Link>
+              <p className="flex flex-wrap items-center gap-4">
+                <Link href={"/dashboard/buyer/quotes?id=" + o.id}>
+                  Xem chi tiết
+                </Link>
+                {o.due !== "0" && (
+                  <Link href={`/dashboard/buyer/orders/${o.id}/payment`}>
+                    Thanh toán {formatVnd(o.due)} (mô phỏng)
+                  </Link>
+                )}
+              </p>
             </li>
           );
         })}

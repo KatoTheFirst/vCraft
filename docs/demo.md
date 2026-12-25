@@ -50,17 +50,17 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 
 Dùng hai xưởng Lam Giang (A) và men ngọc Sông Hồng (B) với đơn `demo-bg-5` (150 lọ, chờ chia). Tiền chỉ là mô phỏng.
 
-1. **Đặt đơn chia:** đăng nhập Tuấn → đơn 150 lọ → chia 90 cho Lam Giang, 60 cho Sông Hồng → xác nhận.
-2. **Thanh toán:** bấm **Thanh toán mô phỏng**. Mỗi xưởng có một khoản "Hệ thống đang giữ"; đăng nhập xưởng thấy "Khách đã thanh toán…".
-3. **Nghi ngờ xưởng A:** Admin → hồ sơ Lam Giang → **Ngừng nhận đơn** (ghi lý do). Người mua thấy "Xưởng hiện không nhận đơn", không thấy lý do.
+1. **Đặt đơn chia:** đăng nhập Tuấn → đơn 150 lọ → bấm **Rẻ nhất** để điền sẵn, sửa lại 90 cho Lam Giang, 60 cho Sông Hồng → **Đặt theo cách chia này**.
+2. **Thanh toán:** bấm **Thanh toán …**, chọn cách trả, rồi **Tôi đã chuyển khoản (mô phỏng)**. Mỗi xưởng có một khoản "Hệ thống đang giữ"; đăng nhập xưởng thấy "Khách đã thanh toán…".
+3. **Nghi ngờ xưởng A:** Admin → hồ sơ Lam Giang → **Ngừng nhận đơn** (ghi lý do). Trang công khai của xưởng ghi "Xưởng hiện không nhận đơn", không có lý do.
 4. **Cấm xưởng A:** **Cấm**, gõ lại tên xưởng. Phần của A được hoàn ngay; trang hồ sơ có "Lịch sử xử lý".
 5. **Xưởng B vẫn làm:** Sông Hồng **Bắt đầu sản xuất** → **Xác nhận đã giao hàng**. Đơn hiện "Đã giao, chờ xác nhận", tiền vẫn giữ.
-6. **Người mua xác nhận:** Tuấn bấm **Đã nhận hàng** → B nhận tiền, đơn "Hoàn tất". **Tạo yêu cầu mới cho phần thiếu** tạo bản nháp 90 lọ.
+6. **Người mua xác nhận:** Tuấn bấm **Đã nhận hàng** → hộp xác nhận ghi tên xưởng và số tiền → B nhận tiền, đơn "Hoàn tất một phần". **Tạo yêu cầu mới cho phần thiếu** tạo bản nháp 90 lọ (chỉ một lần).
 7. Xưởng B → **Doanh số** chỉ tính tiền đã giải ngân; Admin → **Tổng quan** mục "Tiền mô phỏng".
 
 Cấm là không mở lại được: muốn diễn lại thì tạo lại DB demo.
 
-**Đơn dựng sẵn cho trang Đơn hàng của Admin:** `demo-bg-7` chờ xác nhận quá 7 ngày, `demo-bg-8` có khiếu nại, `demo-bg-9` đơn chia đang giữ tiền, `demo-bg-10` quá hẹn chưa giao (kịch bản 5), `demo-bg-11` mới giao hôm qua, chờ xác nhận, `demo-bg-6` thuộc xưởng Gió Nồm (`nam.gionom.demo@example.test`, hiện không nhận đơn).
+**Đơn dựng sẵn cho trang Đơn hàng của Admin:** `demo-bg-7` đã giao quá 7 ngày nên tự giải ngân khi có người mở trang đơn hàng, `demo-bg-8` có khiếu nại, `demo-bg-9` đơn chia đang giữ tiền, `demo-bg-10` quá hẹn chưa giao (kịch bản 5), `demo-bg-11` mới giao hôm qua, chờ xác nhận, `demo-bg-6` thuộc xưởng Gió Nồm (`nam.gionom.demo@example.test`, hiện không nhận đơn).
 
 Kịch bản này có test trình duyệt: `tests/browser/escrow.spec.ts`.
 

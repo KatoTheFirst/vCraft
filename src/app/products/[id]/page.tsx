@@ -7,6 +7,7 @@ import { alternativeProducts, publicRelatedProducts } from "@/services/catalog";
 import { Timeline, vnDate } from "@/components/timeline";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
+import { QuoteLink } from "@/components/quote-link";
 import { catalogQuery, catalogUrl } from "@/validations/catalog";
 
 function returnLink(value: string | string[] | undefined) {
@@ -30,7 +31,6 @@ export default async function ProductPage({
       : alternativeProducts(product.category, product.artisan.slug),
     currentUser(),
   ]);
-  const quoteForm = `/dashboard/buyer/quotes?category=${encodeURIComponent(product.category)}`;
   const back = returnLink((await searchParams).returnTo);
   return (
     <article className="space-y-6 bg-peach p-4 text-ink md:p-6">
@@ -104,21 +104,8 @@ export default async function ProductPage({
                 </>
               )}
             </div>
-          ) : !user || user.role === "BUYER" ? (
-            <Link
-              href={
-                user
-                  ? quoteForm
-                  : "/login?next=" + encodeURIComponent(quoteForm)
-              }
-              className="rounded-lg bg-brand py-3 text-center font-bold text-white no-underline"
-            >
-              Yêu cầu báo giá
-            </Link>
           ) : (
-            <p className="m-0 text-center text-sm">
-              Tài khoản khách hàng mới gửi được yêu cầu báo giá.
-            </p>
+            <QuoteLink role={user?.role} query={{ product: product.id }} />
           )}
         </div>
       </section>

@@ -123,7 +123,7 @@ test("product page offers one working quote button", { skip }, async () => {
   const anon = (await client()("/products/" + pid)).text;
   for (const dead of ["Thêm vào giỏ hàng", "Mua ngay", ">Đặt hàng<"])
     assert.ok(!anon.includes(dead), dead);
-  assert.ok(anon.includes("Yêu cầu báo giá"));
+  assert.ok(anon.includes("Yêu cầu báo giá từ xưởng này"));
   assert.ok(anon.includes("/login?next="));
   const buyer = await newUser("BUYER");
   const form = await buyer.call(

@@ -6,7 +6,8 @@ import Image from "next/image";
 import type { ownProducts } from "@/services/production";
 import { ImagePicker } from "./image-picker";
 import { ValidForm, FieldError } from "./valid-form";
-import { MoneyHint } from "./money-hint";
+import { MoneyInput } from "./money-input";
+import { moneyValue } from "@/lib/money-input";
 import { schemaErrors, errorText } from "@/lib/form-errors";
 import { batch as batchRules, productionLog } from "@/validations/production";
 import { vnDate } from "./timeline";
@@ -87,7 +88,7 @@ function ProductForm({ product }: { product?: Product }) {
             name: f.get("name"),
             category: primary,
             extraCategories: picked.filter((c) => c !== primary),
-            price: Number(f.get("price")),
+            price: moneyValue(f.get("price")),
             story: f.get("story"),
             published: f.has("published"),
             images,
@@ -141,17 +142,8 @@ function ProductForm({ product }: { product?: Product }) {
           )}
         </fieldset>
         <label>
-          Giá tham khảo (VND, mô phỏng)
-          <input
-            name="price"
-            type="number"
-            required
-            min={0}
-            step={1}
-            inputMode="numeric"
-            defaultValue={product?.price}
-          />
-          <MoneyHint name="price" />
+          Giá tham khảo (₫, mô phỏng)
+          <MoneyInput name="price" required defaultValue={product?.price} />
           <FieldError name="price" />
         </label>
         <label>

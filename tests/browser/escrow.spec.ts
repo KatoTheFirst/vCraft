@@ -87,12 +87,17 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
   const quoteUrl = "/dashboard/buyer/quotes?id=" + draft.id;
   const buyer = await session(browser, buyerUser.email);
   await buyer.goto(quoteUrl);
-  await buyer.getByText("Chia đơn cho nhiều xưởng").click();
   await buyer.getByLabel(a.name).fill("60");
   await buyer.getByLabel(b.name).fill("60");
-  await buyer.getByRole("button", { name: "Xác nhận chia đơn" }).click();
+  await buyer.getByRole("button", { name: "Đặt theo cách chia này" }).click();
+  await buyer.getByRole("link", { name: /^Thanh toán 12\.000\.000/ }).click();
+  await expect(
+    buyer.getByText("Mô phỏng, không chuyển tiền thật."),
+  ).toBeVisible();
+  await expect(buyer.getByAltText(/Mã QR mô phỏng/)).toBeVisible();
+  await shot(buyer, "0-buyer-payment");
   await buyer
-    .getByRole("button", { name: /^Thanh toán mô phỏng · 12\.000\.000/ })
+    .getByRole("button", { name: "Tôi đã chuyển khoản (mô phỏng)" })
     .click();
   await expect(
     buyer.getByText(/Hệ thống đang giữ 6\.000\.000.*mô phỏng/),
@@ -120,7 +125,6 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
     admin.getByRole("button", { name: "Nhận đơn lại" }),
   ).toBeVisible();
   await buyer.reload();
-  await expect(buyer.getByText("Xưởng hiện không nhận đơn")).toBeVisible();
   await expect(buyer.getByText("Đang xác minh phản ánh")).toHaveCount(0);
 
   await admin.getByRole("button", { name: "Cấm", exact: true }).click();
@@ -153,12 +157,24 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
   await expect(buyer.getByText("Kết luận vi phạm")).toHaveCount(0);
   await shot(buyer, "6-buyer-refunded");
   await buyer.getByRole("button", { name: "Đã nhận hàng" }).click();
-  await expect(buyer.getByText("Hoàn tất").first()).toBeVisible();
+  // B38: the last step names the workshop and the amount before it is final.
+  const receive = buyer.getByRole("dialog");
+  await expect(receive).toContainText(b.name);
+  await expect(receive).toContainText("6.000.000");
+  await expect(receive).toContainText("Không hoàn tác được");
+  await receive.getByRole("button", { name: "Tôi đã nhận đủ hàng" }).click();
+  await expect(buyer.getByText("Hoàn tất một phần").first()).toBeVisible();
   await expect(
     buyer.getByText(/Đã trả cho xưởng 6\.000\.000.*mô phỏng/),
   ).toBeVisible();
   await buyer.getByRole("button", { name: /Tạo yêu cầu mới/ }).click();
-  await expect(buyer.getByText("Đã tạo bản nháp mới")).toBeVisible();
+  // B40: once only; from now on a link to the new request stands here.
+  await expect(
+    buyer.getByRole("link", { name: /^Xem yêu cầu VC-\d{6}/ }),
+  ).toBeVisible();
+  await expect(
+    buyer.getByRole("button", { name: /Tạo yêu cầu mới/ }),
+  ).toHaveCount(0);
   await shot(buyer, "7-buyer-done");
 
   await workshopB.goto("/dashboard/artisan");

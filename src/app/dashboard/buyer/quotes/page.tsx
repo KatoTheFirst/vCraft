@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireBuyer } from "../guard";
-import { listQuotes } from "@/services/quotations";
+import { afterReleases } from "@/services/escrow";
+import { draftPrefill, listQuotes } from "@/services/quotations";
 import { pageNumber } from "@/validations/quotation";
-import { categories } from "@/lib/product-categories";
 import { QuoteBoard } from "@/components/quote-board";
 export default async function Quotes({
   searchParams,
@@ -12,13 +12,18 @@ export default async function Quotes({
     page?: string;
     id?: string;
     category?: string;
+    product?: string;
+    workshop?: string;
   }>;
 }) {
   const user = await requireBuyer();
   const raw = await searchParams;
   const page = pageNumber.catch(1).parse(raw.page);
   const id = /^[A-Za-z0-9_-]{1,64}$/.test(raw.id ?? "") ? raw.id : undefined;
-  const result = await listQuotes(db, user, page, { id });
+  const [result, prefill] = await Promise.all([
+    afterReleases(db, user, () => listQuotes(db, user, page, { id })),
+    draftPrefill(db, raw),
+  ]);
   return (
     <>
       <h1>
@@ -26,11 +31,12 @@ export default async function Quotes({
       </h1>
       {id && <Link href="/dashboard/buyer/quotes">← Tất cả yêu cầu</Link>}
       <QuoteBoard
-        key={id ?? "all"}
+        // A link to another product or order starts the board afresh.
+        key={JSON.stringify([id, raw.product, raw.workshop, raw.category])}
         items={result.items}
         buyer={user.role === "BUYER"}
         openId={id}
-        newCategory={categories.find((c) => c === raw.category)}
+        prefill={prefill}
       />
       <nav aria-label="Trang báo giá">
         {page > 1 && <Link href={"?page=" + (page - 1)}>Trang trước</Link>}

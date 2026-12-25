@@ -2,11 +2,15 @@ import Link from "next/link";
 import { LatestNews } from "@/components/latest-news";
 import { db } from "@/lib/db";
 import { formatVnd } from "@/lib/format";
+import { afterReleases } from "@/services/escrow";
 import { workshopStats } from "@/services/stats";
 import { requireArtisan } from "./guard";
 export default async function SalesPage() {
   const user = await requireArtisan();
-  const s = user.profile && (await workshopStats(db, user.profile.id));
+  const { profile } = user;
+  const s =
+    profile &&
+    (await afterReleases(db, user, () => workshopStats(db, profile.id)));
   return (
     <section>
       <h1>Doanh số</h1>

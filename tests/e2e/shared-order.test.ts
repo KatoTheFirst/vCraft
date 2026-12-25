@@ -106,15 +106,15 @@ test(
     // Each workshop sees only its own share on its page; the buyer sees both.
     assert.match(
       plain((await a.call("/dashboard/artisan/quotes")).text),
-      /Đã nhận 70/,
+      /Xưởng nhận làm 70/,
     );
     assert.match(
       plain((await b.call("/dashboard/artisan/quotes")).text),
-      /Đã nhận 50/,
+      /Xưởng nhận làm 50/,
     );
     const buyerPage = plain((await buyer.call("/dashboard/buyer/quotes")).text);
-    assert.match(buyerPage, /Đã nhận 70/);
-    assert.match(buyerPage, /Đã nhận 50/);
+    assert.match(buyerPage, /Xưởng nhận làm 70/);
+    assert.match(buyerPage, /Xưởng nhận làm 50/);
     const paid = await patch(buyer.call, shared.json.data.version, {
       action: "pay",
     });
