@@ -38,33 +38,37 @@ const sorting: Record<
   "price-asc": { price: "asc" },
   "price-desc": { price: "desc" },
 };
-export async function searchProducts(
-  db: Pick<PrismaClient, "$transaction">,
-  query: CatalogQuery,
+type ReadProducts = Pick<PrismaClient, "product">;
+const textPrice = <T extends { price: { toString(): string } }>(p: T) => ({
+  ...p,
+  price: p.price.toString(),
+});
+// Count and page are read side by side; only a page number past the end costs a
+// second read. Two statements may see different moments, which a list tolerates.
+async function pageOf<T>(
+  requested: number,
+  count: Promise<number>,
+  read: (page: number) => Promise<T[]>,
 ) {
+  const [total, rows] = await Promise.all([count, read(requested)]);
+  const page = Math.min(requested, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+  return { total, page, rows: page === requested ? rows : await read(page) };
+}
+export async function searchProducts(db: ReadProducts, query: CatalogQuery) {
   const where = catalogWhere(query);
-  return db.$transaction(
-    async (tx) => {
-      const total = await tx.product.count({ where });
-      const page = Math.min(
-        query.page,
-        Math.max(1, Math.ceil(total / PAGE_SIZE)),
-      );
-      const items = await tx.product.findMany({
+  const { total, page, rows } = await pageOf(
+    query.page,
+    db.product.count({ where }),
+    (page) =>
+      db.product.findMany({
         where,
         select: cardFields,
         orderBy: [sorting[query.sort], { id: "asc" }],
         skip: (page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
-      });
-      return {
-        total,
-        page,
-        items: items.map((p) => ({ ...p, price: p.price.toString() })),
-      };
-    },
-    { isolationLevel: "RepeatableRead" },
+      }),
   );
+  return { total, page, items: rows.map(textPrice) };
 }
 export async function relatedProducts(
   db: Pick<PrismaClient, "product">,
@@ -80,7 +84,7 @@ export async function relatedProducts(
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         take: 10,
       })
-      .then((items) => items.map((p) => ({ ...p, price: p.price.toString() })));
+      .then((items) => items.map(textPrice));
   const [manufacturer, similar] = await Promise.all([
     query({ artisan: { slug: artisanSlug } }),
     query(inCategory(category)),
@@ -90,44 +94,37 @@ export async function relatedProducts(
 
 // Bounded public storefront reads; keep workshop ownership and visibility together.
 export async function artisanProducts(
-  db: Pick<PrismaClient, "$transaction">,
+  db: ReadProducts,
   slug: string,
   category: string,
   requestedPage: number,
 ) {
-  return db.$transaction(
-    async (tx) => {
-      const base = { ...publicProductWhere, AND: [{ artisan: { slug } }] };
-      const where = category
-        ? { ...base, AND: [...base.AND, inCategory(category)] }
-        : base;
-      const total = await tx.product.count({ where });
-      const page = Math.min(
-        requestedPage,
-        Math.max(1, Math.ceil(total / PAGE_SIZE)),
-      );
-      const select = { ...cardFields, story: true };
-      const orderBy = [{ createdAt: "desc" as const }, { id: "asc" as const }];
-      const latest = await tx.product.findMany({
-        where: base,
-        select,
-        orderBy,
-        take: 10,
-      });
-      const items = await tx.product.findMany({
+  const base = { ...publicProductWhere, AND: [{ artisan: { slug } }] };
+  const where = category
+    ? { ...base, AND: [...base.AND, inCategory(category)] }
+    : base;
+  const select = { ...cardFields, story: true };
+  const orderBy = [{ createdAt: "desc" as const }, { id: "asc" as const }];
+  // The unfiltered first page already starts with the ten newest.
+  const firstPage = !category && requestedPage === 1;
+  const [latest, { total, page, rows }] = await Promise.all([
+    firstPage
+      ? null
+      : db.product.findMany({ where: base, select, orderBy, take: 10 }),
+    pageOf(requestedPage, db.product.count({ where }), (page) =>
+      db.product.findMany({
         where,
         select,
         orderBy,
         take: PAGE_SIZE,
         skip: (page - 1) * PAGE_SIZE,
-      });
-      return {
-        total,
-        page,
-        latest: latest.map((p) => ({ ...p, price: p.price.toString() })),
-        items: items.map((p) => ({ ...p, price: p.price.toString() })),
-      };
-    },
-    { isolationLevel: "RepeatableRead" },
-  );
+      }),
+    ),
+  ]);
+  return {
+    total,
+    page,
+    latest: (latest ?? rows.slice(0, 10)).map(textPrice),
+    items: rows.map(textPrice),
+  };
 }

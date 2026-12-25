@@ -1,5 +1,8 @@
 generator client {
   provider = "prisma-client-js"
+  // One SQL statement per query instead of one per nested relation: on a hosted
+  // database each statement costs a network round trip.
+  previewFeatures = ["relationJoins"]
   // rhel: the engine Netlify's functions run on.
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }

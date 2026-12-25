@@ -12,7 +12,7 @@ Ghép nối các module và chạy 3 kịch bản đầu-cuối theo đề bài 
 ```bash
 # DB test đã migrate + seed (npm run db:migrate && npm run db:seed trên vcraft_test)
 npm run build
-DATABASE_URL=$TEST_DATABASE_URL MEDIA_STORAGE_DIR=... npx next start -p 3001
+DATABASE_URL=$TEST_DATABASE_URL MEDIA_STORAGE_DIR=... PUBLIC_CACHE_SECONDS=0 npx next start -p 3001
 TEST_BASE_URL=http://localhost:3001 npm test                 # gồm tests/e2e
 TEST_BASE_URL=http://localhost:3001 npm run test:e2e:browser # trình duyệt
 HEADED=1 ... npm run test:e2e:browser                        # có giao diện

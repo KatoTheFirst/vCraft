@@ -1,9 +1,10 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { publicNews } from "./news";
+import { publicCache } from "@/lib/public-cache";
+import { newsCard, publicNews } from "./news";
 import { publicProductWhere } from "./visibility";
 
-export async function landingContent() {
+export const landingContent = publicCache("home", async () => {
   const [products, news] = await Promise.all([
     db.product.findMany({
       where: publicProductWhere,
@@ -13,13 +14,11 @@ export async function landingContent() {
         id: true,
         name: true,
         category: true,
-        story: true,
         images: true,
-        artisan: { select: { name: true } },
       },
     }),
     publicNews("", 4),
   ]);
 
-  return { products, news };
-}
+  return { products, news: news.map(newsCard) };
+});

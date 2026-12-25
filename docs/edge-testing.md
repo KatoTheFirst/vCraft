@@ -6,7 +6,8 @@ Bộ test nằm ở `tests/edge/*.test.ts` và chạy cùng `npm test`. Mỗi ph
 
 1. Dùng một PostgreSQL kiểm thử riêng đã `npm run db:migrate` và `npm run db:seed`.
 2. Build và chạy app trỏ vào database đó, với thư mục ảnh riêng và `QR_SIGNING_SECRET`, ghi log ra file:
-   `npm run build`, rồi `DATABASE_URL=<db test> MEDIA_STORAGE_DIR=<thư mục ảnh test> npx next start -p 3001 > server.log`
+   `npm run build`, rồi `DATABASE_URL=<db test> MEDIA_STORAGE_DIR=<thư mục ảnh test> PUBLIC_CACHE_SECONDS=0 npx next start -p 3001 > server.log`
+   (`PUBLIC_CACHE_SECONDS=0` tắt bộ đệm trang công khai, vì test ghi thẳng vào database)
 3. Chạy test với cùng database và cùng thư mục ảnh:
    `TEST_DATABASE_URL=<db test> TEST_BASE_URL=http://localhost:3001 MEDIA_STORAGE_DIR=<thư mục ảnh test> npm test`
 4. Quét log server: `grep -E "⨯|Error" server.log` phải không ra dòng nào.

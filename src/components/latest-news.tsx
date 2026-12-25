@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { publicNews } from "@/services/news";
+import { newsFrontPage } from "@/services/news";
 // Community announcements inside the buyer and artisan dashboards.
 export async function LatestNews() {
-  const items = await publicNews("", 3);
+  const items = (await newsFrontPage()).latest.slice(0, 3);
   if (!items.length) return null;
   return (
     <section aria-labelledby="latest-news" className="card">

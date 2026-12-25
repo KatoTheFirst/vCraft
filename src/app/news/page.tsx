@@ -1,12 +1,9 @@
-import { publicNews } from "@/services/news";
+import { newsFrontPage } from "@/services/news";
 import { newsCategories } from "@/lib/news";
 import { NewsCard } from "@/components/news-card";
 import { NewsSearch } from "@/components/news-search";
 export default async function NewsPage() {
-  const [articles, ...bands] = await Promise.all([
-    publicNews(),
-    ...newsCategories.map(([key]) => publicNews("", 10, key)),
-  ]);
+  const { latest: articles, bands } = await newsFrontPage();
   return (
     <div className="rounded-xl bg-peach p-4 md:p-8">
       <h1 className="font-sans text-3xl text-brand">Tin tức cộng đồng</h1>

@@ -82,10 +82,7 @@ test("search clamps pages, uses stable sorting and returns exact prices", async 
       },
     },
   };
-  const client = {
-    $transaction: async (run: (client: typeof tx) => Promise<unknown>) =>
-      run(tx),
-  } as unknown as Parameters<typeof searchProducts>[0];
+  const client = tx as unknown as Parameters<typeof searchProducts>[0];
   for (const [sort, field, direction] of [
     ["newest", "createdAt", "desc"],
     ["oldest", "createdAt", "asc"],
@@ -151,10 +148,7 @@ test("artisan storefront scopes both lists and paginates only the filtered catal
       },
     },
   };
-  const client = {
-    $transaction: async (run: (client: typeof tx) => Promise<unknown>) =>
-      run(tx),
-  } as unknown as Parameters<typeof artisanProducts>[0];
+  const client = tx as unknown as Parameters<typeof artisanProducts>[0];
   const result = await artisanProducts(client, "hoa-sen", "Bình hoa", 99);
   assert.equal(result.page, 2);
   for (const call of calls) {
@@ -174,10 +168,11 @@ test("artisan storefront scopes both lists and paginates only the filtered catal
     1,
     "the latest list is not filtered",
   );
-  assert.equal(calls[1].take, 40);
-  assert.equal(calls[1].skip, 40);
+  // Page 99 does not exist: the last read is the last page.
+  assert.equal(calls.at(-1)!.take, 40);
+  assert.equal(calls.at(-1)!.skip, 40);
   assert.deepEqual(
-    (calls[1].where?.AND as Prisma.ProductWhereInput[])[1],
+    (calls.at(-1)!.where?.AND as Prisma.ProductWhereInput[])[1],
     inCategory("Bình hoa"),
   );
 });

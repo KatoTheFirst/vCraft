@@ -1,14 +1,15 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { publicCache } from "@/lib/public-cache";
 import { visible } from "./visibility";
 import { canTakeOrders } from "@/lib/workshop-access";
 import type { MapArtisan } from "@/components/maps/types";
-export async function publicMapArtisans(slug?: string): Promise<MapArtisan[]> {
+export const publicMapArtisans = publicCache("map", async () => {
   const result: MapArtisan[] = [];
   let cursor: string | undefined;
   for (;;) {
     const batch = await db.artisanProfile.findMany({
-      where: { ...visible, ...(slug ? { slug } : {}) },
+      where: visible,
       select: {
         id: true,
         slug: true,
@@ -42,4 +43,4 @@ export async function publicMapArtisans(slug?: string): Promise<MapArtisan[]> {
     cursor = batch[batch.length - 1].id;
   }
   return result;
-}
+});

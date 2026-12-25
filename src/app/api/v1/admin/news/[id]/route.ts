@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { endpoint, input } from "@/lib/endpoint";
 import { json } from "@/lib/http";
+import { publicChanged } from "@/lib/public-cache";
 import { currentUser } from "@/services/auth";
 import {
   deleteNews,
@@ -22,11 +23,9 @@ export function PUT(req: Request, ctx: Context) {
   return endpoint(req, async () => {
     const user = await currentUser();
     const { id } = await ctx.params;
-    return json(
-      200,
-      "Đã lưu bài viết.",
-      await updateNews(db, user, id, await input(req)),
-    );
+    const saved = await updateNews(db, user, id, await input(req));
+    publicChanged();
+    return json(200, "Đã lưu bài viết.", saved);
   });
 }
 // Pin or unpin only.
@@ -34,11 +33,9 @@ export function PATCH(req: Request, ctx: Context) {
   return endpoint(req, async () => {
     const user = await currentUser();
     const { id } = await ctx.params;
-    return json(
-      200,
-      "Đã cập nhật.",
-      await pinNews(db, user, id, await input(req)),
-    );
+    const saved = await pinNews(db, user, id, await input(req));
+    publicChanged();
+    return json(200, "Đã cập nhật.", saved);
   });
 }
 export function DELETE(req: Request, ctx: Context) {
@@ -46,6 +43,7 @@ export function DELETE(req: Request, ctx: Context) {
     const user = await currentUser();
     const { id } = await ctx.params;
     await deleteNews(db, user, id, await input(req));
+    publicChanged();
     return json(200, "Đã xóa bài viết.");
   });
 }

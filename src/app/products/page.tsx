@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { categories } from "@/lib/product-categories";
 import { catalogQuery, catalogUrl } from "@/validations/catalog";
@@ -29,10 +30,9 @@ export default async function ProductsPage({
         {query.q ? `Kết quả cho “${query.q}”` : "Sản phẩm"}
       </h1>
       <div className="grid items-start gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <form
+        <Form
           key={catalogUrl(query)}
           action="/products"
-          method="get"
           className="rounded-xl bg-white p-4"
         >
           <h2 className="mt-0 font-sans text-lg">Bộ lọc</h2>
@@ -114,7 +114,7 @@ export default async function ProductsPage({
           <Link className="mt-3 block text-center text-sm" href="/products">
             Xóa bộ lọc
           </Link>
-        </form>
+        </Form>
         <section aria-label="Kết quả tìm kiếm" className="min-w-0 space-y-4">
           <CatalogPagination total={result.total} query={query} />
           {result.items.length ? (

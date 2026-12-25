@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { getIronSession } from "iron-session";
 import { randomUUID } from "node:crypto";
@@ -24,7 +25,9 @@ async function cookie() {
     },
   });
 }
-export async function currentUser() {
+// Header, layout and page all ask who is signed in: cache() makes that one query
+// per request (and never shares it between requests).
+export const currentUser = cache(async function currentUser() {
   if (!(await cookies()).has("vcraft_session")) return null;
   const session = await cookie();
   if (!session.id) return null;
@@ -42,7 +45,7 @@ export async function currentUser() {
     },
   });
   return record?.user ?? null;
-}
+});
 async function start(userId: string) {
   const session = await cookie();
   const record = await db.$transaction(async (tx) => {

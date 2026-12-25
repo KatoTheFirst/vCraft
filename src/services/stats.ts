@@ -33,15 +33,14 @@ export async function adminStats(
 ) {
   authorize(viewer, "ADMIN");
   const months = recentMonths(now, 6);
-  const [workshops, buyers, artisans, qrBatches, issued, quotes, money] =
+  const [workshops, users, qrBatches, issued, quotes, money] =
     await Promise.all([
       db.artisanProfile.groupBy({
         by: ["approval"],
         where: { user: { role: "ARTISAN" } },
         _count: { _all: true },
       }),
-      db.user.count({ where: { role: "BUYER" } }),
-      db.user.count({ where: { role: "ARTISAN" } }),
+      db.user.groupBy({ by: ["role"], _count: { _all: true } }),
       db.productionBatch.count({ where: { qrIssuedAt: { not: null } } }),
       // shortcut: one row per batch of the last six months; group in SQL if
       // a village ever issues hundreds of thousands.
@@ -54,12 +53,14 @@ export async function adminStats(
     ]);
   const approvalCount = (a: string) =>
     workshops.find((w) => w.approval === a)?._count._all ?? 0;
+  const people = (role: string) =>
+    users.find((u) => u.role === role)?._count._all ?? 0;
   const perMonth = issued.map((b) => monthOf(b.qrIssuedAt!));
   return {
     activeWorkshops: approvalCount("APPROVED"),
     pending: approvalCount("PENDING"),
-    artisans,
-    buyers,
+    artisans: people("ARTISAN"),
+    buyers: people("BUYER"),
     qrBatches,
     workshops: Object.entries(approvals).map(([key, label]) => ({
       key,

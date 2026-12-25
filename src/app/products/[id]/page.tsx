@@ -23,15 +23,13 @@ export default async function ProductPage({
 }: PageProps<"/products/[id]">) {
   const product = await publicProduct(db, (await params).id);
   if (!product) notFound();
-  const related = await publicRelatedProducts(
-    product.id,
-    product.artisan.slug,
-    product.category,
-  );
-  const alternatives = product.artisan.acceptingOrders
-    ? []
-    : await alternativeProducts(product.category, product.artisan.slug);
-  const user = await currentUser();
+  const [related, alternatives, user] = await Promise.all([
+    publicRelatedProducts(product.id, product.artisan.slug, product.category),
+    product.artisan.acceptingOrders
+      ? []
+      : alternativeProducts(product.category, product.artisan.slug),
+    currentUser(),
+  ]);
   const quoteForm = `/dashboard/buyer/quotes?category=${encodeURIComponent(product.category)}`;
   const back = returnLink((await searchParams).returnTo);
   return (

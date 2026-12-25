@@ -5,12 +5,8 @@ import type { currentUser } from "./auth";
 type Viewer = Awaited<ReturnType<typeof currentUser>>;
 export async function dashboardCounts(user: Viewer) {
   authorize(user, "ADMIN");
-  const [artisans, buyers, pending] = await Promise.all([
-    db.user.count({ where: { role: "ARTISAN" } }),
-    db.user.count({ where: { role: "BUYER" } }),
-    db.artisanProfile.count({
-      where: { approval: "PENDING", user: { role: "ARTISAN" } },
-    }),
-  ]);
-  return { artisans, buyers, pending };
+  const pending = await db.artisanProfile.count({
+    where: { approval: "PENDING", user: { role: "ARTISAN" } },
+  });
+  return { pending };
 }
