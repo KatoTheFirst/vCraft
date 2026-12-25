@@ -1,9 +1,10 @@
-// The map on a phone: on the first screen of /map.
+// The map on a phone: on the first screen of /map, and popups that fit.
 import { expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import {
   listProduct,
   newUser,
+  password,
   prisma,
   product,
 } from "../edge/helpers";
@@ -69,4 +70,57 @@ test("/map on a phone shows the map first and keeps the choices in one button", 
   for (const choice of [openOnly, pick, mine])
     await expect(choice).toBeVisible();
   await expect(page.locator(`aside [data-slug="${slug}"]`)).toBeVisible();
+});
+
+test("a popup keeps 10 px to the map's edge and off the zoom buttons", async ({
+  page,
+}) => {
+  const { slug } = await shop(
+    "Xưởng gốm có tên khá dài " + randomUUID().slice(0, 8),
+  );
+  for (const width of [375, 1280])
+    for (const path of ["/map?slug=", "/artisan/"]) {
+      await page.setViewportSize({ width, height: 812 });
+      await page.goto(path + slug);
+      const popup = page.locator(".leaflet-popup-content-wrapper");
+      await expect(popup).toBeVisible();
+      // The map moves to make room for the popup; wait until it stands still.
+      await expect(async () => {
+        const map = await box(page, ".leaflet-container");
+        const p = (await popup.boundingBox())!;
+        const zoom = await box(page, ".leaflet-control-zoom");
+        const room = [
+          p.x - map.x,
+          p.y - map.y,
+          map.x + map.width - p.x - p.width,
+          map.y + map.height - p.y - p.height,
+        ];
+        expect(Math.min(...room), path + width).toBeGreaterThanOrEqual(9.5);
+        const covered =
+          p.x < zoom.x + zoom.width &&
+          p.x + p.width > zoom.x &&
+          p.y < zoom.y + zoom.height &&
+          p.y + p.height > zoom.y;
+        expect(covered, path + width).toBe(false);
+      }).toPass({ timeout: 5000 });
+      expect(
+        await popup.evaluate((el) => getComputedStyle(el).fontFamily),
+      ).toContain("Be Vietnam Pro");
+    }
+});
+
+test("the zoom buttons are at the bottom left of the profile map", async ({
+  page,
+}) => {
+  const { email } = await shop("Xưởng " + randomUUID().slice(0, 8));
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel(/Mật khẩu/).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await page.waitForURL((url) => url.pathname !== "/login");
+  await page.goto("/dashboard/artisan/profile");
+  const map = await box(page, ".leaflet-container");
+  const zoom = await box(page, ".leaflet-control-zoom");
+  expect(zoom.x - map.x).toBeLessThan(20);
+  expect(map.y + map.height - zoom.y - zoom.height).toBeLessThan(20);
 });

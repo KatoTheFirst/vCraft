@@ -7,6 +7,7 @@ import {
   Marker,
   Popup,
   Tooltip,
+  ZoomControl,
   useMap,
   useMapEvents,
 } from "react-leaflet";
@@ -78,7 +79,7 @@ export function Picker({ onPick }: { onPick: (point: Point) => void }) {
   });
   return null;
 }
-const POPUP_ROOM = 150;
+const POPUP_ROOM = 165;
 function View({ artisans, selected }: ArtisanMapProps) {
   const map = useMap();
   useEffect(() => {
@@ -89,7 +90,10 @@ function View({ artisans, selected }: ArtisanMapProps) {
     if (focus) {
       // Centre a little above the pin, so the open popup fits in the map.
       const at = map.project([focus.latitude, focus.longitude], 15);
-      map.setView(map.unproject(at.subtract([0, POPUP_ROOM]), 15), 15);
+      // Without animation: it would undo the shift that keeps the popup in view.
+      map.setView(map.unproject(at.subtract([0, POPUP_ROOM]), 15), 15, {
+        animate: false,
+      });
     } else if (points.length)
       map.fitBounds(
         latLngBounds(points.map((a) => [a.latitude, a.longitude])),
@@ -126,15 +130,21 @@ function Pin({
       title={`${artisan.name} – ${openText(artisan.isOpen)}`}
       eventHandlers={{ click: () => onSelect?.(artisan.slug) }}
     >
-      <Popup minWidth={220} maxWidth={260}>
+      <Popup
+        minWidth={220}
+        maxWidth={220}
+        autoPanPaddingTopLeft={[10, 10]}
+        // Below the popup there is room for the zoom buttons.
+        autoPanPaddingBottomRight={[10, 70]}
+      >
         {artisan.image && (
           <Photo
             src={artisan.image}
             alt=""
-            width={240}
-            height={120}
-            sizes="240px"
-            className="mb-2 h-28 w-full rounded object-cover"
+            width={220}
+            height={112}
+            sizes="220px"
+            className="mb-2 h-20 w-full rounded object-cover md:h-28"
           />
         )}
         <strong className="block break-words">{artisan.name}</strong>
@@ -214,9 +224,12 @@ export default function LeafletMap(props: ArtisanMapProps) {
       <MapContainer
         center={[21, 105.9]}
         zoom={12}
-        className="h-104 w-full md:h-136"
+        className="h-104 w-full font-sans! md:h-136"
         scrollWheelZoom={true}
+        // At the bottom, so an open popup does not lie under the buttons.
+        zoomControl={false}
       >
+        <ZoomControl position="bottomleft" />
         <Tiles onError={onTileError} />
         <View {...props} />
         {props.onPick && <Picker onPick={props.onPick} />}

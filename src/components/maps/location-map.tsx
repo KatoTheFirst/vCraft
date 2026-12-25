@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { MapContainer, Marker, useMap } from "react-leaflet";
+import { MapContainer, Marker, useMap, ZoomControl } from "react-leaflet";
 import { AREA_BOUNDS, inArea, VILLAGE_CENTER } from "@/lib/bat-trang";
 import { openPin, Picker, Tiles } from "./leaflet-map";
 import type { Point } from "./types";
@@ -29,8 +29,10 @@ export default function LocationMap({
         zoom={15}
         minZoom={12}
         maxBounds={AREA_BOUNDS}
-        className="h-72 w-full md:h-88"
+        className="h-72 w-full font-sans! md:h-88"
+        zoomControl={false}
       >
+        <ZoomControl position="bottomleft" />
         <Tiles onError={onTileError} />
         <Follow point={point} />
         <Picker onPick={onPick} />
