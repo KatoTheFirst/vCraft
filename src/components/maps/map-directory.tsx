@@ -27,12 +27,16 @@ export function MapDirectory({
   // Set by hand: then the map is clickable and Google gets this start point.
   const [picking, setPicking] = useState(false);
   const [locating, setLocating] = useState("");
+  const filters = useRef<HTMLDetailsElement>(null);
+  const activeFilters = Number(openOnly) + Number(!!category);
   const filtered = useMemo(
     () => filterArtisans(artisans, { query, openOnly, category, origin }),
     [artisans, query, openOnly, category, origin],
   );
   function pickByHand(reason: string) {
     setPicking(true);
+    // On a phone the open filters would push the map off the screen.
+    if (filters.current) filters.current.open = false;
     setLocating(reason + " Bấm lên bản đồ để chọn điểm xuất phát.");
   }
   function locate() {
@@ -54,18 +58,19 @@ export function MapDirectory({
   }
   useEffect(() => {
     if (selected)
-      Array.from(rows.current.values())
-        .find(
-          (row) =>
-            row.dataset.slug === selected && row.getClientRects().length > 0,
-        )
+      rows.current
+        .get(selected)
         ?.scrollIntoView({ block: "nearest", behavior: "auto" });
   }, [selected]);
   return (
     <div className="grid gap-4 bg-peach p-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="min-w-0 rounded-xl bg-white p-4">
-        <h1 className="mt-0 text-2xl text-brand">Khám phá xưởng gốm</h1>
-        <label htmlFor="map-search">Tìm xưởng hoặc làng nghề</label>
+        <h1 className="mt-0 text-2xl text-brand max-lg:mb-2">
+          Khám phá xưởng gốm
+        </h1>
+        <label htmlFor="map-search" className="max-lg:my-1">
+          Tìm xưởng hoặc làng nghề
+        </label>
         <input
           id="map-search"
           type="search"
@@ -73,45 +78,55 @@ export function MapDirectory({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Nhập tên xưởng hoặc làng nghề"
         />
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="w-auto!"
-            checked={openOnly}
-            onChange={(e) => setOpenOnly(e.target.checked)}
-          />
-          Chỉ xưởng đang mở cửa
-        </label>
-        <label>
-          Dòng sản phẩm
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="">Tất cả</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex flex-wrap gap-2">
+        {/* On a phone the choices are behind one button, as on /products. */}
+        <div className="flex flex-wrap items-center gap-2 max-lg:mt-3">
+          <details ref={filters} className="peer lg:hidden">
+            <summary className="rounded border border-line px-3 py-1.5 font-bold">
+              Bộ lọc{activeFilters > 0 && ` (${activeFilters})`}
+            </summary>
+          </details>
+          <div className="hidden w-full peer-open:block lg:-mb-2 lg:block">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="w-auto!"
+                checked={openOnly}
+                onChange={(e) => setOpenOnly(e.target.checked)}
+              />
+              Chỉ xưởng đang mở cửa
+            </label>
+            <label>
+              Dòng sản phẩm
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="">Tất cả</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <button type="button" onClick={locate}>
             Vị trí của tôi
           </button>
           <button
             type="button"
-            className="secondary"
+            className="secondary hidden peer-open:block lg:block"
             onClick={() => pickByHand("Chọn thủ công.")}
           >
             Chọn điểm trên bản đồ
           </button>
         </div>
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm max-lg:mt-2 max-lg:mb-0">
           {locating}
         </p>
-        <p role="status">{filtered.length} xưởng</p>
+        <p role="status" className="max-lg:hidden">
+          {filtered.length} xưởng
+        </p>
         {slug && !artisans.some((a) => a.slug === slug) && (
           <p role="status">Không tìm thấy xưởng được chọn.</p>
         )}
@@ -136,7 +151,12 @@ export function MapDirectory({
             : undefined
         }
       />
-      <div className="rounded-xl bg-white p-4 lg:hidden">{list(true)}</div>
+      <div className="rounded-xl bg-white p-4 lg:hidden">
+        <p role="status" className="mt-0">
+          {filtered.length} xưởng
+        </p>
+        {list(true)}
+      </div>
     </div>
   );
   function list(mobile = false) {
@@ -144,10 +164,12 @@ export function MapDirectory({
       filtered.map((a) => (
         <div
           key={a.id}
+          // Only the desktop list scrolls to the chosen row. On a phone that
+          // would scroll the page away from the pin that was just tapped.
           ref={(node) => {
-            const key = `${mobile ? "mobile" : "desktop"}-${a.slug}`;
-            if (node) rows.current.set(key, node);
-            else rows.current.delete(key);
+            if (mobile) return;
+            if (node) rows.current.set(a.slug, node);
+            else rows.current.delete(a.slug);
           }}
           data-slug={a.slug}
           className={`block border-b border-clay/30 p-4 text-brand ${selected === a.slug ? "bg-peach ring-2 ring-inset ring-brand" : ""}`}
