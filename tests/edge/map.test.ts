@@ -173,3 +173,33 @@ test(
     assert.ok(row.includes('"isOpen":true'), row);
   },
 );
+
+test(
+  "/map names up to three main product lines when they are equally common",
+  { skip },
+  async () => {
+    const mainLine = async (made: string[]) => {
+      const owner = await newUser("ARTISAN", "APPROVED");
+      const name = "Xưởng đều " + randomUUID().slice(0, 8);
+      await prisma().artisanProfile.update({
+        where: { id: owner.profile!.id },
+        data: { name, latitude: 20.97, longitude: 105.91 },
+      });
+      for (const category of made)
+        await listProduct(owner.call, product({ category }));
+      const page = (await client()("/map")).text.replace(/\\"/g, '"');
+      const row = page.slice(page.indexOf(`"name":"${name}"`));
+      return /"mainCategory":"([^"]*)"/.exec(row)?.[1];
+    };
+    // Newest product first.
+    assert.equal(await mainLine(["Trà cụ", "Bình hoa"]), "Bình hoa, Trà cụ");
+    assert.equal(
+      await mainLine(["Trà cụ", "Bình hoa", "Chậu cây", "Đồ bàn ăn"]),
+      "Đồ bàn ăn, Chậu cây, Bình hoa",
+    );
+    assert.equal(
+      await mainLine(["Trà cụ", "Bình hoa", "Chậu cây", "Trà cụ"]),
+      "Trà cụ",
+    );
+  },
+);

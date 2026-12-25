@@ -4,11 +4,12 @@ import { publicCache } from "@/lib/public-cache";
 import { visible } from "./visibility";
 import { canTakeOrders } from "@/lib/workshop-access";
 import type { MapArtisan } from "@/components/maps/types";
+// Up to three names when several are equally common.
 function mostFrequent(names: string[]) {
   const count = (name: string) => names.filter((n) => n === name).length;
-  return names.length
-    ? names.reduce((best, n) => (count(n) > count(best) ? n : best))
-    : undefined;
+  const most = Math.max(...names.map(count));
+  const top = [...new Set(names)].filter((n) => count(n) === most);
+  return top.slice(0, 3).join(", ") || undefined;
 }
 export const publicMapArtisans = publicCache("map", async () => {
   const result: MapArtisan[] = [];
