@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import type { ownProducts } from "@/services/production";
+import { DateInput } from "./date-input";
 import { ImagePicker } from "./image-picker";
 import { ValidForm, FieldError } from "./valid-form";
 import { MoneyInput } from "./money-input";
@@ -293,6 +294,7 @@ function BatchQr({ batch, published }: { batch: Batch; published: boolean }) {
 }
 function LogForm({ code, log }: { code: string; log?: Log }) {
   const [images, setImages] = useState(log?.images ?? []);
+  const [time, setTime] = useState(log ? toInput(log.occurredAt) : "");
   const { busy, message, send } = useSend();
   const base = `/api/v1/batches/${encodeURIComponent(code)}/logs`;
   return (
@@ -318,6 +320,7 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
         );
         if (ok && !log) {
           form.reset();
+          setTime("");
           setImages([]);
         }
       })}
@@ -326,11 +329,12 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
         <legend>{log ? "Sửa mốc chế tác" : "Mốc chế tác mới"}</legend>
         <label>
           Thời điểm (giờ Việt Nam)
-          <input
+          <DateInput
             name="occurredAt"
             type="datetime-local"
             required
-            defaultValue={log && toInput(log.occurredAt)}
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
           />
           <FieldError name="occurredAt" />
         </label>

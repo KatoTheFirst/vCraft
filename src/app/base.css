@@ -90,6 +90,19 @@
     background: white;
     color: inherit;
   }
+  /* Safari on iPhone sizes a date field by its content and centres the text. */
+  input:is([type="date"], [type="datetime-local"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    /* One line of text, the padding and the border: as high as other fields. */
+    min-height: calc(1.6em + 1.1rem + 2px);
+    text-align: left;
+  }
+  ::-webkit-date-and-time-value {
+    text-align: left;
+  }
   button {
     font: inherit;
     background: var(--color-action);

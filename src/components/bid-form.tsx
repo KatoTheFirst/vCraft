@@ -1,5 +1,7 @@
 "use client";
 // A workshop's offer on an open request; sending it again revises the offer.
+import { useState } from "react";
+import { DateInput } from "./date-input";
 import { FieldError, ValidForm } from "./valid-form";
 import { MoneyInput } from "./money-input";
 import { dateValue, endOfDay } from "./quote-draft-form";
@@ -30,6 +32,7 @@ export function BidForm({
   onBid: (data: ReturnType<typeof bidData> & { bidUpdatedAt?: string }) => void;
 }) {
   const own = q.recipients[0]?.bid;
+  const [date, setDate] = useState(own ? dateValue(own.completionDate) : "");
   return (
     <ValidForm
       check={bidCheck}
@@ -57,13 +60,13 @@ export function BidForm({
       </label>
       <label>
         Ngày hoàn thành
-        <input
+        <DateInput
           name="date"
           type="date"
-          lang="vi"
           required
           max={dateValue(q.deadline)}
-          defaultValue={own ? dateValue(own.completionDate) : undefined}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
         />
         <FieldError name="date" />
       </label>

@@ -1,6 +1,7 @@
 "use client";
 // The buyer's request form: send it at once, or keep it as a draft.
 import { useState } from "react";
+import { DateInput } from "./date-input";
 import { FieldError, ValidForm } from "./valid-form";
 import { MoneyInput } from "./money-input";
 import { schemaErrors } from "@/lib/form-errors";
@@ -44,10 +45,9 @@ function DeadlineField({ initial }: { initial?: string }) {
   return (
     <label>
       Hạn giao
-      <input
+      <DateInput
         name="deadline"
         type="date"
-        lang="vi"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         required

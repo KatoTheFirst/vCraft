@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { DateInput } from "@/components/date-input";
 import { ImagePicker } from "@/components/image-picker";
 import { FieldError, ValidForm } from "@/components/valid-form";
 import { newsCategories, type NewsCategory } from "@/lib/news";
@@ -243,7 +244,7 @@ export function NewsEditor({ article }: { article?: EditableNews }) {
         {form.status === "schedule" && (
           <label>
             Thời điểm đăng (giờ Việt Nam)
-            <input
+            <DateInput
               name="publishAt"
               type="datetime-local"
               required
