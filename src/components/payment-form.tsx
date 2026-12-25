@@ -105,7 +105,14 @@ export function PaymentForm({
           )}
         </div>
         <button className="w-full">
-          {busy ? "Đang ghi nhận…" : "Tôi đã chuyển khoản (mô phỏng)"}
+          {busy ? (
+            "Đang ghi nhận…"
+          ) : (
+            <>
+              Tôi đã thanh toán{" "}
+              <span className="whitespace-nowrap">(mô phỏng)</span>
+            </>
+          )}
         </button>
       </fieldset>
       <p role="alert">{message}</p>

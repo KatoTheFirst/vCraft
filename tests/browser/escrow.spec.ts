@@ -95,7 +95,7 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
   await expect(buyer.getByAltText(/Mã QR mô phỏng/)).toBeVisible();
   await shot(buyer, "0-buyer-payment");
   await buyer
-    .getByRole("button", { name: "Tôi đã chuyển khoản (mô phỏng)" })
+    .getByRole("button", { name: "Tôi đã thanh toán (mô phỏng)" })
     .click();
   await expect(buyer.getByText(/Hệ thống đang giữ 6\.000\.000 ₫/)).toHaveCount(
     2,

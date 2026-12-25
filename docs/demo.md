@@ -51,7 +51,7 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 Dùng hai xưởng Lam Giang (A) và men ngọc Sông Hồng (B) với đơn `demo-bg-5` (150 lọ, chờ chia). Tiền chỉ là mô phỏng.
 
 1. **Đặt đơn chia:** đăng nhập Tuấn → đơn 150 lọ → bấm **Rẻ nhất** để điền sẵn, sửa lại 90 cho Lam Giang, 60 cho Sông Hồng → **Đặt theo cách chia này**.
-2. **Thanh toán:** bấm **Thanh toán …**, chọn cách trả, rồi **Tôi đã chuyển khoản (mô phỏng)**. Mỗi xưởng có một khoản "Hệ thống đang giữ"; đăng nhập xưởng thấy "Khách đã thanh toán…".
+2. **Thanh toán:** bấm **Thanh toán …**, chọn cách trả, rồi **Tôi đã thanh toán (mô phỏng)**. Mỗi xưởng có một khoản "Hệ thống đang giữ"; đăng nhập xưởng thấy "Khách đã thanh toán…".
 3. **Nghi ngờ xưởng A:** Admin → hồ sơ Lam Giang → **Ngừng nhận đơn** (ghi lý do). Trang công khai của xưởng ghi "Xưởng hiện không nhận đơn", không có lý do.
 4. **Cấm xưởng A:** **Cấm**, gõ lại tên xưởng. Phần của A được hoàn ngay; trang hồ sơ có "Lịch sử xử lý".
 5. **Xưởng B vẫn làm:** Sông Hồng **Bắt đầu sản xuất** → **Xác nhận đã giao hàng**. Đơn hiện "Đã giao, chờ xác nhận", tiền vẫn giữ.

@@ -291,6 +291,11 @@ export function QuoteDetail({
 }) {
   const shares = q.recipients.filter((r) => (r.bid?.acceptedQuantity ?? 0) > 0);
   const missing = missingQuantity(q);
+  // Paid for shares that still count; money given back is not part of it.
+  const held = shares
+    .flatMap((r) => r.bid!.holds)
+    .filter((h) => h.status === "HELD")
+    .reduce((sum, h) => sum + BigInt(h.amount), BigInt(0));
   const cancel = buyer && isOpen(q) && (
     <ConfirmButton
       label="Hủy yêu cầu"
@@ -320,6 +325,11 @@ export function QuoteDetail({
           >
             Thanh toán <Money value={q.due} />
           </Link>
+        </p>
+      )}
+      {buyer && q.state === "BUYER_ACCEPTED" && q.paid && !q.canReselect && (
+        <p role="status" className="font-semibold">
+          Đã thanh toán <Money value={held} />. Chờ xưởng bắt đầu sản xuất.
         </p>
       )}
       {buyer && q.canReselect && (
