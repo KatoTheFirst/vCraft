@@ -1,10 +1,10 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
   // One SQL statement per query instead of one per nested relation: on a hosted
   // database each statement costs a network round trip.
   previewFeatures = ["relationJoins"]
   // rhel: the engine Netlify's functions run on.
-  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  binaryTargets   = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -38,6 +38,8 @@ enum QuoteState {
 }
 
 model User {
+  // Written by PostgreSQL: the text without accents, lower case (B45).
+  searchText    String                 @default(dbgenerated())
   createdAt     DateTime               @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime               @default(now()) @updatedAt @db.Timestamptz(3)
   id            String                 @id @default(cuid())
@@ -56,13 +58,17 @@ model User {
 }
 
 model CraftVillage {
-  id       String           @id @default(cuid())
-  slug     String           @unique
-  name     String
-  profiles ArtisanProfile[]
+  // Written by PostgreSQL: the text without accents, lower case (B45).
+  searchText String           @default(dbgenerated())
+  id         String           @id @default(cuid())
+  slug       String           @unique
+  name       String
+  profiles   ArtisanProfile[]
 }
 
 model ArtisanProfile {
+  // Written by PostgreSQL: the text without accents, lower case (B45).
+  searchText    String                 @default(dbgenerated())
   createdAt     DateTime               @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime               @default(now()) @updatedAt @db.Timestamptz(3)
   version       Int                    @default(0)
@@ -89,6 +95,7 @@ model ArtisanProfile {
   products      Product[]
   bids          QuoteBid[]
   invitations   QuoteRecipient[]
+  directQuotes  QuoteRequest[]
   statusChanges WorkshopStatusChange[]
 
   @@index([reviewedById])
@@ -113,6 +120,8 @@ model WorkshopStatusChange {
 }
 
 model Product {
+  // Written by PostgreSQL: the text without accents, lower case (B45).
+  searchText      String            @default(dbgenerated())
   extraCategories String[]          @default([])
   createdAt       DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
@@ -172,7 +181,17 @@ model QuoteRequest {
   budget         Decimal?         @db.Decimal(16, 0)
   category       String?
   recipients     QuoteRecipient[]
+  // Shown as VC-000123.
+  number         Int              @unique @default(autoincrement())
+  // Set: only this workshop is asked. Null: every workshop of the category.
+  onlyArtisanId  String?
+  onlyArtisan    ArtisanProfile?  @relation(fields: [onlyArtisanId], references: [id], onDelete: Restrict)
+  // The request whose cancelled part this one asks for again.
+  replacesId     String?          @unique
+  replaces       QuoteRequest?    @relation("Replacement", fields: [replacesId], references: [id], onDelete: Restrict)
+  replacement    QuoteRequest?    @relation("Replacement")
 
+  @@index([onlyArtisanId])
   @@index([state, createdAt])
   @@index([buyerId, state])
 }
@@ -247,6 +266,8 @@ enum NewsCategory {
 }
 
 model CommunityNews {
+  // Written by PostgreSQL: the text without accents, lower case (B45).
+  searchText  String       @default(dbgenerated())
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
   id          String       @id @default(cuid())

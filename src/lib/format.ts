@@ -2,6 +2,13 @@
 const VN = "Asia/Ho_Chi_Minh";
 export const formatVnd = (value: number | bigint | string) =>
   BigInt(value).toLocaleString("vi-VN") + " ₫";
+// The order code people read out; parseOrderCode() reads it back from a search box.
+export const orderCode = (number: number) =>
+  "VC-" + String(number).padStart(6, "0");
+export function parseOrderCode(text: string) {
+  const digits = /^(?:vc[\s-]*)?0*(\d{1,9})$/i.exec(text.trim())?.[1];
+  return digits ? Number(digits) : undefined;
+}
 export const formatDate = (value: Date | string) =>
   new Date(value).toLocaleDateString("vi-VN", { timeZone: VN });
 export const formatDateTime = (value: Date | string) =>

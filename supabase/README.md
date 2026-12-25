@@ -4,7 +4,7 @@
 
 [Dashboard Supabase của vCraft](https://supabase.com/dashboard/project/wnnfshywubkycmiihjvh)
 
-Bộ cài dành cho một project Supabase mới, tương ứng mười migration hiện tại. Trang web tiếp tục xác thực bằng cookie của Next.js và truy cập PostgreSQL bằng Prisma ở server.
+Bộ cài dành cho một project Supabase mới, tương ứng mười hai migration hiện tại. Trang web tiếp tục xác thực bằng cookie của Next.js và truy cập PostgreSQL bằng Prisma ở server.
 
 1. Trong Supabase, mở **SQL Editor**, chạy toàn bộ [01-schema.sql](01-schema.sql) một lần. File tạo 15 bảng, khóa ngoại, index, ràng buộc số lượng và trigger đồng bộ phân bổ. RLS được bật cho cả 15 bảng. Quyền trực tiếp của hai role trình duyệt được thu hồi.
 2. Muốn nạp triển lãm minh họa, chạy [02-bat-trang-data.sql](02-bat-trang-data.sql) sau khi bước 1 thành công. Muốn bắt đầu với dữ liệu vận hành của nhóm, chỉ chạy bước 1. File dữ liệu chạy trong một transaction, gặp ID trùng sẽ rollback. Làng có slug `bat-trang` được tái sử dụng.
@@ -23,6 +23,8 @@ npx prisma migrate resolve --applied 202612230001_workshop_levels
 npx prisma migrate resolve --applied 202612230002_workshop_history
 npx prisma migrate resolve --applied 202612230003_order_cancelled
 npx prisma migrate resolve --applied 202612230004_payment_hold
+npx prisma migrate resolve --applied 202612250001_order_code
+npx prisma migrate resolve --applied 202612250002_plain_search
 npx prisma migrate status
 ```
 
