@@ -37,14 +37,22 @@ export function newsBlocks(content: string): NewsBlock[] {
   }
   return blocks;
 }
-// The opening text for a card, without subheadings.
-export const newsExcerpt = (content: string): string =>
-  content
+const EXCERPT_LENGTH = 240;
+// The opening text for a card, without subheadings, cut between two words.
+export function newsExcerpt(content: string): string {
+  const text = content
     .split(/\r?\n/)
     .filter((l) => l.trim() && !l.trim().startsWith("## "))
     .map((l) => l.trim().replace(/^- /, ""))
-    .join(" ")
-    .slice(0, 240);
+    .join(" ");
+  if (text.length <= EXCERPT_LENGTH) return text;
+  const space = text.lastIndexOf(" ", EXCERPT_LENGTH);
+  return (
+    text
+      .slice(0, space > 0 ? space : EXCERPT_LENGTH)
+      .replace(/[\s.,;:!?…–—-]+$/, "") + "…"
+  );
+}
 const WORDS_PER_MINUTE = 200;
 export const readingMinutes = (content: string): number =>
   Math.max(

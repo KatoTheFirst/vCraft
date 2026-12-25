@@ -92,3 +92,23 @@ test("the demo articles read like articles", () => {
     assert.ok(existsSync("public" + n.image), n.image);
   }
 });
+
+test("a long excerpt ends after a whole word with …, a short one is unchanged", () => {
+  const word = "gốm ";
+  const short = word.repeat(60).trim(); // 239 characters
+  assert.equal(newsExcerpt(short), short);
+  assert.equal(newsExcerpt("a".repeat(240)), "a".repeat(240));
+  // Character 240 falls inside a word: the word is left out.
+  const inside = "x" + "nung lò ".repeat(40);
+  const cut = newsExcerpt(inside);
+  assert.ok(cut.length <= 241, String(cut.length));
+  assert.ok(inside.startsWith(cut.slice(0, -1) + " "), cut);
+  // Punctuation before the cut goes, a word that ends exactly there stays.
+  assert.equal(
+    newsExcerpt("b".repeat(236) + " , – tiếp theo"),
+    "b".repeat(236) + "…",
+  );
+  assert.equal(newsExcerpt("c".repeat(240) + " nữa"), "c".repeat(240) + "…");
+  // One endless word has no better place to cut.
+  assert.equal(newsExcerpt("d".repeat(300)), "d".repeat(240) + "…");
+});
