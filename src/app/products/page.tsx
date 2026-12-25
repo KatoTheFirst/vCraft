@@ -36,106 +36,128 @@ const chip = (active: boolean) =>
 function Filters({
   query,
   workshop,
+  open,
 }: {
   query: CatalogQuery;
   workshop: string;
+  open: boolean;
 }) {
   const at = (change: Partial<CatalogQuery>) =>
     catalogUrl({ ...query, ...change, page: 1 });
+  const count = [
+    query.q,
+    query.category,
+    query.workshop,
+    query.min !== undefined || query.max !== undefined,
+  ].filter(Boolean).length;
   return (
-    <Form
-      key={catalogUrl(query)}
-      action="/products"
-      className="rounded-xl bg-white p-4"
-    >
-      <h2 className="mt-0 font-sans text-lg">Bộ lọc</h2>
-      {query.view === "workshops" && (
-        <input type="hidden" name="view" value="workshops" />
-      )}
-      {query.workshop && (
-        <>
-          <input type="hidden" name="workshop" value={query.workshop} />
-          <p className="rounded-lg bg-peach p-2 text-sm">
-            Xưởng: <strong>{workshop}</strong>{" "}
-            <Link href={at({ workshop: "" })}>Bỏ chọn xưởng</Link>
-          </p>
-        </>
-      )}
-      <label>
-        Tìm kiếm
-        <SuggestInput
-          name="q"
-          defaultValue={query.q}
-          maxLength={120}
-          placeholder="Sản phẩm, xưởng…"
-        />
-      </label>
-      <details open className="border-b border-line py-3">
-        <summary>Danh mục</summary>
-        {["", ...categories].map((category) => (
-          <label key={category} className="flex items-center gap-2 text-sm">
-            <input
-              className="w-auto!"
-              type="radio"
-              name="category"
-              value={category}
-              defaultChecked={query.category === category}
-            />
-            {category || "Tất cả sản phẩm"}
-          </label>
-        ))}
+    // The key closes the panel again once a filter is applied.
+    <div key={catalogUrl(query)}>
+      {/* Below lg the form shows only while this is open. The form is a sibling,
+          not a child, so a desktop shows it without script or an open panel. */}
+      <details
+        open={open}
+        className="peer rounded-xl bg-white open:rounded-b-none lg:hidden"
+      >
+        <summary className="px-4 py-3 font-bold">
+          Bộ lọc{count > 0 && ` (${count})`}
+        </summary>
       </details>
-      <details open className="border-b border-line py-3">
-        <summary>Mức giá (₫, mô phỏng)</summary>
-        <ul className="m-0 my-2 flex list-none flex-wrap gap-2 p-0">
-          {priceRanges.map(({ label, min, max }) => {
-            const active = query.min === min && query.max === max;
-            return (
-              <li key={label}>
-                <Link
-                  href={at(
-                    active ? { min: undefined, max: undefined } : { min, max },
-                  )}
-                  aria-current={active ? "true" : undefined}
-                  className={"inline-block " + chip(active)}
-                >
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+      <Form
+        action="/products"
+        className="hidden rounded-xl bg-white p-4 peer-open:block peer-open:rounded-t-none peer-open:pt-0 lg:peer-open:pt-4 lg:block"
+      >
+        <h2 className="mt-0 font-sans text-lg max-lg:hidden">Bộ lọc</h2>
+        {query.view === "workshops" && (
+          <input type="hidden" name="view" value="workshops" />
+        )}
+        {query.workshop && (
+          <>
+            <input type="hidden" name="workshop" value={query.workshop} />
+            <p className="rounded-lg bg-peach p-2 text-sm">
+              Xưởng: <strong>{workshop}</strong>{" "}
+              <Link href={at({ workshop: "" })}>Bỏ chọn xưởng</Link>
+            </p>
+          </>
+        )}
         <label>
-          Giá từ
-          <MoneyInput name="min" placeholder="0" defaultValue={query.min} />
-        </label>
-        <label>
-          Giá đến
-          <MoneyInput
-            name="max"
-            placeholder="Không giới hạn"
-            defaultValue={query.max}
+          Tìm kiếm
+          <SuggestInput
+            name="q"
+            defaultValue={query.q}
+            maxLength={120}
+            placeholder="Sản phẩm, xưởng…"
           />
         </label>
-      </details>
-      <label>
-        Sắp xếp
-        <select name="sort" defaultValue={query.sort}>
-          <option value="newest">Mới nhất</option>
-          <option value="oldest">Cũ nhất</option>
-          <option value="name-asc">Tên: A–Z</option>
-          <option value="name-desc">Tên: Z–A</option>
-          <option value="price-asc">Giá: thấp đến cao</option>
-          <option value="price-desc">Giá: cao đến thấp</option>
-        </select>
-      </label>
-      <button className="w-full bg-brand" type="submit">
-        Áp dụng
-      </button>
-      <Link className="mt-3 block text-center text-sm" href="/products">
-        Xóa bộ lọc
-      </Link>
-    </Form>
+        <details open className="border-b border-line py-3">
+          <summary>Danh mục</summary>
+          {["", ...categories].map((category) => (
+            <label key={category} className="flex items-center gap-2 text-sm">
+              <input
+                className="w-auto!"
+                type="radio"
+                name="category"
+                value={category}
+                defaultChecked={query.category === category}
+              />
+              {category || "Tất cả sản phẩm"}
+            </label>
+          ))}
+        </details>
+        <details open className="border-b border-line py-3">
+          <summary>Mức giá (₫, mô phỏng)</summary>
+          <ul className="m-0 my-2 flex list-none flex-wrap gap-2 p-0">
+            {priceRanges.map(({ label, min, max }) => {
+              const active = query.min === min && query.max === max;
+              return (
+                <li key={label}>
+                  <Link
+                    href={at(
+                      active
+                        ? { min: undefined, max: undefined }
+                        : { min, max },
+                    )}
+                    aria-current={active ? "true" : undefined}
+                    className={"inline-block " + chip(active)}
+                  >
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <label>
+            Giá từ
+            <MoneyInput name="min" placeholder="0" defaultValue={query.min} />
+          </label>
+          <label>
+            Giá đến
+            <MoneyInput
+              name="max"
+              placeholder="Không giới hạn"
+              defaultValue={query.max}
+            />
+          </label>
+        </details>
+        <label>
+          Sắp xếp
+          <select name="sort" defaultValue={query.sort}>
+            <option value="newest">Mới nhất</option>
+            <option value="oldest">Cũ nhất</option>
+            <option value="name-asc">Tên: A–Z</option>
+            <option value="name-desc">Tên: Z–A</option>
+            <option value="price-asc">Giá: thấp đến cao</option>
+            <option value="price-desc">Giá: cao đến thấp</option>
+          </select>
+        </label>
+        <button className="w-full bg-brand" type="submit">
+          Áp dụng
+        </button>
+        <Link className="mt-3 block text-center text-sm" href="/products">
+          Xóa bộ lọc
+        </Link>
+      </Form>
+    </div>
   );
 }
 function Layout({
@@ -174,7 +196,7 @@ function Layout({
           </Link>
         ))}
       </nav>
-      {/* Above the filters: on a phone they fill the first screens. */}
+      {/* Above the filters: on a phone they come before the results. */}
       {error && (
         <p
           role="alert"
@@ -184,7 +206,7 @@ function Layout({
         </p>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <Filters query={query} workshop={workshop} />
+        <Filters query={query} workshop={workshop} open={!!error} />
         <section aria-label="Kết quả tìm kiếm" className="min-w-0 space-y-4">
           {children}
         </section>

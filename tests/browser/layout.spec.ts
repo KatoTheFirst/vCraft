@@ -111,3 +111,49 @@ test("A1: the row on the home page rests under the mouse and for reduced motion"
     await expect.poll(place).not.toBe(before);
   }
 });
+
+test("the product filters are one button on a phone, also without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled,
+      viewport: { width: 375, height: 667 },
+    });
+    const page = await context.newPage();
+    const search = page.locator("main form input[name=q]");
+    const button = page.locator("summary").filter({ hasText: /^Bộ lọc/ });
+
+    // Closed at first: the results start on the first screen.
+    await page.goto("/products");
+    await expect(button).toHaveText("Bộ lọc");
+    await expect(search).toBeHidden();
+    const results = await page
+      .getByRole("region", { name: "Kết quả tìm kiếm" })
+      .boundingBox();
+    expect(results!.y).toBeLessThan(400);
+
+    // The number counts what is filtered; a price range is one filter.
+    await button.click();
+    await search.fill("ấm");
+    await page.getByLabel("Trà cụ").check();
+    await page.getByLabel("Giá từ").fill("1000");
+    await page.getByRole("button", { name: "Áp dụng" }).click();
+    await page.waitForURL(/category=/);
+    await expect(button).toHaveText("Bộ lọc (3)");
+    await expect(search).toBeHidden();
+
+    // A wrong price range has to be corrected, so the form is open.
+    await page.goto("/products?min=5000&max=1000");
+    await expect(search).toBeVisible();
+
+    // A desktop shows the form and no button.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/products");
+    await expect(search).toBeVisible();
+    await expect(button).toBeHidden();
+    await context.close();
+  }
+});
