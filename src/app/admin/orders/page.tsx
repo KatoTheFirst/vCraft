@@ -1,7 +1,8 @@
 import Form from "next/form";
 import Link from "next/link";
 import { InviteWorkshops } from "@/components/invite-workshops";
-import { Money } from "@/components/money";
+import { Row, Rows } from "@/components/facts";
+import { Money, MoneyNote } from "@/components/money";
 import { statusLabel } from "@/components/review-format";
 import { SettleHold } from "@/components/settle-hold";
 import { db } from "@/lib/db";
@@ -44,6 +45,11 @@ function label(o: Order) {
     bids.some((b) => b.cancelledAt),
   );
 }
+const holdName = {
+  HELD: "Tiền đang giữ",
+  RELEASED: "Tiền đã giải ngân",
+  REFUNDED: "Tiền đã hoàn",
+};
 function Holds({ share: { artisan, bid } }: { share: Share }) {
   const delivered = bid.deliveredQuantity === bid.acceptedQuantity;
   return bid.holds.map((h) => {
@@ -54,13 +60,6 @@ function Holds({ share: { artisan, bid } }: { share: Share }) {
       (artisan.approval === "BANNED" || !!h.disputedAt);
     return (
       <div key={h.id}>
-        {h.status === "HELD"
-          ? "Đang giữ"
-          : h.status === "RELEASED"
-            ? "Đã giải ngân"
-            : "Đã hoàn"}{" "}
-        <Money value={h.amount.toFixed(0)} /> (mô phỏng)
-        {h.settleReason && " · " + h.settleReason}
         {h.disputedAt && <p>Khiếu nại: {h.disputeNote}</p>}
         {decide && (
           <SettleHold
@@ -87,10 +86,12 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
         <span className="badge">{label(o)}</span>
       </p>
       <h2 className="mt-2 line-clamp-2 break-words">{o.description}</h2>
-      <p>
-        {o.category} · {o.quantity} sản phẩm · Giao trước{" "}
-        {formatDate(o.deadline)} · Khách {o.buyer.name}
-      </p>
+      <Rows>
+        <Row name="Phân loại">{o.category}</Row>
+        <Row name="Số lượng">{o.quantity} sản phẩm</Row>
+        <Row name="Giao trước">{formatDate(o.deadline)}</Row>
+        <Row name="Khách">{o.buyer.name}</Row>
+      </Rows>
       {isOpen(o) && (
         <p>
           {o.onlyArtisan
@@ -100,16 +101,35 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
           {short && <strong> · còn thiếu {need - o.offered}</strong>}
         </p>
       )}
-      <ul>
+      <ul className="m-0 list-none p-0">
         {o.recipients.map(({ artisan, bid }) => (
-          <li key={artisan.id}>
-            {artisan.name}: xưởng nhận làm {bid.acceptedQuantity} · đã giao{" "}
-            {bid.deliveredQuantity} · hẹn xong {formatDate(bid.completionDate)}
-            {bid.cancelledAt && " · đã hủy"}
-            {!bid.acceptedQuantity && " · người mua đã chọn lại xưởng"}
-            {!canFulfil(artisan.approval) &&
-              " · xưởng " + statusLabel[artisan.approval].toLowerCase()}
-            {!bid.holds.length && " · chưa thanh toán"}
+          <li key={artisan.id} className="mt-4">
+            <strong>{artisan.name}</strong>
+            {!canFulfil(artisan.approval) && (
+              <span className="block text-sm">
+                Xưởng {statusLabel[artisan.approval].toLowerCase()}
+              </span>
+            )}
+            <Rows>
+              <Row name="Số lượng">
+                {bid.acceptedQuantity || "Người mua đã chọn lại xưởng"}
+              </Row>
+              <Row name="Đã giao">
+                {bid.cancelledAt ? "Đã hủy" : bid.deliveredQuantity}
+              </Row>
+              <Row name="Hẹn xong">{formatDate(bid.completionDate)}</Row>
+              {!bid.holds.length && <Row name="Tiền">Chưa thanh toán</Row>}
+              {bid.holds.map((h) => (
+                <Row key={h.id} name={holdName[h.status]}>
+                  <Money value={h.amount.toFixed(0)} />
+                  {h.settleReason && (
+                    <span className="block text-sm font-normal">
+                      {h.settleReason}
+                    </span>
+                  )}
+                </Row>
+              ))}
+            </Rows>
             <Holds share={{ artisan, bid }} />
           </li>
         ))}
@@ -141,8 +161,9 @@ export default async function AdminOrders({
       <p className="text-sm">
         Khách tự chọn xưởng. Ban quản lý mời thêm xưởng khi đơn còn thiếu và xử
         lý khiếu nại; tiền của đơn không có khiếu nại tự trả cho xưởng{" "}
-        {ADMIN_RELEASE_AFTER_DAYS} ngày sau khi giao (mô phỏng).
+        {ADMIN_RELEASE_AFTER_DAYS} ngày sau khi giao.
       </p>
+      <MoneyNote />
       <Form
         action=""
         key={href(query)}

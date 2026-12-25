@@ -26,3 +26,15 @@ export function Fact({
     </div>
   );
 }
+// One line each: the name on the left, its value on the right.
+export const Rows = ({ children }: { children: ReactNode }) => (
+  <dl className="my-2 max-w-xl">{children}</dl>
+);
+export function Row({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-line py-1.5">
+      <dt className="shrink-0 text-[#6b5d52]">{name}</dt>
+      <dd className="m-0 min-w-0 text-right font-semibold">{children}</dd>
+    </div>
+  );
+}

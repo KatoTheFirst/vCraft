@@ -462,12 +462,8 @@ test("B.1: the buyer splits an order, the admin follows each share", async ({
   await signIn(page, admin.email);
   await page.goto("/admin/orders");
   const order = page.locator("li.card").filter({ hasText: "Đơn " + tag });
-  await expect(order).toContainText(
-    `Xưởng Một ${tag}: xưởng nhận làm 70 · đã giao 0`,
-  );
-  await expect(order).toContainText(
-    `Xưởng Hai ${tag}: xưởng nhận làm 50 · đã giao 0`,
-  );
+  await expect(order).toContainText(`Xưởng Một ${tag}Số lượng70Đã giao0`);
+  await expect(order).toContainText(`Xưởng Hai ${tag}Số lượng50Đã giao0`);
 });
 
 test("long unspaced names do not widen the page on a phone", async ({

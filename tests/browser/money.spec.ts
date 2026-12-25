@@ -68,6 +68,21 @@ async function check(page: Page, atLeast: number) {
   }
 }
 let shots = 0;
+// The order lists: a name on the left, its value on the right of the same line.
+async function rows(page: Page, names: string[]) {
+  const card = page.locator("li.card").first();
+  await expect(card).not.toContainText("·");
+  const edge = (await card.boundingBox())!;
+  for (const name of names) {
+    const label = card.getByText(name, { exact: true }).first();
+    const left = (await label.boundingBox())!;
+    const right = (await label.locator("xpath=../dd").boundingBox())!;
+    expect(left.x - edge.x, name).toBeLessThan(30);
+    expect(right.x, name).toBeGreaterThan(left.x + left.width);
+    expect(Math.abs(right.y - left.y), name).toBeLessThan(2);
+    expect(edge.x + edge.width - right.x - right.width, name).toBeLessThan(30);
+  }
+}
 
 test("amounts of nine digits stay on one line at 375 and 390 px", async ({
   browser,
@@ -178,6 +193,9 @@ test("amounts of nine digits stay on one line at 375 and 390 px", async ({
   await check(page, 12);
   await page.goto("/dashboard/buyer/orders");
   await check(page, 5);
+  await rows(page, ["Phân loại", "Đã giao", "Tiền đang giữ", "Giá trị đơn"]);
+  await expect(page.getByText("Đã hoàn")).toHaveCount(0); // nothing given back
+  await expect(page.getByText(NOTE)).toBeVisible();
 
   const workshop = await signIn(shops[0].email);
   await workshop.goto("/dashboard/artisan/quotes");
@@ -190,6 +208,7 @@ test("amounts of nine digits stay on one line at 375 and 390 px", async ({
   const admin = await signIn((await newAdmin()).email);
   await admin.goto("/admin/orders?q=" + encodeURIComponent(tag));
   await check(admin, 2);
+  await rows(admin, ["Khách", "Hẹn xong", "Tiền đang giữ"]);
   await admin.goto("/admin");
   await check(admin, 3);
 
