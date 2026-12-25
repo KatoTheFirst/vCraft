@@ -4,7 +4,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { FieldError, ValidForm } from "./valid-form";
-import { formatDate, formatVnd } from "@/lib/format";
+import { Money } from "./money";
+import { formatDate } from "@/lib/format";
 import {
   suggestSplit,
   type Offer,
@@ -12,12 +13,17 @@ import {
 } from "@/lib/split-suggestion";
 export type NamedOffer = Offer & { name: string; slug: string };
 export type Allocation = { bidId: string; quantity: number };
-function budgetText(total: bigint, budget: string | null) {
-  if (!budget) return "";
+function BudgetLeft({ total, budget }: { total: bigint; budget: string }) {
   const left = BigInt(budget) - total;
-  return left >= BigInt(0)
-    ? `còn dư ${formatVnd(left)} so với ngân sách`
-    : `vượt ngân sách ${formatVnd(-left)}`;
+  return left >= BigInt(0) ? (
+    <>
+      còn dư <Money value={left} /> so với ngân sách
+    </>
+  ) : (
+    <>
+      vượt ngân sách <Money value={-left} />
+    </>
+  );
 }
 export function SplitForm({
   quantity,
@@ -53,7 +59,7 @@ export function SplitForm({
       ),
     );
   return (
-    <section className="my-4 rounded-xl border border-clay/40 bg-white p-4">
+    <section className="my-4 rounded-xl border border-clay/40 bg-white p-4 max-sm:p-3">
       <h3 className="mt-0">Chia đơn cho nhiều xưởng</h3>
       <p className="text-sm">
         Nhập số lượng cho từng xưởng, hoặc bấm một gợi ý rồi sửa lại.
@@ -92,8 +98,9 @@ export function SplitForm({
                   <span className="sr-only"> (mở trang xưởng ở tab mới)</span>
                 </Link>
                 <p className="my-1 text-sm">
-                  {formatVnd(o.unitPrice)}/sản phẩm · nhận tối đa {o.capacity} ·
-                  xong {formatDate(o.completionDate)}
+                  <Money value={o.unitPrice} />
+                  /sản phẩm · nhận tối đa {o.capacity} · xong{" "}
+                  {formatDate(o.completionDate)}
                 </p>
               </div>
               <label className="my-1 text-sm">
@@ -113,7 +120,7 @@ export function SplitForm({
                 <FieldError name={o.id} />
               </label>
               <p className="my-1 pb-2 text-right font-semibold">
-                {formatVnd(priceOf(o))}
+                <Money value={priceOf(o)} />
               </p>
             </li>
           ))}
@@ -124,11 +131,14 @@ export function SplitForm({
             {left >= 0 ? `còn lại ${left}` : `thừa ${-left}`}
           </p>
           <p>
-            Tổng tiền <strong>{formatVnd(money)}</strong> (mô phỏng)
+            Tổng tiền{" "}
+            <strong>
+              <Money value={money} />
+            </strong>
             {budget && total > 0 && (
               <span className={over ? "font-bold text-red-800" : undefined}>
                 {" · "}
-                {budgetText(money, budget)}
+                <BudgetLeft total={money} budget={budget} />
               </span>
             )}
           </p>

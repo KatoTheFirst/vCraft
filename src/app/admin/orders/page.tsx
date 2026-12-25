@@ -1,10 +1,11 @@
 import Form from "next/form";
 import Link from "next/link";
 import { InviteWorkshops } from "@/components/invite-workshops";
+import { Money } from "@/components/money";
 import { statusLabel } from "@/components/review-format";
 import { SettleHold } from "@/components/settle-hold";
 import { db } from "@/lib/db";
-import { formatDate, formatVnd } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { orderLabel, quoteStateLabels, sentStates } from "@/lib/quote-states";
 import { canFulfil } from "@/lib/workshop-access";
 import { adminOrders, invitableWorkshops } from "@/services/admin-orders";
@@ -43,7 +44,7 @@ function label(o: Order) {
     bids.some((b) => b.cancelledAt),
   );
 }
-function Money({ share: { artisan, bid } }: { share: Share }) {
+function Holds({ share: { artisan, bid } }: { share: Share }) {
   const delivered = bid.deliveredQuantity === bid.acceptedQuantity;
   return bid.holds.map((h) => {
     // An undisputed delivery settles by itself; the admin decides the rest.
@@ -58,7 +59,7 @@ function Money({ share: { artisan, bid } }: { share: Share }) {
           : h.status === "RELEASED"
             ? "Đã giải ngân"
             : "Đã hoàn"}{" "}
-        {formatVnd(h.amount.toFixed(0))} (mô phỏng)
+        <Money value={h.amount.toFixed(0)} /> (mô phỏng)
         {h.settleReason && " · " + h.settleReason}
         {h.disputedAt && <p>Khiếu nại: {h.disputeNote}</p>}
         {decide && (
@@ -109,7 +110,7 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
             {!canFulfil(artisan.approval) &&
               " · xưởng " + statusLabel[artisan.approval].toLowerCase()}
             {!bid.holds.length && " · chưa thanh toán"}
-            <Money share={{ artisan, bid }} />
+            <Holds share={{ artisan, bid }} />
           </li>
         ))}
       </ul>

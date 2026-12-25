@@ -38,7 +38,7 @@ export function BidForm({
       }
     >
       <label>
-        Đơn giá (₫, mô phỏng)
+        Đơn giá (₫)
         <MoneyInput name="price" required defaultValue={own?.unitPrice} />
         <FieldError name="price" />
       </label>

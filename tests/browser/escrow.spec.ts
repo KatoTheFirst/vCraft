@@ -97,9 +97,12 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
   await buyer
     .getByRole("button", { name: "Tôi đã chuyển khoản (mô phỏng)" })
     .click();
+  await expect(buyer.getByText(/Hệ thống đang giữ 6\.000\.000 ₫/)).toHaveCount(
+    2,
+  );
   await expect(
-    buyer.getByText(/Hệ thống đang giữ 6\.000\.000.*mô phỏng/),
-  ).toHaveCount(2);
+    buyer.getByText("Mọi khoản tiền trong đơn đều là mô phỏng"),
+  ).toBeVisible();
   await shot(buyer, "1-buyer-held");
 
   const workshopB = await session(browser, b.email);
@@ -162,9 +165,7 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
   await expect(receive).toContainText("Không hoàn tác được");
   await receive.getByRole("button", { name: "Tôi đã nhận đủ hàng" }).click();
   await expect(buyer.getByText("Hoàn tất một phần").first()).toBeVisible();
-  await expect(
-    buyer.getByText(/Đã trả cho xưởng 6\.000\.000.*mô phỏng/),
-  ).toBeVisible();
+  await expect(buyer.getByText(/Đã trả cho xưởng 6\.000\.000 ₫/)).toBeVisible();
   await buyer.getByRole("button", { name: /Tạo yêu cầu mới/ }).click();
   // B40: once only; from now on a link to the new request stands here.
   await expect(

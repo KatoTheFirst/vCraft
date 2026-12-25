@@ -9,6 +9,7 @@ import { qrDataUrl, tracePath } from "@/services/qr";
 import { currentUser } from "@/services/auth";
 import { alternativeProducts, publicRelatedProducts } from "@/services/catalog";
 import { Timeline, vnDate } from "@/components/timeline";
+import { Money } from "@/components/money";
 import { Photo } from "@/components/photo";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
@@ -89,7 +90,7 @@ export default async function ProductPage({
             {product.name}
           </h1>
           <p className="m-0 text-3xl font-bold">
-            {product.price.toLocaleString("vi-VN")}₫
+            <Money value={product.price} />
             <span className="text-sm font-normal"> (mô phỏng)</span>
           </p>
           <dl className="my-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-y border-line py-4 text-sm [&_dd]:m-0 [&_dt]:font-semibold">

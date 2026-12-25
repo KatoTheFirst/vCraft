@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
-import { formatVnd } from "@/lib/format";
 import { listQuotes } from "@/services/quotations";
 import { afterReleases } from "@/services/escrow";
+import { Money } from "@/components/money";
 import { PaymentForm } from "@/components/payment-form";
 import { requireBuyer } from "../../../guard";
 export const metadata = { title: "Thanh toán mô phỏng" };
@@ -55,13 +55,15 @@ export default async function PaymentPage({
                   <td>
                     {name}
                     <span className="block text-sm">
-                      {bid.acceptedQuantity} × {formatVnd(bid.unitPrice)}
+                      {bid.acceptedQuantity} × <Money value={bid.unitPrice} />
                     </span>
                   </td>
                   <td className="text-right">
-                    {formatVnd(
-                      BigInt(bid.unitPrice) * BigInt(bid.acceptedQuantity),
-                    )}
+                    <Money
+                      value={
+                        BigInt(bid.unitPrice) * BigInt(bid.acceptedQuantity)
+                      }
+                    />
                   </td>
                 </tr>
               ))}
@@ -70,7 +72,7 @@ export default async function PaymentPage({
               <tr>
                 <th scope="row">Tổng cộng (mô phỏng)</th>
                 <td className="text-right text-xl font-bold">
-                  {formatVnd(order.due)}
+                  <Money value={order.due} />
                 </td>
               </tr>
             </tfoot>
@@ -79,7 +81,7 @@ export default async function PaymentPage({
             id={order.id}
             version={order.version}
             code={order.code}
-            amount={formatVnd(order.due)}
+            amount={order.due}
             // Plain words on purpose: no banking app can read a payment in it.
             qr={await QRCode.toDataURL(
               `VCRAFT MO PHONG | ${order.code} | ${order.due}`,

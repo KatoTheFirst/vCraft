@@ -113,8 +113,15 @@ export function QuoteBoard({
       return r;
     });
   return (
-    <fieldset disabled={busy || pending}>
-      <legend>{buyer ? "Mua sỉ" : "Chào giá và tiến độ"}</legend>
+    // On a phone the frame goes, so the orders get its room.
+    <fieldset
+      disabled={busy || pending}
+      data-quotes
+      className="max-sm:border-0! max-sm:p-0!"
+    >
+      <legend className="max-sm:sr-only">
+        {buyer ? "Mua sỉ" : "Chào giá và tiến độ"}
+      </legend>
       {buyer && !openId && (
         <>
           <details open={!!prefill}>
@@ -138,7 +145,7 @@ export function QuoteBoard({
       {items.map((q) => (
         <article
           key={q.id}
-          className="my-2 rounded-xl border border-clay/30 bg-peach/20 px-4"
+          className="my-2 rounded-xl border border-clay/30 bg-peach/20 px-4 max-sm:px-3"
         >
           <h2 className="m-0! text-base!">
             <button

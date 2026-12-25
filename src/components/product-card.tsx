@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Money } from "./money";
 import { NoImage } from "./no-image";
 import { Photo } from "./photo";
 
@@ -31,8 +32,8 @@ export function ProductCard({
         <NoImage className="aspect-square w-full" />
       )}
       <h3 className="my-2 break-words text-sm font-normal">{product.name}</h3>
-      <p className="mt-auto mb-2 text-lg text-brand">
-        {Number(product.price).toLocaleString("vi-VN")}₫{" "}
+      <p className="mt-auto mb-2 text-lg text-brand max-sm:text-base">
+        <Money value={product.price} />{" "}
         <span className="inline-block text-xs whitespace-nowrap">
           (mô phỏng)
         </span>

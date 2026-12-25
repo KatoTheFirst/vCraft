@@ -1,12 +1,14 @@
 "use client";
 // One order, top to bottom: where it is, what was asked, who makes it, the
 // money, what happened. Only the next thing to do is a filled button.
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { formatDate, formatVnd } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { BidForm } from "./bid-form";
 import { ConfirmButton } from "./confirm-button";
+import { Fact, Facts } from "./facts";
+import { Money, MoneyNote } from "./money";
 import { OrderMoney, OrderTimeline, ShareMoney } from "./order-money";
 import { QuoteDraftForm, type DraftData } from "./quote-draft-form";
 import { SplitForm, type Allocation } from "./split-form";
@@ -56,17 +58,6 @@ function Steps({ q }: { q: Quote }) {
     </ol>
   );
 }
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-[#6b5d52]">{name}</dt>
-      <dd className="m-0 font-semibold">{children}</dd>
-    </div>
-  );
-}
-const Facts = ({ children }: { children: ReactNode }) => (
-  <dl className="my-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{children}</dl>
-);
 function OrderFacts({ q, buyer }: { q: Quote; buyer: boolean }) {
   return (
     <section>
@@ -75,8 +66,8 @@ function OrderFacts({ q, buyer }: { q: Quote; buyer: boolean }) {
         <Fact name="Phân loại">{q.category}</Fact>
         <Fact name="Số lượng">{q.quantity} sản phẩm</Fact>
         <Fact name="Giao trước">{formatDate(q.deadline)}</Fact>
-        <Fact name="Ngân sách (mô phỏng)">
-          {q.budget ? formatVnd(q.budget) : "Không nêu"}
+        <Fact name="Ngân sách">
+          {q.budget ? <Money value={q.budget} /> : "Không nêu"}
         </Fact>
       </Facts>
       {q.onlyArtisan && (
@@ -111,12 +102,16 @@ function Share({
   const delivered = bid.deliveredQuantity === bid.acceptedQuantity;
   const total = BigInt(bid.unitPrice) * BigInt(bid.acceptedQuantity);
   return (
-    <li className="my-3 rounded-xl border border-clay/40 bg-white p-4">
+    <li className="my-3 rounded-xl border border-clay/40 bg-white p-4 max-sm:p-3">
       {buyer ? workshopLink(recipient) : <strong>Phần của xưởng bạn</strong>}
       <Facts>
         <Fact name="Số lượng">{bid.acceptedQuantity}</Fact>
-        <Fact name="Đơn giá (mô phỏng)">{formatVnd(bid.unitPrice)}</Fact>
-        <Fact name="Thành tiền (mô phỏng)">{formatVnd(total)}</Fact>
+        <Fact name="Đơn giá">
+          <Money value={bid.unitPrice} />
+        </Fact>
+        <Fact name="Thành tiền">
+          <Money value={total} />
+        </Fact>
         <Fact name="Hẹn xong">{formatDate(bid.completionDate)}</Fact>
       </Facts>
       {bid.cancelledAt ? (
@@ -225,8 +220,9 @@ function Offers({ q, run }: { q: Quote; run: QuoteActions["run"] }) {
               <div>
                 {workshopLink(r)}
                 <p className="my-1 text-sm">
-                  {formatVnd(bid.unitPrice)}/sản phẩm (mô phỏng) · Nhận tối đa{" "}
-                  {bid.quantity} · Xong {formatDate(bid.completionDate)}
+                  <Money value={bid.unitPrice} />
+                  /sản phẩm · Nhận tối đa {bid.quantity} · Xong{" "}
+                  {formatDate(bid.completionDate)}
                 </p>
               </div>
               {choosing && (
@@ -311,6 +307,7 @@ export function QuoteDetail({
   );
   return (
     <>
+      <MoneyNote />
       <p role="status" className="text-sm font-semibold">
         {message}
       </p>
@@ -321,7 +318,7 @@ export function QuoteDetail({
             href={`/dashboard/buyer/orders/${q.id}/payment`}
             className="inline-block rounded bg-action px-4 py-2 font-bold text-white! no-underline"
           >
-            Thanh toán {formatVnd(q.due)} (mô phỏng)
+            Thanh toán <Money value={q.due} />
           </Link>
         </p>
       )}
@@ -404,9 +401,15 @@ export function QuoteDetail({
               .map((r) => (
                 <li key={r.slug}>
                   <Link href={"/artisan/" + r.slug}>{r.name}</Link>
-                  {r.bid
-                    ? ` · chào ${formatVnd(r.bid.unitPrice)}/sản phẩm (mô phỏng), nhận tối đa ${r.bid.quantity}`
-                    : " · chưa chào giá"}
+                  {r.bid ? (
+                    <>
+                      {" "}
+                      · chào <Money value={r.bid.unitPrice} />
+                      /sản phẩm, nhận tối đa {r.bid.quantity}
+                    </>
+                  ) : (
+                    " · chưa chào giá"
+                  )}
                 </li>
               ))}
           </ul>

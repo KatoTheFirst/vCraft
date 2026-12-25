@@ -2,7 +2,8 @@
 import { errorText } from "@/lib/form-errors";
 import Link from "next/link";
 import { useState } from "react";
-import { formatDateTime, formatVnd } from "@/lib/format";
+import { Money } from "@/components/money";
+import { formatDateTime } from "@/lib/format";
 import type { AdminStats } from "@/services/stats";
 import { BarChart } from "./bar-chart";
 export function AdminOverview({ initial }: { initial: AdminStats }) {
@@ -69,9 +70,17 @@ export function AdminOverview({ initial }: { initial: AdminStats }) {
         <h2>Tiền mô phỏng</h2>
         <p>
           Đã giải ngân (doanh thu){" "}
-          <strong>{formatVnd(stats.money.released)}</strong> · Đang giữ{" "}
-          <strong>{formatVnd(stats.money.held)}</strong> · Đã hoàn, không tính
-          doanh thu <strong>{formatVnd(stats.money.refunded)}</strong>
+          <strong>
+            <Money value={stats.money.released} />
+          </strong>{" "}
+          · Đang giữ{" "}
+          <strong>
+            <Money value={stats.money.held} />
+          </strong>{" "}
+          · Đã hoàn, không tính doanh thu{" "}
+          <strong>
+            <Money value={stats.money.refunded} />
+          </strong>
         </p>
       </section>
       <div className="grid gap-4 xl:grid-cols-2">

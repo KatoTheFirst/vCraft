@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { errorText } from "@/lib/form-errors";
+import { Money } from "./money";
 const methods = [
   { value: "qr", label: "Quét mã QR" },
   { value: "transfer", label: "Chuyển khoản" },
@@ -96,7 +97,10 @@ export function PaymentForm({
                 ? "Chuyển khoản tới tài khoản mô phỏng của vCraft"
                 : "Thanh toán bằng ví điện tử mô phỏng của vCraft"}
               , nội dung <strong>{code}</strong>, số tiền{" "}
-              <strong>{amount}</strong>.
+              <strong>
+                <Money value={amount} />
+              </strong>
+              .
             </p>
           )}
         </div>

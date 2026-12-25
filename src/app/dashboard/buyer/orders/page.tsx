@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { formatDate, formatVnd } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { Money } from "@/components/money";
 import { statusLabel } from "@/components/quote-status";
 import { afterReleases } from "@/services/escrow";
 import { listQuotes } from "@/services/quotations";
@@ -42,13 +43,14 @@ export default async function BuyerOrders({
           );
           // Every payment of the order, including one taken back by reselect.
           const holds = o.recipients.flatMap((r) => r.bid?.holds ?? []);
-          const sum = (status: string) =>
-            formatVnd(
-              holds.reduce(
+          const sum = (status: string) => (
+            <Money
+              value={holds.reduce(
                 (s, h) => (h.status === status ? s + BigInt(h.amount) : s),
                 BigInt(0),
-              ),
-            );
+              )}
+            />
+          );
           return (
             <li key={o.id} className="card">
               <p className="m-0 flex flex-wrap items-center gap-3">
@@ -75,14 +77,14 @@ export default async function BuyerOrders({
                           : h.status === "RELEASED"
                             ? "đã trả cho xưởng"
                             : "đã hoàn"}{" "}
-                        {formatVnd(h.amount)} (mô phỏng)
+                        <Money value={h.amount} /> (mô phỏng)
                       </span>
                     ))}
                   </li>
                 ))}
               </ul>
               <p>
-                Giá trị đơn {formatVnd(total)} (mô phỏng) ·{" "}
+                Giá trị đơn <Money value={total} /> (mô phỏng) ·{" "}
                 {o.paid
                   ? "Đã thanh toán mô phỏng"
                   : o.state === "CANCELLED"
@@ -101,7 +103,7 @@ export default async function BuyerOrders({
                 </Link>
                 {o.due !== "0" && !o.canReselect && (
                   <Link href={`/dashboard/buyer/orders/${o.id}/payment`}>
-                    Thanh toán {formatVnd(o.due)} (mô phỏng)
+                    Thanh toán <Money value={o.due} /> (mô phỏng)
                   </Link>
                 )}
               </p>

@@ -1,10 +1,12 @@
 "use client";
 // C: what happened to the money of each workshop's share, and the buyer's two
 // answers to a delivery. Every amount here is simulated.
-import { formatDateTime, formatVnd } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { useState } from "react";
 import { ValidForm } from "./valid-form";
 import { ConfirmButton } from "./confirm-button";
+import { Fact, Facts } from "./facts";
+import { Money } from "./money";
 import type { Bid, Quote } from "./quote-status";
 
 type Hold = Bid["holds"][number];
@@ -15,13 +17,9 @@ function inDays(time: string, now: number) {
   return days > 0 ? `sau ${days} ngày` : "trong hôm nay";
 }
 function holdText(h: Hold, buyer: boolean) {
-  const money = formatVnd(h.amount) + " (mô phỏng)";
-  if (h.status === "RELEASED")
-    return buyer ? `Đã trả cho xưởng ${money}` : `Đã nhận ${money}`;
-  if (h.status === "REFUNDED") return `Đã hoàn cho người mua ${money}`;
-  return buyer
-    ? `Hệ thống đang giữ ${money}`
-    : `Khách đã thanh toán, hệ thống đang giữ ${money}`;
+  if (h.status === "RELEASED") return buyer ? "Đã trả cho xưởng" : "Đã nhận";
+  if (h.status === "REFUNDED") return "Đã hoàn cho người mua";
+  return buyer ? "Hệ thống đang giữ" : "Khách đã thanh toán, hệ thống đang giữ";
 }
 
 export function ShareMoney({
@@ -53,7 +51,7 @@ export function ShareMoney({
     <>
       {bid.holds.map((h) => (
         <p key={h.id}>
-          {holdText(h, buyer)}
+          {holdText(h, buyer)} <Money value={h.amount} />
           {h.settleReason && <> · {h.settleReason}</>}
           {h.status === "HELD" && h.disputedAt && (
             <strong className="block">
@@ -85,7 +83,10 @@ export function ShareMoney({
                 <p>
                   Bạn xác nhận đã nhận đủ {bid.acceptedQuantity} sản phẩm từ{" "}
                   <strong>{name}</strong>. Hệ thống sẽ trả cho xưởng{" "}
-                  <strong>{formatVnd(waiting.amount)}</strong> (mô phỏng).
+                  <strong>
+                    <Money value={waiting.amount} />
+                  </strong>{" "}
+                  (mô phỏng).
                 </p>
                 <p>Không hoàn tác được.</p>
               </ConfirmButton>
@@ -127,28 +128,27 @@ export function OrderMoney({ q }: { q: Quote }) {
   const holds = q.recipients.flatMap((r) => r.bid?.holds ?? []);
   if (!holds.length) return null;
   const sum = (...statuses: Hold["status"][]) =>
-    formatVnd(
-      holds.reduce(
-        (s, h) => (statuses.includes(h.status) ? s + BigInt(h.amount) : s),
-        BigInt(0),
-      ),
+    holds.reduce(
+      (s, h) => (statuses.includes(h.status) ? s + BigInt(h.amount) : s),
+      BigInt(0),
     );
   return (
     <section>
-      <h3>Tiền của đơn (mô phỏng)</h3>
-      <dl className="my-3 grid grid-cols-2 gap-3 rounded-xl bg-white p-4 sm:grid-cols-4">
-        {[
-          ["Tổng đã thanh toán", sum("HELD", "RELEASED", "REFUNDED")],
-          ["Đang giữ", sum("HELD")],
-          ["Đã trả cho xưởng", sum("RELEASED")],
-          ["Đã hoàn cho bạn", sum("REFUNDED")],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-[#6b5d52]">{label}</dt>
-            <dd className="m-0 font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <h3>Tiền của đơn</h3>
+      <Facts className="rounded-xl bg-white p-4 max-sm:p-3">
+        <Fact name="Tổng đã thanh toán">
+          <Money value={sum("HELD", "RELEASED", "REFUNDED")} />
+        </Fact>
+        <Fact name="Đang giữ">
+          <Money value={sum("HELD")} />
+        </Fact>
+        <Fact name="Đã trả cho xưởng">
+          <Money value={sum("RELEASED")} />
+        </Fact>
+        <Fact name="Đã hoàn cho bạn">
+          <Money value={sum("REFUNDED")} />
+        </Fact>
+      </Facts>
     </section>
   );
 }

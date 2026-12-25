@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LatestNews } from "@/components/latest-news";
 import { db } from "@/lib/db";
-import { formatVnd } from "@/lib/format";
+import { Money } from "@/components/money";
 import { afterReleases } from "@/services/escrow";
 import { workshopStats } from "@/services/stats";
 import { requireArtisan } from "./guard";
@@ -19,15 +19,21 @@ export default async function SalesPage() {
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             {[
-              ["Doanh số đã giải ngân (mô phỏng)", formatVnd(s.released)],
-              ["Tiền đang giữ (mô phỏng)", formatVnd(s.held)],
-              ["Giá trị đơn được chọn (mô phỏng)", formatVnd(s.acceptedValue)],
+              [
+                "Doanh số đã giải ngân (mô phỏng)",
+                <Money key="released" value={s.released} />,
+              ],
+              ["Tiền đang giữ (mô phỏng)", <Money key="held" value={s.held} />],
+              [
+                "Giá trị đơn được chọn (mô phỏng)",
+                <Money key="accepted" value={s.acceptedValue} />,
+              ],
               ["Yêu cầu đang chờ chốt", s.asked],
               ["Sản phẩm", s.products],
               ["Lô sản xuất", s.batches],
             ].map(([label, value]) => (
               <section
-                key={label}
+                key={String(label)}
                 aria-label={String(label)}
                 className="rounded-xl border border-clay/30 bg-peach/20 p-4"
               >
