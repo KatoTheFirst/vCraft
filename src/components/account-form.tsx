@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FieldError, ValidForm } from "./valid-form";
 import { schemaErrors, errorText } from "@/lib/form-errors";
 import { credentials, registration } from "@/validations/auth";
@@ -11,6 +12,9 @@ export function AccountForm({
   register?: boolean;
   next?: string;
 }) {
+  const router = useRouter();
+  const query = new URLSearchParams({ next });
+  const done = "/login?" + (register ? "registered=1&" : "") + query;
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -30,7 +34,8 @@ export function AccountForm({
             Object.fromEntries(new FormData(form)),
           )
         }
-        className="max-w-none [&_label]:mt-0 [&_label]:mb-[1.3rem] [&_label]:font-bold [&_input]:mt-[0.45rem] [&_input]:min-h-12 [&_input]:border-4 [&_input]:border-[#d2aa9c] [&_input]:rounded-xl [&_input]:text-brand [&_select]:text-brand [&_button]:w-full [&_button]:mt-[0.9rem] [&_button]:p-3 [&_button]:border-4 [&_button]:border-[#d2aa9c] [&_button]:rounded-xl [&_button]:bg-peach [&_button]:text-brand [&_button]:font-extrabold [&_button]:uppercase"
+        // Error text sits on brown here, on white in the registration form.
+        className={`${register ? "" : "[&_[role=alert]]:text-[#ffe1d6]"} max-w-none [&_label]:mt-0 [&_label]:mb-[1.3rem] [&_label]:font-bold [&_input]:mt-[0.45rem] [&_input]:min-h-12 [&_input]:border-4 [&_input]:border-[#d2aa9c] [&_input]:rounded-xl [&_input]:text-brand [&_select]:text-brand [&_button]:w-full [&_button]:mt-[0.9rem] [&_button]:p-3 [&_button]:border-4 [&_button]:border-[#d2aa9c] [&_button]:rounded-xl [&_button]:bg-peach [&_button]:text-brand [&_button]:font-extrabold [&_button]:uppercase`}
         onSubmit={async (e) => {
           e.preventDefault();
           const values = Object.fromEntries(new FormData(e.currentTarget));
@@ -47,7 +52,10 @@ export function AccountForm({
             );
             const body = await r.json();
             if (!r.ok) throw new Error(body.message);
-            location.assign(register ? "/login?registered=1" : next);
+            // The login page sends a signed-in user on, by role. The refresh
+            // drops what was cached for the visitor before.
+            router.replace(done);
+            router.refresh();
           } catch (error) {
             setMessage(errorText(error, "Không thể kết nối."));
             setBusy(false);
@@ -88,7 +96,7 @@ export function AccountForm({
           </>
         )}
         <label>
-          {register ? "Email" : "Tên đăng nhập"}
+          Email
           <input name="email" type="email" autoComplete="email" required />
           <FieldError name="email" />
         </label>
@@ -111,7 +119,7 @@ export function AccountForm({
         </button>
         <p role="status">{message}</p>
       </ValidForm>
-      <Link href={register ? "/login" : "/register"}>
+      <Link href={(register ? "/login?" : "/register?") + query}>
         {register ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký"}
       </Link>
     </section>

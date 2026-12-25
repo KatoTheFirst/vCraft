@@ -27,10 +27,10 @@ async function session(browser: Browser, email: string) {
   await fakeTiles(context);
   const page = await context.newPage();
   await page.goto("/login");
-  await page.getByLabel("Tên đăng nhập").fill(email);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel(/Mật khẩu/).fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await page.waitForURL(/\/dashboard|\/admin/);
+  await page.waitForURL((url) => url.pathname !== "/login");
   return page;
 }
 

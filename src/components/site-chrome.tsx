@@ -1,11 +1,18 @@
 import Form from "next/form";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Search } from "lucide-react";
 import { currentUser } from "@/services/auth";
-import { Logout } from "@/components/logout";
+import { AccountMenu } from "@/components/account-menu";
+import { LoginLink } from "@/components/login-link";
 import { SuggestInput } from "@/components/suggest-input";
 import { destinations } from "@/lib/policy";
 
+const roleNames = {
+  BUYER: "Khách hàng",
+  ARTISAN: "Nghệ nhân",
+  ADMIN: "Quản trị viên",
+};
 export async function SiteHeader() {
   const user = await currentUser();
 
@@ -45,27 +52,21 @@ export async function SiteHeader() {
           <Link href="/news">Tin tức</Link>
         </div>
         {user ? (
-          <>
-            <Link
-              href={destinations[user.role]}
-              className="max-w-44 text-sm"
-              title={user.name}
-            >
-              <span className="block truncate">{user.name}</span>
-              <span className="block text-xs font-normal">
-                {user.role === "ARTISAN"
-                  ? "Nghệ nhân"
-                  : user.role === "ADMIN"
-                    ? "Quản trị viên"
-                    : "Khách hàng"}
-              </span>
-            </Link>
-            <Logout />
-          </>
+          <AccountMenu
+            name={user.name}
+            role={roleNames[user.role]}
+            home={{
+              href: destinations[user.role],
+              label:
+                user.role === "BUYER"
+                  ? "Tài khoản và đơn hàng"
+                  : "Vào trang quản lý",
+            }}
+          />
         ) : (
-          <>
-            <Link href="/login">Đăng nhập</Link>
-          </>
+          <Suspense fallback={<Link href="/login">Đăng nhập</Link>}>
+            <LoginLink />
+          </Suspense>
         )}
       </nav>
     </header>

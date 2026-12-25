@@ -8,7 +8,8 @@
   --color-line: #d9cec3;
   --color-link: #793c28;
   --color-action: #713c2b;
-  --font-serif: serif;
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-serif: "Lora", Georgia, serif;
 }
 
 /* Shared element defaults; page and component layouts use utilities. */
@@ -19,9 +20,7 @@
     margin: 0;
     background: #faf8f3;
     color: var(--color-ink);
-    font:
-      1rem/1.55 system-ui,
-      sans-serif;
+    font: 1rem/1.6 var(--font-sans);
   }
   a {
     color: var(--color-link);

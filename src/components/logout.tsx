@@ -7,6 +7,8 @@ export function Logout() {
   return (
     <>
       <button
+        type="button"
+        className="w-full"
         onClick={async () => {
           try {
             const r = await fetch("/api/v1/auth/logout", { method: "POST" });

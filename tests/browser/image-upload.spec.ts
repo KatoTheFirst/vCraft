@@ -9,10 +9,10 @@ test("pictures go one by one, big ones shrunk, a bad one costs only itself", asy
 }) => {
   const owner = await newUser("ARTISAN", "APPROVED");
   await page.goto("/login");
-  await page.getByLabel("Tên đăng nhập").fill(owner.email);
+  await page.getByLabel("Email").fill(owner.email);
   await page.getByLabel(/Mật khẩu/).fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await page.waitForURL(/\/dashboard/);
+  await page.waitForURL((url) => url.pathname !== "/login");
   await page.goto("/dashboard/artisan/profile");
 
   // Noise does not compress: about 4.3 MiB, above what Netlify accepts.

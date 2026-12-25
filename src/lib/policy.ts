@@ -6,6 +6,10 @@ export const destinations = {
   ARTISAN: "/dashboard/artisan",
   BUYER: "/dashboard/buyer",
 } satisfies Record<Role, string>;
+// After signing in: a customer goes on reading, or to the home page; the
+// others go to their management pages.
+export const afterLogin = (role: Role, next: string): string =>
+  role !== "BUYER" ? destinations[role] : next === "/dashboard" ? "/" : next;
 export function authorize<
   T extends { role: Role; profile: { approval: Approval } | null },
 >(

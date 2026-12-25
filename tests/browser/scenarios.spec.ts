@@ -18,10 +18,10 @@ import { test } from "./tiles";
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel("Tên đăng nhập").fill(email);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel(/Mật khẩu/).fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await page.waitForURL(/\/dashboard|\/admin/);
+  await page.waitForURL((url) => url.pathname !== "/login");
 }
 
 test("scenario 1: admin suspends and reinstates a workshop in the browser", async ({
@@ -172,14 +172,11 @@ test("scenario 3: buyer picks a workshop on the quotes page; the other workshop 
   await choose.click();
   await expect(page.getByText("Đã chốt xưởng").first()).toBeVisible();
   // The other workshop's page says the order closed on another workshop.
-  const other = await page.context().newPage();
-  await other.goto("/login");
-  await other.getByLabel("Tên đăng nhập").fill(shops[1].email);
-  await other.getByLabel(/Mật khẩu/).fill(password);
-  await other.getByRole("button", { name: "Đăng nhập" }).click();
-  await other.waitForURL(/\/dashboard/);
-  await other.goto("/dashboard/artisan/quotes");
-  await expect(other.getByText("Đã chốt xưởng khác").first()).toBeVisible();
+  // Signed in, /login would send the buyer away (A21): drop that session first.
+  await page.context().clearCookies();
+  await signIn(page, shops[1].email);
+  await page.goto("/dashboard/artisan/quotes");
+  await expect(page.getByText("Đã chốt xưởng khác").first()).toBeVisible();
 });
 
 test("7.2: admin writes, pins and deletes a news article in the browser", async ({
@@ -323,7 +320,7 @@ test("B.4: the overview shows the database counts; the product button opens the 
   await page
     .getByRole("link", { name: "Yêu cầu báo giá từ xưởng này" })
     .click();
-  await page.getByLabel("Tên đăng nhập").fill(buyer.email);
+  await page.getByLabel("Email").fill(buyer.email);
   await page.getByLabel(/Mật khẩu/).fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.waitForURL(/\/dashboard\/buyer\/quotes\?product=/);

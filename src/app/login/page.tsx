@@ -1,18 +1,27 @@
 import { AccountForm } from "@/components/account-form";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { afterLogin } from "@/lib/policy";
 import { returnPath } from "@/lib/return-path";
+import { currentUser } from "@/services/auth";
+export const metadata = { title: "Đăng nhập" };
 export default async function Login({
   searchParams,
 }: {
   searchParams: Promise<{ registered?: string; next?: string }>;
 }) {
+  const { registered, next: wanted } = await searchParams;
+  const next = returnPath(wanted);
+  // Also the step after a successful sign-in: the form reloads this page.
+  const user = await currentUser();
+  if (user) redirect(afterLogin(user.role, next));
   return (
     <div
       data-login-page
       className="relative grid min-h-svh place-items-center bg-brand px-6 pt-16 pb-28 text-white md:min-h-screen md:place-items-stretch md:p-0"
     >
       <div
-        className="absolute inset-0 bg-[linear-gradient(90deg,#0000001f,#0000004d),url('/images/gom_bat_trang.jpeg')] bg-cover bg-left-top md:right-[42%] md:bg-center"
+        className="absolute inset-0 bg-[linear-gradient(90deg,#0000001f,#0000004d),url('/images/gom_lang_nghe.jpeg')] bg-cover bg-left-top md:right-[42%] md:bg-center"
         aria-hidden="true"
       />
       <div className="absolute inset-x-0 bottom-[1.4rem] z-2 flex justify-center md:right-auto md:bottom-6 md:left-10 md:justify-start">
@@ -39,7 +48,7 @@ export default async function Login({
         >
           vCraft
         </Link>
-        {(await searchParams).registered === "1" && (
+        {registered === "1" && (
           <p
             className="mt-0 mb-4 text-center text-[0.85rem] text-[#ffe8de]"
             role="status"
@@ -47,7 +56,7 @@ export default async function Login({
             Đã tạo tài khoản. Bạn có thể đăng nhập.
           </p>
         )}
-        <AccountForm next={returnPath((await searchParams).next)} />
+        <AccountForm next={next} />
       </div>
     </div>
   );
