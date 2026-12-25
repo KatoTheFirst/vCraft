@@ -53,9 +53,7 @@ test("every photo in public/images is credited", () => {
   const files = readdirSync("public/images", { recursive: true })
     .map((f) => "public/images/" + String(f).replaceAll("\\", "/"))
     .filter((f) => /\.(jpe?g|png|webp)$/.test(f))
-    .filter((f) => !f.startsWith("public/images/chung-nhan/"))
-    // An old file of unknown source that no page uses.
-    .filter((f) => f !== "public/images/binh_bat_trang.jpeg");
+    .filter((f) => !f.startsWith("public/images/chung-nhan/"));
   assert.deepEqual(
     files.filter((f) => !listed.includes(f)),
     [],
