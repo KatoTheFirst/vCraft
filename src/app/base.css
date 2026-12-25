@@ -103,6 +103,12 @@
   ::-webkit-date-and-time-value {
     text-align: left;
   }
+  /* Typed text wraps as usual, not as the label around the field. */
+  input,
+  select,
+  textarea {
+    text-wrap: wrap;
+  }
   button {
     font: inherit;
     background: var(--color-action);

@@ -52,3 +52,18 @@ for (const [name, user, path, label, text] of [
     await field.fill(name === "date" ? "2027-03-01" : "2027-03-01T08:00");
     await expect(page.getByText(HINT)).toBeHidden();
   });
+
+test("typed text does not wrap like the label around it", async ({ page }) => {
+  await page.goto("/login");
+  // Every field gets this from base.css; a label balances its last line.
+  const wrap = await page.evaluate(() =>
+    ["input", "select", "textarea"].map((tag) => {
+      const label = document.querySelector("main label")!;
+      const field = label.appendChild(document.createElement(tag));
+      const style = getComputedStyle(field).getPropertyValue("text-wrap-style");
+      field.remove();
+      return style;
+    }),
+  );
+  expect(wrap).toEqual(["auto", "auto", "auto"]);
+});
