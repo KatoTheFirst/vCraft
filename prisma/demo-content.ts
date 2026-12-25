@@ -140,6 +140,7 @@ export const products: {
   price: number;
   published: boolean;
   story: string;
+  // A file of public/images, or the number of a photo in prisma/demo-assets.
   photos: string[];
 }[] = [
   {
@@ -151,7 +152,7 @@ export const products: {
     published: true,
     story:
       "Chiếc ấm bắt đầu từ một khối đất được ủ đủ lâu để không còn bọt khí. Thân ấm vuốt trên bàn xoay, vòi và quai nặn riêng rồi gắn khi đất còn ẩm, nên đường nối gần như không thấy. Hoa dây được vẽ thẳng bằng bút lông lên phôi mộc, không dùng khuôn in, vì thế không có hai chiếc giống hệt nhau. Nắp ấm mài khớp với đúng thân của nó; khi rót nghiêng tay, nắp vẫn nằm yên.\n\nẤm hợp với trà xanh và trà ướp hoa. Tráng ấm bằng nước sôi trước khi pha để men không bị sốc nhiệt.",
-    photos: ["07", "06"],
+    photos: ["/images/san-pham/demo-am-men-lam.jpg"],
   },
   {
     key: "tach-tra-trang",
@@ -163,7 +164,7 @@ export const products: {
     published: true,
     story:
       "Bộ sáu tách men trắng làm cho những buổi trà đông người. Thành tách mỏng dần từ đáy lên miệng, nhìn nghiêng dưới nắng có thể thấy ánh sáng đi qua. Người thợ sửa chân từng chiếc bằng tay để sáu chiếc cao bằng nhau và xếp chồng không kêu.\n\nMen trắng để trống, không vẽ gì, cho màu nước trà hiện rõ. Tách rửa được bằng nước ấm và khăn mềm; tránh miếng cọ kim loại vì dễ để lại vệt xám.",
-    photos: ["03"],
+    photos: ["/images/san-pham/tach-espresso-kem-dia-trang.jpg"],
   },
   {
     key: "binh-thuon-lam",
@@ -197,7 +198,7 @@ export const products: {
     published: true,
     story:
       "Những đường rạn nhỏ như tơ không phải là vết nứt. Chúng hình thành khi lớp men co nhanh hơn cốt đất lúc lò nguội, và người thợ phải canh tốc độ nguội để đường rạn chạy đều khắp mặt đĩa. Mỗi chiếc đĩa vì thế có một tấm lưới riêng.\n\nĐĩa dùng được cho món ăn hằng ngày. Theo thời gian, đường rạn có thể sẫm dần vì nước trà, nước sốt; nhiều người thích đĩa cũ chính vì điều đó.",
-    photos: ["02"],
+    photos: ["/images/san-pham/demo-dia-ran.jpg"],
   },
   {
     key: "am-moc",
@@ -219,7 +220,7 @@ export const products: {
     published: true,
     story:
       "Chậu tráng men ngọc hai lượt, lượt thứ hai chỉ phủ từ vai trở lên để màu đậm dần về phía miệng. Đáy chậu phẳng, có lỗ thoát nước khoét từ lúc đất còn mềm nên mép lỗ tròn và không sứt.\n\nMàu xanh nhạt làm nền cho sen đá, lưỡi hổ hay trầu bà đều hợp. Khi đặt trong nhà nên kê đĩa hứng nước bên dưới; ngoài trời men không phai vì đã nung ở nhiệt độ cao.",
-    photos: ["24", "13"],
+    photos: ["/images/san-pham/chau-bonsai-chu-nhat-xanh.jpg"],
   },
   {
     key: "binh-ngoc-cao",
@@ -230,7 +231,7 @@ export const products: {
     published: true,
     story:
       "Bình cao chừng ba gang tay, là món khó nhất trong nhóm men ngọc của xưởng. Phôi cao dễ nghiêng khi khô, nên mỗi ngày chị Thu xoay bình một lần cho gió hong đều các phía. Men tro trấu theo công thức của gia đình chảy chậm, đọng lại thành màu xanh sâu ở những chỗ lõm.\n\nBình hợp đặt dưới sàn, cạnh cửa sổ hoặc ở sảnh. Mỗi mẻ chỉ xếp được vài chiếc vào lò, vì vậy đơn số lượng lớn cần hẹn trước.",
-    photos: ["25"],
+    photos: ["/images/san-pham/demo-binh-ngoc-cao.jpg"],
   },
   {
     key: "coc-ngoc",
@@ -241,7 +242,7 @@ export const products: {
     published: true,
     story:
       "Cốc được làm dày hơn cốc sứ thông thường một chút để giữ nóng và cầm không bỏng tay. Quai gắn ở điểm cân bằng nên khi cốc đầy vẫn không bị chúi. Vành miệng bo tròn, men phủ kín để môi chạm vào thấy trơn.\n\nMàu men ngọc hơi khác nhau giữa các mẻ, tùy vị trí của cốc trong lò. Xưởng xếp những chiếc gần màu nhau thành bộ khi khách đặt theo số lượng.",
-    photos: ["18", "03"],
+    photos: ["/images/san-pham/demo-coc-ngoc.jpg"],
   },
   {
     key: "hu-gia-vi",
@@ -252,7 +253,7 @@ export const products: {
     published: true,
     story:
       "Hũ nhỏ có nắp gốm, làm để đựng muối, đường hay tiêu trong bếp. Nắp và thân được nung cùng nhau, đặt đúng vị trí như khi dùng, nên sau khi nung vẫn khớp. Lòng hũ tráng men trơn, không bám mùi.\n\nMột bộ ba hũ xếp vừa trên kệ hẹp. Muốn hũ kín hơn, có thể lót thêm một vòng giấy dầu dưới nắp theo cách các gia đình trong làng vẫn làm.",
-    photos: ["23"],
+    photos: ["/images/san-pham/hu-dung-tra-xanh.jpg"],
   },
   {
     key: "tuong-lon",
@@ -274,7 +275,7 @@ export const products: {
     published: true,
     story:
       "Bình trà đất nung tráng men vàng nâu, màu men riêng của xưởng Cúc Vàng từ một lần đốt quá lửa rồi được giữ lại. Đất pha ít cát nên thành bình thoáng, giữ hương trà tốt và nóng lâu.\n\nQuai bình to, cầm trọn bốn ngón tay. Trước lần dùng đầu tiên nên đun bình với nước trà loãng chừng mười lăm phút để đất ngậm trà, sau đó chỉ cần tráng nước nóng, không dùng xà phòng.",
-    photos: ["06"],
+    photos: ["/images/san-pham/am-tra-quai-may-nau.jpg"],
   },
   {
     key: "lo-vang-nau",
@@ -296,7 +297,7 @@ export const products: {
     published: true,
     story:
       "Bát tô lòng sâu cho canh, phở hoặc bún, miệng loe để đưa đũa và thìa vào dễ dàng. Chân bát tiện cao hơn bình thường để bưng khi nóng mà ngón tay không chạm phần thân. Men rạn phủ cả trong lẫn ngoài, lớp men trong dày hơn cho dễ rửa.\n\nBát chịu được nước sôi. Nên để bát nguội hẳn rồi mới rửa nước lạnh, đường rạn sẽ bền và ít sẫm màu hơn.",
-    photos: ["19"],
+    photos: ["/images/san-pham/demo-bat-to-ran.jpg"],
   },
   {
     key: "chau-lan",
@@ -308,7 +309,7 @@ export const products: {
     published: true,
     story:
       "Rễ lan cần thở, nên chiếc chậu này có nhiều lỗ thoát quanh thân chứ không chỉ một lỗ ở đáy. Mỗi lỗ được khoét bằng ống tre khi đất se mặt, rồi gọt lại mép cho rễ không bị cứa. Chậu thấp và rộng, đứng vững khi giò lan trổ dài.\n\nCó thể dùng với vỏ thông, than hoặc dớn. Xưởng để một phần thân mộc không tráng men để chậu thoát ẩm nhanh hơn.",
-    photos: ["13"],
+    photos: ["/images/san-pham/demo-chau-lan.jpg"],
   },
   {
     key: "binh-nha-tre",
@@ -319,7 +320,7 @@ export const products: {
     published: true,
     story:
       "Bình nước nhỏ vừa một bàn tay, làm theo cỡ của những vỏ tre mà gia đình ông Long đan. Thân bình trơn, không họa tiết, để phần tre bên ngoài là chỗ nhìn. Miệng bình bẻ nhẹ một bên thành vòi rót, nước chảy gọn và không rỏ xuống tay.\n\nBình dùng cho nước nguội hoặc nước ấm. Khi rửa nên tháo vỏ tre ra trước và phơi riêng cho khô.",
-    photos: ["28"],
+    photos: ["/images/san-pham/chen-tong-trang.jpg"],
   },
 ];
 

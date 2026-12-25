@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { products } from "../prisma/demo-content";
 import { productTypes } from "../prisma/sample-images";
 import credits from "../src/config/photo-credits.json";
 // CC BY-SA needs author, source, licence and a note on changes for each photo
@@ -72,5 +73,21 @@ test("the sample products have a small square photo for each type and glaze", as
     const { width, height } = await sharp(path.join(dir, f)).metadata();
     assert.deepEqual([width, height], [800, 800], f);
     assert.ok(statSync(path.join(dir, f)).size < 100 * 1024, f);
+  }
+});
+
+test("every demo product has photos that exist, none shared with another", () => {
+  const uploads = readdirSync(path.join("prisma", "demo-assets"));
+  const used = products.flatMap((p) => p.photos);
+  assert.equal(new Set(used).size, used.length, "one photo for two products");
+  for (const p of products) {
+    assert.ok(p.photos.length > 0, p.key);
+    for (const photo of p.photos)
+      assert.ok(
+        photo.startsWith("/images/")
+          ? existsSync("public" + photo)
+          : uploads.some((f) => f.startsWith(photo + "-")),
+        p.key + " " + photo,
+      );
   }
 });

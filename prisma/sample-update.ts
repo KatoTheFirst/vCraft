@@ -32,6 +32,33 @@ const oldStories: Record<string, string> = {
   "chau-lan": "82adb7fa4215db43f14b14d8818ece0f",
   "binh-nha-tre": "3d936f54e96103ee5f6bc470fd632750",
 };
+// What an older seed uploaded for each product whose photo showed something
+// else (a worker, a store room, statues): size and bytes of each stored file.
+// The addresses are random, but the same photo always gives the same file.
+const oldPhotos: Record<string, string> = {
+  "am-men-lam": "1200x900:72878 1200x900:69020",
+  "tach-tra-trang": "1200x900:119586",
+  "dia-ran": "1200x900:174564",
+  "chau-ngoc": "1200x900:196442 1200x900:106594",
+  "binh-ngoc-cao": "1200x851:46672",
+  "coc-ngoc": "1200x900:49516 1200x900:119586",
+  "hu-gia-vi": "1200x900:141506",
+  "binh-tra-nung": "1200x900:69020",
+  "bat-to-ran": "1200x900:96916",
+  "chau-lan": "1200x900:106594",
+  "binh-nha-tre": "1023x1600:91146",
+};
+// An address that is not an upload stays as it is, so it never matches.
+const storedPhotos = (images: Prisma.Sql) => Prisma.sql`(
+  SELECT string_agg(coalesce(m.width || 'x' || m.height || ':' || m.bytes, i.url),
+    ' ' ORDER BY i.n)
+  FROM unnest(${images}) WITH ORDINALITY i(url, n)
+  LEFT JOIN "MediaAsset" m ON i.url = '/media/' || m.id || '/web')`;
+const newPhotos = Prisma.sql`(VALUES ${Prisma.join(
+  products
+    .filter((p) => oldPhotos[p.key])
+    .map((p) => Prisma.sql`(${p.key}, ${oldPhotos[p.key]}, ${p.photos[0]})`),
+)}) s(key, old, image)`;
 const pairs = (map: Record<string, string>) =>
   Prisma.sql`(VALUES ${Prisma.join(
     Object.entries(map).map(([a, b]) => Prisma.sql`(${a}, ${b})`),
@@ -107,6 +134,22 @@ const updates: [label: string, sql: Prisma.Sql][] = [
         ),
       )}) s(id, old, story)
       WHERE p.id = s.id AND md5(p.story) = s.old`,
+  ],
+  [
+    "Sản phẩm demo: ảnh chụp đúng món",
+    Prisma.sql`UPDATE "Product" p SET images = ARRAY[s.image]
+      FROM ${newPhotos}
+      WHERE p.id = 'demo-sp-' || s.key
+        AND ${storedPhotos(Prisma.sql`p.images`)} = s.old`,
+  ],
+  [
+    "Nhật ký demo: ảnh thành phẩm theo ảnh sản phẩm",
+    // The seed gave this step the first photo of the product.
+    Prisma.sql`UPDATE "ProductionLog" l SET images = ARRAY[s.image]
+      FROM ${newPhotos}
+      WHERE l.id ~ ('^demo-log-' || s.key || '-[0-9]+$')
+        AND l.title = 'Thành phẩm sau nung'
+        AND ${storedPhotos(Prisma.sql`l.images`)} = split_part(s.old, ' ', 1)`,
   ],
   [
     "Đơn demo 50 bình hoa: lời khiếu nại",

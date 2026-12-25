@@ -2,11 +2,12 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { PrismaClient } from "@prisma/client";
 import { productImage, stepImages } from "../../prisma/sample-images";
 import { updateSample } from "../../prisma/sample-update";
-import { prisma } from "./helpers";
+import { newUser, prisma } from "./helpers";
 
 const skip = !process.env.TEST_DATABASE_URL;
 const ids = ["bt-product-1-1-0", "bt-product-1-1-1"];
@@ -220,5 +221,78 @@ test(
     assert.equal(shop.name, "Xưởng Lam Khê");
     assert.deepEqual(shop.certificates, []);
     assert.ok((await updateSample(db)).every((r) => r.rows === 0));
+  },
+);
+
+test(
+  "demo products get the right photo; a product with the owner's photos is kept",
+  { skip },
+  async () => {
+    // Arrange: two demo products as the old seed left them, one of them with a
+    // photo its owner added.
+    const db = prisma();
+    const owner = await newUser("ARTISAN", "APPROVED");
+    const artisanId = owner.profile!.id;
+    const shop = { artisanId, category: "Trà cụ", price: 1000 };
+    const media = async (width: number, height: number, bytes: number) => {
+      const id = randomUUID();
+      await db.mediaAsset.create({
+        data: { id, artisanId, purpose: "product", width, height, bytes },
+      });
+      return `/media/${id}/web`;
+    };
+    const seeded = [
+      await media(1200, 900, 72878),
+      await media(1200, 900, 69020),
+    ];
+    const edited = [await media(1200, 900, 174564), await media(800, 600, 5)];
+    const ids = ["demo-sp-am-men-lam", "demo-sp-dia-ran"];
+    const photos = async () =>
+      (
+        await db.product.findMany({
+          where: { id: { in: ids } },
+          orderBy: { id: "asc" },
+        })
+      ).map((p) => p.images);
+    const log = "demo-log-am-men-lam-5";
+    try {
+      await db.product.create({
+        data: { ...shop, id: ids[0], name: "Ấm", images: seeded },
+      });
+      await db.product.create({
+        data: { ...shop, id: ids[1], name: "Đĩa", images: edited },
+      });
+      await db.productionBatch.create({
+        data: {
+          code: "BT-" + randomUUID().slice(0, 10).toUpperCase(),
+          productId: ids[0],
+          quantity: 1,
+          logs: {
+            create: {
+              id: log,
+              title: "Thành phẩm sau nung",
+              occurredAt: new Date(),
+              images: [seeded[0]],
+            },
+          },
+        },
+      });
+
+      await updateSample(db, await updateSample(db));
+
+      const right = ["/images/san-pham/demo-am-men-lam.jpg"];
+      assert.deepEqual(await photos(), [right, edited]);
+      const { images } = await db.productionLog.findUniqueOrThrow({
+        where: { id: log },
+      });
+      assert.deepEqual(images, right);
+      assert.ok((await updateSample(db)).every((r) => r.rows === 0));
+    } finally {
+      await db.productionLog.deleteMany({ where: { id: log } });
+      await db.productionBatch.deleteMany({
+        where: { productId: { in: ids } },
+      });
+      await db.product.deleteMany({ where: { id: { in: ids } } });
+    }
   },
 );

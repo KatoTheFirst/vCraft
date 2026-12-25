@@ -17,6 +17,7 @@ import {
 // The rows will point at these files, so the site must serve them first.
 const NEW_IMAGES = [
   "/images/san-pham/am-tra-quai-may-xanh.jpg",
+  "/images/san-pham/demo-am-men-lam.jpg",
   "/images/cong-doan/tao-hinh.jpg",
   "/images/chung-nhan/mau.jpg",
 ];

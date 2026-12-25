@@ -59,6 +59,10 @@ async function urls(
 ): Promise<string[]> {
   const out: string[] = [];
   for (const n of names) {
+    if (n.startsWith("/images/")) {
+      out.push(n);
+      continue;
+    }
     const key = [artisanId, purpose, n].join("|");
     if (!uploaded.has(key)) {
       const [r] = await uploads.upload(artisanId, purpose, [jpeg(n)]);
@@ -419,7 +423,7 @@ async function main() {
         create: { id, batchId: batch.id, occurredAt: at, title },
       });
       if (log.images.length) continue;
-      // Finished goods reuse the product photo, uploaded as a log photo.
+      // Finished goods reuse the product photo.
       const shown = title.startsWith("Thành phẩm") ? [pr.photos[0]] : photos;
       await db.productionLog.update({
         where: { id },
