@@ -2,7 +2,12 @@
 import { errorText } from "@/lib/form-errors";
 import { useState } from "react";
 import Image from "next/image";
-import { shrinkImage, uploadError } from "@/lib/image-upload";
+import {
+  ORIGINAL_LIMIT,
+  SERVER_LIMIT,
+  shrinkImage,
+  uploadError,
+} from "@/lib/image-upload";
 // Uploads through the shared 4.2 endpoint and keeps the returned URLs.
 const UPLOADED = "Đã tải ảnh. Nhấn Lưu để cập nhật.";
 export function ImagePicker({
@@ -62,11 +67,14 @@ export function ImagePicker({
                     : "Đang xử lý ảnh…",
                 );
                 try {
-                  if (file.size > 5 * 1024 * 1024)
+                  if (file.size > ORIGINAL_LIMIT)
+                    throw new Error("Ảnh gốc quá 30 MB.");
+                  const small = await shrinkImage(file);
+                  if (small.size > SERVER_LIMIT)
                     throw new Error("Ảnh quá 5 MiB.");
                   const form = new FormData();
                   form.set("purpose", purpose);
-                  form.append("files", await shrinkImage(file));
+                  form.append("files", small);
                   const r = await fetch(target, { method: "POST", body: form });
                   const result = await r.json().catch(() => null);
                   if (!r.ok || !result)

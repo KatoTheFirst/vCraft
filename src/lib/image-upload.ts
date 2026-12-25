@@ -1,6 +1,10 @@
 // Netlify refuses request bodies above about 4.5 MB, so larger pictures are
 // shrunk in the browser. The server checks and re-encodes every file as before.
 export const SEND_LIMIT = 3.5 * 1024 * 1024;
+// What the server takes (src/services/media.ts), checked on the shrunk file.
+export const SERVER_LIMIT = 5 * 1024 * 1024;
+// Larger originals could exhaust the memory of a phone while they are opened.
+export const ORIGINAL_LIMIT = 30 * 1024 * 1024;
 // The server keeps at most 1600 px, so nothing visible is lost.
 const MAX_SIDE = 2000;
 
