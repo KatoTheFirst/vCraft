@@ -219,7 +219,10 @@ export async function listQuotes(
             heldAt: h.heldAt.toISOString(),
             // When the money goes to the workshop by itself (A13).
             autoReleaseAt:
-              h.status === "HELD" && !h.disputedAt && bid.deliveredAt
+              h.status === "HELD" &&
+              !h.disputedAt &&
+              bid.deliveredAt &&
+              canFulfil(artisan.approval)
                 ? new Date(
                     Math.max(+h.heldAt, +bid.deliveredAt) +
                       ADMIN_RELEASE_AFTER_DAYS * 864e5,

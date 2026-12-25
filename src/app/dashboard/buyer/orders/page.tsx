@@ -98,7 +98,7 @@ export default async function BuyerOrders({
                 <Link href={"/dashboard/buyer/quotes?id=" + o.id}>
                   Xem chi tiết
                 </Link>
-                {o.due !== "0" && (
+                {o.due !== "0" && !o.canReselect && (
                   <Link href={`/dashboard/buyer/orders/${o.id}/payment`}>
                     Thanh toán {formatVnd(o.due)} (mô phỏng)
                   </Link>

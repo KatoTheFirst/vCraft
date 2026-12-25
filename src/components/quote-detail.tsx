@@ -172,13 +172,17 @@ function whyNot(
   { acceptingOrders, bid }: Recipient,
   need: number,
   now: number,
+  enough: boolean,
 ) {
   if (!acceptingOrders) return "Xưởng hiện không nhận đơn.";
   if (bid!.cancelledAt) return "Phần đơn của xưởng này đã bị hủy.";
   if (Date.parse(bid!.completionDate) <= now)
     return "Chào giá đã quá ngày hẹn xong.";
   if (bid!.quantity < need)
-    return `Chỉ nhận ${bid!.quantity}/${need}, hãy dùng Chia đơn.`;
+    return (
+      `Chỉ nhận ${bid!.quantity}/${need}, ` +
+      (enough ? "hãy dùng Chia đơn." : "đang chờ thêm chào giá.")
+    );
   return "";
 }
 function Offers({ q, run }: { q: Quote; run: QuoteActions["run"] }) {
@@ -212,7 +216,7 @@ function Offers({ q, run }: { q: Quote; run: QuoteActions["run"] }) {
       <ul className="m-0 list-none p-0">
         {answered.map((r) => {
           const bid = r.bid!;
-          const reason = whyNot(r, need, now);
+          const reason = whyNot(r, need, now, covered >= need);
           return (
             <li
               key={bid.id}
@@ -258,7 +262,7 @@ function Offers({ q, run }: { q: Quote; run: QuoteActions["run"] }) {
           </ul>
         </details>
       )}
-      {choosing && usable.length > 1 && (
+      {choosing && usable.length > 1 && covered >= need && (
         <SplitForm
           quantity={need}
           budget={q.budget}
@@ -311,7 +315,7 @@ export function QuoteDetail({
         {message}
       </p>
       <Steps q={q} />
-      {buyer && q.due !== "0" && !isOpen(q) && q.state !== "CANCELLED" && (
+      {buyer && q.due !== "0" && !q.canReselect && (
         <p>
           <Link
             href={`/dashboard/buyer/orders/${q.id}/payment`}

@@ -424,7 +424,14 @@ test(
       assert.equal((await invite(c, id, [extra.id])).status, 403);
     assert.equal((await invite(admin, id, [closed.id])).status, 409);
     assert.equal((await invite(admin, id, [])).status, 400);
+    // One short offer: there is nothing to split yet, so the reason says to wait.
+    const waiting = (
+      await buyer.call("/dashboard/buyer/quotes?id=" + id)
+    ).text.replace(/<!-- -->/g, "");
+    assert.ok(waiting.includes("Chỉ nhận 60/100, đang chờ thêm chào giá."));
+    assert.ok(!waiting.includes("Chia đơn cho nhiều xưởng"));
     assert.equal((await invite(admin, id, [extra.id])).status, 201);
+
     assert.equal(
       (await invite(admin, id, [extra.id])).status,
       409,
@@ -513,5 +520,24 @@ test(
         "Xưởng đang tạm khóa để kiểm tra, phần này tạm dừng, tiền vẫn được giữ",
       ),
     );
+    // Delivered by a workshop that is stopped: no countdown that would never end.
+    await prisma().quoteBid.update({
+      where: { id: own.id },
+      data: { deliveredQuantity: 100, deliveredAt: new Date() },
+    });
+    const level = (approval: "SUSPENDED" | "BANNED" | "RESTRICTED") =>
+      prisma().artisanProfile.update({
+        where: { id: w.id },
+        data: { approval },
+      });
+    const countdown = async () =>
+      (await buyer.call(URL)).json.data.items[0].recipients[0].bid.holds[0]
+        .autoReleaseAt;
+    for (const stopped of ["SUSPENDED", "BANNED"] as const) {
+      await level(stopped);
+      assert.equal(await countdown(), null, stopped);
+    }
+    await level("RESTRICTED");
+    assert.ok(await countdown());
   },
 );
