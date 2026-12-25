@@ -1,6 +1,6 @@
 // 8.1 in a real browser: the same three scenarios as tests/e2e, driven through
 // the UI where a person would click. Setup (accounts, products) uses the API.
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import {
   days,
@@ -194,10 +194,25 @@ test("7.2: admin writes, pins and deletes a news article in the browser", async 
     buffer: await png(64),
   });
   await expect(page.getByText("Đã chọn 1 ảnh")).toBeVisible();
-  await page.getByLabel("Nội dung bài viết").fill("Dòng một\nDòng hai");
+  await page
+    .getByLabel("Nội dung bài viết")
+    .fill("Dòng một\nDòng hai\n\n## Cách đăng ký\n- Nộp hồ sơ\n- Chờ duyệt");
   await page.getByLabel("Trạng thái").selectOption({ label: "Đăng ngay" });
   await page.getByRole("button", { name: "Xem trước" }).click();
-  await expect(page.getByLabel("Bản xem trước")).toContainText("Dòng hai");
+  const article = page.getByLabel("Bản xem trước");
+  await expect(article).toContainText("Dòng hai");
+  await expect(article.getByRole("heading", { level: 2 })).toHaveText(
+    "Cách đăng ký",
+  );
+  await expect(article.getByRole("listitem")).toHaveText([
+    "Nộp hồ sơ",
+    "Chờ duyệt",
+  ]);
+  const layout = (a: Locator) =>
+    a
+      .locator("h1, h2, li, img, p.whitespace-pre-line")
+      .evaluateAll((all) => all.map((e) => [e.className, e.textContent]));
+  const previewed = await layout(article);
   await page.getByRole("button", { name: "Tiếp tục chỉnh sửa" }).click();
   await page.getByRole("button", { name: "Lưu bài viết" }).click();
   await page.waitForURL(/\/admin\/news$/);
@@ -205,7 +220,10 @@ test("7.2: admin writes, pins and deletes a news article in the browser", async 
   await row.getByRole("button", { name: "Ghim" }).click();
   await expect(row).toContainText("Đang ghim");
   await page.goto("/news");
-  await expect(page.getByText(title).first()).toBeVisible();
+  await page.getByRole("link", { name: title }).first().click();
+  await page.waitForURL(/\/news\/.+/);
+  // The preview and the public page show the article the same way.
+  expect(await layout(page.locator("article").first())).toEqual(previewed);
   await page.goto("/admin/news");
   await row.getByRole("button", { name: "Xóa" }).click();
   await page.getByRole("button", { name: "Xác nhận xóa" }).click();

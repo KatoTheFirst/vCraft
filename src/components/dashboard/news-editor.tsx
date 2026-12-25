@@ -1,11 +1,11 @@
 "use client";
 import { errorText } from "@/lib/form-errors";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { DateInput } from "@/components/date-input";
 import { ImagePicker } from "@/components/image-picker";
+import { NewsArticle } from "@/components/news-article";
 import { FieldError, ValidForm } from "@/components/valid-form";
 import { newsCategories, type NewsCategory } from "@/lib/news";
 
@@ -144,28 +144,18 @@ export function NewsEditor({ article }: { article?: EditableNews }) {
         {preview ? "Tiếp tục chỉnh sửa" : "Xem trước"}
       </button>
       {preview && (
-        <article
+        <section
           aria-label="Bản xem trước"
-          className="mt-4 overflow-hidden rounded-xl border border-clay bg-peach p-5"
+          className="mt-4 rounded-xl bg-peach p-4 pt-1 md:p-8 md:pt-3"
         >
-          <p className="text-sm font-semibold text-brand">
-            {newsCategories.find(([key]) => key === form.category)?.[1]}
-          </p>
-          <h2 className="break-words">{form.title || "Chưa có tiêu đề"}</h2>
-          {form.imageUrl && (
-            <Image
-              src={form.imageUrl}
-              alt={form.title}
-              width={900}
-              height={500}
-              unoptimized
-              className="h-auto max-h-[28rem] w-full rounded-lg object-cover"
-            />
-          )}
-          <p className="break-words leading-8 whitespace-pre-wrap">
-            {form.content || "Chưa có nội dung."}
-          </p>
-        </article>
+          <NewsArticle
+            article={{
+              ...form,
+              title: form.title || "Chưa có tiêu đề",
+              content: form.content.trim() || "Chưa có nội dung.",
+            }}
+          />
+        </section>
       )}
       <ValidForm
         check={(): Record<string, string> =>
