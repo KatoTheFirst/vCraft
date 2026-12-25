@@ -193,10 +193,16 @@ export async function updateLog(
     const batch = await ownedBatch(tx, artisanId, code);
     const log = await tx.productionLog.findFirst({
       where: { id, batchId: batch.id },
-      select: { id: true },
+      select: { images: true },
     });
     if (!log) throw missing();
-    await assertOwnMedia(tx, artisanId, "production-log", data.images);
+    // Images already on the step (sample data uses static files) may stay.
+    await assertOwnMedia(
+      tx,
+      artisanId,
+      "production-log",
+      data.images.filter((url) => !log.images.includes(url)),
+    );
     return tx.productionLog.update({
       where: { id },
       data,

@@ -22,7 +22,7 @@ const asset = (id = randomUUID()) => ({ id, url: "/media/" + id + "/web" });
 function fakeDb(seed: {
   products?: { id: string; artisanId: string; images?: string[] }[];
   batches?: { id: string; code: string; artisanId: string }[];
-  logs?: { id: string; batchId: string }[];
+  logs?: { id: string; batchId: string; images?: string[] }[];
   media?: { id: string; artisanId: string; purpose: string }[];
 }) {
   const calls: { op: string; args: unknown }[] = [];
@@ -72,10 +72,12 @@ function fakeDb(seed: {
       ),
     },
     productionLog: {
-      findFirst: async ({ where }: { where: Where }) =>
-        seed.logs?.find(
+      findFirst: async ({ where }: { where: Where }) => {
+        const found = seed.logs?.find(
           (l) => l.id === where.id && l.batchId === where.batchId,
-        ) ?? null,
+        );
+        return found ? { images: [], ...found } : null;
+      },
       create: async (args: unknown) => (
         calls.push({ op: "log.create", args }),
         args
@@ -193,6 +195,23 @@ test("images already on a product may stay when it is edited", async () => {
   assert.equal(calls.length, 1);
   await assert.rejects(
     updateProduct(db, ME, "p1", { ...item, images: [kept, "/images/x.jpg"] }),
+    status(400),
+  );
+});
+test("images already on a log step may stay when it is edited", async () => {
+  const kept = "/images/cong-doan/tao-hinh.jpg";
+  const { db, calls } = fakeDb({
+    batches: [{ id: "b1", code: "BT-MINE", artisanId: ME }],
+    logs: [{ id: "l1", batchId: "b1", images: [kept] }],
+  });
+  const log = { occurredAt: now, title: "Tạo hình", images: [kept] };
+  await updateLog(db, ME, "BT-MINE", "l1", log);
+  assert.equal(calls.length, 1);
+  await assert.rejects(
+    updateLog(db, ME, "BT-MINE", "l1", {
+      ...log,
+      images: [kept, "/images/x.jpg"],
+    }),
     status(400),
   );
 });
