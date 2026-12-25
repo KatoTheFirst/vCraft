@@ -73,7 +73,7 @@ function TargetField({
       <legend className="px-1">Gửi yêu cầu tới</legend>
       {[
         { value: "", text: "Tất cả xưởng phù hợp" },
-        { value: workshop.slug, text: `Chỉ xưởng ${workshop.name}` },
+        { value: workshop.slug, text: `Chỉ gửi ${workshop.name}` },
       ].map((o) => (
         <label key={o.value} className="m-0 flex items-center gap-2 py-1">
           <input

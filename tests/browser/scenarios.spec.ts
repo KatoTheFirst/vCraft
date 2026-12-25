@@ -534,7 +534,7 @@ test("A24: one click sends a request; when sending fails the draft stays", async
   await page
     .getByRole("link", { name: "Yêu cầu báo giá từ xưởng này" })
     .click();
-  await expect(page.getByLabel(`Chỉ xưởng Xưởng ${tag}`)).toBeChecked();
+  await expect(page.getByLabel(`Chỉ gửi Xưởng ${tag}`)).toBeChecked();
   await expect(page.getByLabel("Quy cách và yêu cầu")).toHaveValue(
     new RegExp("Ấm " + tag),
   );

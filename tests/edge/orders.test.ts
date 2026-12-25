@@ -111,7 +111,7 @@ test(
     );
     assert.match(form.text, /<option value="Gốm trang trí" selected="">/);
     assert.ok(form.text.includes("Sản phẩm: Bình biên"));
-    assert.ok(form.text.includes("Chỉ xưởng"));
+    assert.ok(form.text.includes("Chỉ gửi"));
     // Another category on purpose: the buyer chose the workshop, not a line.
     const { id } = await create(buyer.call, {
       category: "Trà cụ",
@@ -169,7 +169,7 @@ test(
     assert.ok(
       !(
         await buyer.call("/dashboard/buyer/quotes?workshop=" + closed.slug)
-      ).text.includes("Chỉ xưởng"),
+      ).text.includes("Chỉ gửi"),
     );
   },
 );
