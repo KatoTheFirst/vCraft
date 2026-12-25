@@ -13,6 +13,7 @@ import {
   skip,
   type Client,
   type Res,
+  listProduct,
 } from "./helpers";
 
 const ROUNDS = 12;
@@ -31,10 +32,7 @@ async function ok(pending: Promise<Res>): Promise<Quote> {
 }
 async function seller() {
   const w = await newUser("ARTISAN", "APPROVED");
-  const created = await w.call("/api/v1/products", {
-    method: "POST",
-    json: product({ category: CATEGORY }),
-  });
+  const created = await listProduct(w.call, product({ category: CATEGORY }));
   assert.equal(created.status, 201);
   return { ...w, id: w.profile!.id };
 }

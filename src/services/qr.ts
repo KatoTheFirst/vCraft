@@ -68,6 +68,22 @@ export function traceUrl(code: string) {
     signTrace(code)
   );
 }
+// The QR shown to visitors on a public product page, as an inline image. The
+// print files stay with the owner. Null when this server cannot sign: the page
+// then shows the code alone.
+export async function qrDataUrl(code: string) {
+  try {
+    const svg = await QRCode.toString(traceUrl(code), {
+      errorCorrectionLevel: "M",
+      margin: 2,
+      type: "svg",
+    });
+    return "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
+  } catch (e) {
+    console.error("QR image", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
 export const qrFormats = ["png", "svg"] as const;
 export function qrImage(code: string, format: (typeof qrFormats)[number]) {
   const options = { errorCorrectionLevel: "M", margin: 2 } as const;

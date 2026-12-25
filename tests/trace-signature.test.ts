@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { client, days, newUser, product, skip } from "./edge/helpers";
+import {
+  client,
+  days,
+  newUser,
+  product,
+  skip,
+  listProduct,
+} from "./edge/helpers";
 const BADGE = "Đã xác thực bởi BQL Làng nghề";
 const INVALID = "Tem không hợp lệ hoặc đã bị chỉnh sửa";
 const UNSIGNED = "Tem chưa có chữ ký xác thực";
@@ -11,12 +18,8 @@ test(
     const { call } = await newUser("ARTISAN", "APPROVED");
     const step = "Vuốt gốm ký số";
     async function batch(published = true) {
-      const pid = (
-        await call("/api/v1/products", {
-          method: "POST",
-          json: product({ published }),
-        })
-      ).json.data.id;
+      const pid = (await listProduct(call, product({ published }))).json.data
+        .id;
       const code = (
         await call(`/api/v1/products/${pid}/batches`, {
           method: "POST",

@@ -11,6 +11,7 @@ import {
   product,
   skip,
   type Client,
+  listProduct,
 } from "./helpers";
 
 const ROUNDS = 10;
@@ -43,10 +44,7 @@ const patch = (c: Client, q: Quote, body: Record<string, unknown>) =>
   });
 async function seller(category: string) {
   const w = await newUser("ARTISAN", "APPROVED");
-  const created = await w.call("/api/v1/products", {
-    method: "POST",
-    json: product({ category }),
-  });
+  const created = await listProduct(w.call, product({ category }));
   assert.equal(created.status, 201);
   return { ...w, id: w.profile!.id, pid: created.json.data.id as string };
 }
@@ -108,10 +106,7 @@ test(
     const open = await order(buyer, category, [a, b]);
 
     assert.equal((await setLevel(admin, a.id, "RESTRICTED")).status, 200);
-    const create = await a.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category }),
-    });
+    const create = await listProduct(a.call, product({ category }));
     assert.equal(create.status, 403);
     const edit = await a.call("/api/v1/products/" + a.pid, {
       method: "PUT",

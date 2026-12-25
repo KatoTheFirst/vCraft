@@ -60,6 +60,18 @@ function submit(handler: (form: HTMLFormElement) => Promise<unknown>) {
     handler(e.currentTarget);
   };
 }
+const hasProof = (p: Product) =>
+  p.batches.some((b) => b.logs.some((l) => l.images.length > 0));
+// B33: the server refuses to publish without this; say what to do about it.
+function NeedsLog({ published }: { published: boolean }) {
+  return (
+    <p className="border-l-4 border-[#b5651d] bg-[#fff4e5] px-3 py-2 text-sm text-[#5a3a12]">
+      {published
+        ? "Sản phẩm đang công khai nhưng chưa có nhật ký kèm ảnh. Hãy tạo lô và thêm ít nhất một mốc có ảnh để khách xem được cách làm."
+        : "Để công khai: tạo lô ở phần “Lô sản xuất mới” bên dưới, rồi thêm ít nhất một mốc chế tác có ảnh."}
+    </p>
+  );
+}
 function ProductForm({ product }: { product?: Product }) {
   const [images, setImages] = useState(product?.images ?? []);
   const [pickError, setPickError] = useState("");
@@ -162,15 +174,26 @@ function ProductForm({ product }: { product?: Product }) {
           urls={images}
           onChange={setImages}
         />
-        <label>
-          <input
-            type="checkbox"
-            name="published"
-            defaultChecked={product?.published}
-          />{" "}
-          Công khai trên trang triển lãm
-        </label>
-        <button>{product ? "Lưu sản phẩm" : "Đăng sản phẩm"}</button>
+        {product ? (
+          <>
+            <label>
+              <input
+                type="checkbox"
+                name="published"
+                defaultChecked={product.published}
+                disabled={!product.published && !hasProof(product)}
+              />{" "}
+              Công khai trên trang triển lãm
+            </label>
+            {!hasProof(product) && <NeedsLog published={product.published} />}
+          </>
+        ) : (
+          <p className="text-sm">
+            Sản phẩm mới được lưu ở chế độ Nháp. Sau đó hãy tạo lô và thêm ít
+            nhất một mốc nhật ký có ảnh để công khai.
+          </p>
+        )}
+        <button>{product ? "Lưu sản phẩm" : "Lưu bản nháp"}</button>
       </fieldset>
       <p role="status">{message}</p>
     </ValidForm>

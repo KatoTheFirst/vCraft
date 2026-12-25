@@ -49,7 +49,7 @@ export async function publicProduct(client: Client, id: string) {
         orderBy: { createdAt: "desc" },
         // shortcut: newest 20 batches on the page, paginate if a product needs more.
         take: 20,
-        select: { code: true, quantity: true, logs },
+        select: { code: true, quantity: true, qrIssuedAt: true, logs },
       },
     },
   });

@@ -9,6 +9,7 @@ export {
   days,
   newAdmin,
   newUser,
+  listProduct,
   password,
   png,
   prisma,

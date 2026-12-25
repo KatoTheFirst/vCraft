@@ -54,7 +54,7 @@ test(
     });
     const created = await owner.call("/api/v1/products", {
       method: "POST",
-      json: body,
+      json: { ...body, published: false },
     });
     assert.equal(created.status, 201, created.text);
     const pid = created.json.data.id as string;
@@ -77,6 +77,12 @@ test(
       assert.equal(r.status, 201, r.text);
     }
     const titles = STEPS.map((s) => s.title);
+    // With a photographed log the draft can go public (B33).
+    const publish = await owner.call("/api/v1/products/" + pid, {
+      method: "PUT",
+      json: { ...body, published: true },
+    });
+    assert.equal(publish.status, 200, publish.text);
     // API: stored and returned in time order.
     const api = await anon(`/api/v1/batches/${code}`);
     assert.equal(api.status, 200, api.text);

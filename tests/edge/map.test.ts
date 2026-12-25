@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { client, newUser, prisma, skip } from "./helpers";
+import { client, listProduct, newUser, prisma, product, skip } from "./helpers";
 const raw = [/<script>alert\(1\)<\/script>/i, /<img src=x onerror/i];
 const profile = (version: number, extra: Record<string, unknown> = {}) => ({
   name: "Xưởng bản đồ",
@@ -31,6 +31,9 @@ test(
       });
     for (const bad of [
       { latitude: 90.0001 },
+      { latitude: 0, longitude: 0 },
+      { latitude: 105.913, longitude: 20.978 },
+      { latitude: 21.0285, longitude: 105.8542 },
       { latitude: -91 },
       { longitude: 180.5 },
       { longitude: -181 },
@@ -60,10 +63,11 @@ test(
       400,
       "1e999",
     );
-    // Valid values, including the poles and both-null, are stored as given.
+    const outside = await save({ latitude: 10.8231, longitude: 106.6297 });
+    assert.match(outside.json.message, /quanh làng Bát Tràng/);
+    // Valid values, including both-null, are stored as given.
     for (const ok of [
-      { latitude: -90, longitude: 180 },
-      { latitude: 0, longitude: 0 },
+      { latitude: 20.94, longitude: 105.96 },
       { latitude: null, longitude: null },
       { latitude: 20.978123, longitude: 105.913456 },
     ]) {
@@ -136,5 +140,36 @@ test(
       data: { approval: "SUSPENDED" },
     });
     assert.ok(!(await anon("/map")).text.includes(`APPROVED ${tag}`));
+  },
+);
+test(
+  "/map sends each pin its picture, opening state and main product line (B31)",
+  { skip },
+  async () => {
+    const owner = await newUser("ARTISAN", "APPROVED");
+    const name = "Xưởng ghim " + randomUUID().slice(0, 8);
+    await prisma().artisanProfile.update({
+      where: { id: owner.profile!.id },
+      data: { name, latitude: 20.97, longitude: 105.91, isOpen: true },
+    });
+    const picture = "/images/ghim-" + randomUUID().slice(0, 8) + ".jpg";
+    for (const [category, images] of [
+      ["Trà cụ", [picture]],
+      ["Trà cụ", []],
+      ["Bình hoa", []],
+    ] as const) {
+      const made = await listProduct(owner.call, product({ category }));
+      await prisma().product.update({
+        where: { id: made.json.data.id },
+        data: { images: [...images] },
+      });
+    }
+    const page = (await client()("/map")).text.replace(/\\"/g, '"');
+    const at = page.indexOf(`"name":"${name}"`);
+    assert.ok(at > 0, "the workshop is in the page data");
+    const row = page.slice(at, page.indexOf('"categories"', at));
+    assert.ok(row.includes('"mainCategory":"Trà cụ"'), row);
+    assert.ok(row.includes(`"image":"${picture}"`), row);
+    assert.ok(row.includes('"isOpen":true'), row);
   },
 );

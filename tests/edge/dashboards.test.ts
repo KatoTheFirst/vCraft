@@ -3,7 +3,7 @@
 // workshops that may not use them, and that every wrong role is sent home.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { client, newAdmin, newUser, skip } from "./helpers";
+import { client, newAdmin, newUser, skip, listProduct } from "./helpers";
 const FORM = /Thêm sản phẩm|name="familyHistory"|Tạo yêu cầu/;
 test(
   "pending, suspended and rejected workshops see notices instead of forms",
@@ -94,16 +94,13 @@ test(
       );
       assert.equal(
         (
-          await u.call("/api/v1/products", {
-            method: "POST",
-            json: {
-              name: "SP thử",
-              category: "Bình hoa",
-              price: 1,
-              story: "",
-              images: [],
-              published: true,
-            },
+          await listProduct(u.call, {
+            name: "SP thử",
+            category: "Bình hoa",
+            price: 1,
+            story: "",
+            images: [],
+            published: true,
           })
         ).status,
         403,
@@ -111,16 +108,13 @@ test(
     }
     assert.equal(
       (
-        await pending.call("/api/v1/products", {
-          method: "POST",
-          json: {
-            name: "SP thử",
-            category: "Bình hoa",
-            price: 1,
-            story: "",
-            images: [],
-            published: true,
-          },
+        await listProduct(pending.call, {
+          name: "SP thử",
+          category: "Bình hoa",
+          price: 1,
+          story: "",
+          images: [],
+          published: true,
         })
       ).status,
       403,

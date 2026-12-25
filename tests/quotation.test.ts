@@ -91,11 +91,15 @@ test(
         price: 70000,
         category: "Cốc và tách",
         extraCategories: [category],
-        published: true,
+        published: false,
         story: "",
         images: [],
       });
       assert.equal(product.status, 201);
+      await db.product.update({
+        where: { id: product.body.data.id },
+        data: { published: true },
+      });
       assert.deepEqual(product.body.data.extraCategories, [category]);
       const sent = await change(buyer.cookie, { action: "send" });
       assert.equal(sent.body.data.state, "SENT_TO_ARTISANS");

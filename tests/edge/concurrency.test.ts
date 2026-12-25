@@ -11,6 +11,7 @@ import {
   skip,
   type Client,
   type Res,
+  listProduct,
 } from "./helpers";
 const ROUNDS = 20;
 const okOr409 = (rs: Res[], label: string) =>
@@ -30,12 +31,7 @@ async function market() {
   const b = await newUser("ARTISAN", "APPROVED");
   for (const w of [a, b])
     assert.equal(
-      (
-        await w.call("/api/v1/products", {
-          method: "POST",
-          json: product({ category }),
-        })
-      ).status,
+      (await listProduct(w.call, product({ category }))).status,
       201,
     );
   const buyer = await newUser("BUYER");
@@ -200,9 +196,7 @@ test(
   { skip },
   async () => {
     const owner = await newUser("ARTISAN", "APPROVED");
-    const pid = (
-      await owner.call("/api/v1/products", { method: "POST", json: product() })
-    ).json.data.id;
+    const pid = (await listProduct(owner.call, product())).json.data.id;
     const batches = await Promise.all(
       Array.from({ length: 5 }, () =>
         owner.call(`/api/v1/products/${pid}/batches`, {

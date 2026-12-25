@@ -14,6 +14,7 @@ import {
   skip,
   uploadForm,
   type Client,
+  listProduct,
 } from "./helpers";
 const cacheOf = async (c: Client, url: string) => {
   const r = await fetch(base + url, { headers: { cookie: c.cookie() } });
@@ -94,10 +95,10 @@ test("catalogue cards ask for small images", { skip }, async () => {
       body: uploadForm("product", [{ data: await png(), type: "image/png" }]),
     })
   ).json.data[0].url as string;
-  const p = await owner.call("/api/v1/products", {
-    method: "POST",
-    json: product({ images: [url], published: false }),
-  });
+  const p = await listProduct(
+    owner.call,
+    product({ images: [url], published: false }),
+  );
   const row = await prisma().product.update({
     where: { id: p.json.data.id },
     data: { published: true },

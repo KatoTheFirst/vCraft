@@ -20,7 +20,7 @@ const ME = "artisan-me";
 const asset = (id = randomUUID()) => ({ id, url: "/media/" + id + "/web" });
 // In-memory stand-in for the Prisma calls the service makes.
 function fakeDb(seed: {
-  products?: { id: string; artisanId: string }[];
+  products?: { id: string; artisanId: string; images?: string[] }[];
   batches?: { id: string; code: string; artisanId: string }[];
   logs?: { id: string; batchId: string }[];
   media?: { id: string; artisanId: string; purpose: string }[];
@@ -39,7 +39,10 @@ function fakeDb(seed: {
         ).length,
     },
     product: {
-      findFirst: async ({ where }: { where: Where }) => product(where) ?? null,
+      findFirst: async ({ where }: { where: Where }) => {
+        const found = product(where);
+        return found ? { images: [], ...found } : null;
+      },
       create: async (args: { data: Where }) => (
         calls.push({ op: "product.create", args }),
         {
@@ -101,7 +104,7 @@ const item = {
   price: 450000,
   story: "Men rạn cổ",
   images: [] as string[],
-  published: true,
+  published: false,
 };
 const now = new Date().toISOString();
 test("product input is validated and gallery duplicates removed", () => {
@@ -180,6 +183,18 @@ test("products only accept own product-purpose images, inside a transaction", as
     );
   assert.equal(calls.filter((c) => c.op === "product.create").length, 1);
   assert.equal((calls[0].args as { data: Where }).data.artisanId, ME);
+});
+test("images already on a product may stay when it is edited", async () => {
+  const kept = "/images/san-pham/am-tra.jpg";
+  const { db, calls } = fakeDb({
+    products: [{ id: "p1", artisanId: ME, images: [kept] }],
+  });
+  await updateProduct(db, ME, "p1", { ...item, images: [kept] });
+  assert.equal(calls.length, 1);
+  await assert.rejects(
+    updateProduct(db, ME, "p1", { ...item, images: [kept, "/images/x.jpg"] }),
+    status(400),
+  );
 });
 test("another workshop's product cannot be edited or batched", async () => {
   const { db, calls } = fakeDb({

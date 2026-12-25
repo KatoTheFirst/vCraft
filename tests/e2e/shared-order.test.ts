@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { days, newUser, prisma, product, skip } from "./helpers";
+import { days, newUser, prisma, product, skip, listProduct } from "./helpers";
 type Q = {
   id: string;
   state: string;
@@ -24,10 +24,7 @@ test(
         where: { id: w.profile!.id },
         data: { name: `Xưởng ${n} ${tag}` },
       });
-      await w.call("/api/v1/products", {
-        method: "POST",
-        json: product({ category }),
-      });
+      await listProduct(w.call, product({ category }));
       shops.push(w);
     }
     const [a, b] = shops;

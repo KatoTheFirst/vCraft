@@ -11,10 +11,10 @@ import {
   prisma,
   product,
   uploadForm,
+  listProduct,
 } from "../edge/helpers";
 import { BADGE, INVALID } from "../e2e/helpers";
 import { test } from "./tiles";
-import { formatCoordinates } from "../../src/lib/format";
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
@@ -30,10 +30,7 @@ test("scenario 1: admin suspends and reinstates a workshop in the browser", asyn
 }) => {
   const owner = await newUser("ARTISAN", "APPROVED");
   const admin = await newAdmin();
-  const created = await owner.call("/api/v1/products", {
-    method: "POST",
-    json: product(),
-  });
+  const created = await listProduct(owner.call, product());
   const pid = created.json.data.id as string;
   expect((await request.get("/products/" + pid)).status()).toBe(200);
   await signIn(page, admin.email);
@@ -58,9 +55,7 @@ test("scenario 2: scanning the QR URL shows the badge; a changed stamp shows the
   page,
 }) => {
   const owner = await newUser("ARTISAN", "APPROVED");
-  const pid = (
-    await owner.call("/api/v1/products", { method: "POST", json: product() })
-  ).json.data.id as string;
+  const pid = (await listProduct(owner.call, product())).json.data.id as string;
   const code = (
     await owner.call(`/api/v1/products/${pid}/batches`, {
       method: "POST",
@@ -123,10 +118,7 @@ test("scenario 3: buyer picks a workshop on the quotes page; the other workshop 
         isOpen: true,
       },
     });
-    await w.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category }),
-    });
+    await listProduct(w.call, product({ category }));
     shops.push(w);
   }
   const buyer = await newUser("BUYER");
@@ -228,12 +220,8 @@ test("2.2: bad input is stopped before sending; suggestions work by keyboard", a
 }) => {
   const owner = await newUser("ARTISAN", "APPROVED");
   const name = "Lọ " + randomUUID().slice(0, 8);
-  const pid = (
-    await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product({ name }),
-    })
-  ).json.data.id as string;
+  const pid = (await listProduct(owner.call, product({ name }))).json.data
+    .id as string;
   let sent = 0;
   page.on("request", (r) => {
     if (r.url().includes("/api/v1/auth/register")) sent++;
@@ -261,24 +249,49 @@ test("2.2: bad input is stopped before sending; suggestions work by keyboard", a
   await box.press("Enter");
   await page.waitForURL("**/products/" + pid);
 
-  // The formatted coordinates follow what is being typed.
+  // A29: a pasted link sets the pin, a wrong place is refused, a saved place
+  // is shown as a link and not as numbers.
   await signIn(page, owner.email);
   await page.goto("/dashboard/artisan/profile");
-  await page.getByLabel("Vĩ độ").fill("20.5");
-  await page.getByLabel("Kinh độ").fill("105.25");
-  await expect(page.getByText(formatCoordinates(20.5, 105.25))).toBeVisible();
+  const link = page.getByLabel("Hoặc dán link Google Maps");
+  await link.fill("https://maps.app.goo.gl/abc");
+  await expect(page.getByText(/Đây là link rút gọn/)).toBeVisible();
+  await link.fill("https://www.google.com/maps/@10.8231,106.6297,15z");
+  await expect(page.getByText(/phải ở quanh làng Bát Tràng/)).toBeVisible();
+  await expect(page.getByTitle("Vị trí xưởng")).toHaveCount(0);
+  await link.fill(
+    "https://www.google.com/maps/place/X/@20.97,105.91,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d20.975!4d105.912",
+  );
+  await expect(page.getByTitle("Vị trí xưởng")).toBeVisible();
+  await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  await expect(page.getByText("Đã lưu hồ sơ xưởng.")).toBeVisible();
+  const saved = await prisma().artisanProfile.findUniqueOrThrow({
+    where: { id: owner.profile!.id },
+  });
+  expect([saved.latitude, saved.longitude]).toEqual([20.975, 105.912]);
+  // Clicking the map moves it.
+  await page
+    .locator(".leaflet-container")
+    .click({ position: { x: 60, y: 60 } });
+  await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  await expect
+    .poll(
+      async () =>
+        (
+          await prisma().artisanProfile.findUniqueOrThrow({
+            where: { id: owner.profile!.id },
+          })
+        ).latitude,
+    )
+    .not.toBe(20.975);
 });
 
 test("B.4: the overview shows the database counts; the product button opens the quote form", async ({
   page,
 }) => {
   const owner = await newUser("ARTISAN", "APPROVED");
-  const pid = (
-    await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category: "Trà cụ" }),
-    })
-  ).json.data.id as string;
+  const pid = (await listProduct(owner.call, product({ category: "Trà cụ" })))
+    .json.data.id as string;
   const admin = await newAdmin();
   await signIn(page, admin.email);
   await page.goto("/admin");
@@ -328,12 +341,9 @@ test("B.2: open-only and category filters, my location, and picking by hand", as
       where: { id: owner.profile!.id },
       data: { name: `${name} ${tag}`, isOpen, latitude, longitude: 105.9 },
     });
-    await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category: "Chậu cây" }),
-    });
+    await listProduct(owner.call, product({ category: "Chậu cây" }));
   };
-  await shop("Xa", true, 21.5);
+  await shop("Xa", true, 21.02);
   await shop("Đóng", false, 20.98);
   await shop("Gần", true, 20.99);
   await context.grantPermissions(["geolocation"]);
@@ -383,10 +393,7 @@ test("B.1: the buyer splits an order, the admin follows each share", async ({
       where: { id: w.profile!.id },
       data: { name: `Xưởng ${n} ${tag}` },
     });
-    await w.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category }),
-    });
+    await listProduct(w.call, product({ category }));
     shops.push(w);
   }
   const buyer = await newUser("BUYER");
@@ -453,12 +460,8 @@ test("long unspaced names do not widen the page on a phone", async ({
 }) => {
   const owner = await newUser("ARTISAN", "APPROVED");
   const name = "Ấ".repeat(120);
-  const pid = (
-    await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product({ name, story: name }),
-    })
-  ).json.data.id as string;
+  const pid = (await listProduct(owner.call, product({ name, story: name })))
+    .json.data.id as string;
   await page.setViewportSize({ width: 375, height: 800 });
   for (const path of [
     "/products/" + pid,
@@ -490,7 +493,7 @@ test("the upload hint goes away once the product is saved", async ({
     buffer: await png(),
   });
   await expect(page.getByText("Đã tải ảnh.")).toBeVisible();
-  await page.getByRole("button", { name: "Đăng sản phẩm" }).click();
+  await page.getByRole("button", { name: "Lưu bản nháp" }).click();
   await expect(page.getByText("Đã tạo sản phẩm.")).toBeVisible();
   await expect(page.getByText("Đã tải ảnh.")).toBeHidden();
 });
@@ -505,10 +508,10 @@ test("A24: one click sends a request; when sending fails the draft stays", async
     data: { name: "Xưởng " + tag },
   });
   const pid = (
-    await shop.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category: "Trà cụ", name: "Ấm " + tag }),
-    })
+    await listProduct(
+      shop.call,
+      product({ category: "Trà cụ", name: "Ấm " + tag }),
+    )
   ).json.data.id as string;
   const buyer = await newUser("BUYER");
   await signIn(page, buyer.email);

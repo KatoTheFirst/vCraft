@@ -12,6 +12,7 @@ import {
   product,
   skip,
   type Res,
+  listProduct,
 } from "./helpers";
 const MARK = "xss9";
 // Fits every field limit (≤ 120 chars) and stays recognisable when escaped.
@@ -44,7 +45,7 @@ test(
         name: payload("ws"),
         story: payload("story"),
         familyHistory: payload("history"),
-        latitude: 21,
+        latitude: 20.98,
         longitude: 105.9,
         isOpen: true,
         images: [],
@@ -53,13 +54,13 @@ test(
       },
     });
     assert.equal(saved.status, 200);
-    const created = await call("/api/v1/products", {
-      method: "POST",
-      json: product({
+    const created = await listProduct(
+      call,
+      product({
         name: payload("pname"),
         story: payload("pstory"),
       }),
-    });
+    );
     assert.equal(created.status, 201);
     const pid = created.json.data.id;
     const code = (
@@ -205,12 +206,7 @@ test("javascript: URLs cannot be stored as image links", { skip }, async () => {
     "/media/../../etc/web",
   ]) {
     assert.equal(
-      (
-        await call("/api/v1/products", {
-          method: "POST",
-          json: product({ images: [url] }),
-        })
-      ).status,
+      (await listProduct(call, product({ images: [url] }))).status,
       400,
       url,
     );
@@ -256,8 +252,7 @@ test(
       product({ category: "Bình hoa", extraCategories: ["Trà cụ", evil] }),
     ])
       assert.equal(
-        (await owner.call("/api/v1/products", { method: "POST", json: body }))
-          .status,
+        (await listProduct(owner.call, body)).status,
         400,
         JSON.stringify(body).slice(0, 80),
       );

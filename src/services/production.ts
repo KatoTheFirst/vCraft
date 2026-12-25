@@ -36,6 +36,10 @@ const batchFields = {
   quantity: true,
   qrIssuedAt: true,
 } satisfies Prisma.ProductionBatchSelect;
+// B33: a product goes public only with proof of how it was made. Products that
+// were public before this rule stay public.
+export const NEEDS_LOG =
+  "Chưa thể công khai: sản phẩm cần có ít nhất một lô kèm một mốc nhật ký có ảnh. Hãy lưu ở chế độ Nháp, tạo lô, thêm mốc có ảnh, rồi bật công khai.";
 const missing = () => new Problem(404, "Không tìm thấy dữ liệu.");
 // Decimal is not a plain value; VND prices fit safely in a JS number.
 const plain = <T extends { price: Prisma.Decimal }>(p: T) => ({
@@ -49,7 +53,7 @@ export const newBatchCode = () =>
 async function ownedProduct(tx: Tx, artisanId: string, id: string) {
   const found = await tx.product.findFirst({
     where: { id, artisanId },
-    select: { id: true },
+    select: { id: true, published: true, images: true },
   });
   if (!found) throw missing();
   return found;
@@ -94,6 +98,8 @@ export async function createProduct(
   raw: unknown,
 ) {
   const data = rules.product.parse(raw);
+  // A new product has no batch yet.
+  if (data.published) throw new Problem(409, NEEDS_LOG);
   return client.$transaction(async (tx) => {
     await assertOwnMedia(tx, artisanId, "product", data.images);
     return plain(
@@ -112,8 +118,21 @@ export async function updateProduct(
 ) {
   const data = rules.product.parse(raw);
   return client.$transaction(async (tx) => {
-    await ownedProduct(tx, artisanId, id);
-    await assertOwnMedia(tx, artisanId, "product", data.images);
+    const before = await ownedProduct(tx, artisanId, id);
+    // Images already on the product (sample data uses static files) may stay.
+    await assertOwnMedia(
+      tx,
+      artisanId,
+      "product",
+      data.images.filter((url) => !before.images.includes(url)),
+    );
+    if (data.published && !before.published) {
+      const proof = await tx.productionLog.findFirst({
+        where: { batch: { productId: id }, images: { isEmpty: false } },
+        select: { id: true },
+      });
+      if (!proof) throw new Problem(409, NEEDS_LOG);
+    }
     return plain(
       await tx.product.update({ where: { id }, data, select: productFields }),
     );

@@ -1,15 +1,21 @@
 // /api/v1/{villages|artisans|batches}/{key}: the public read-only catch-all.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { client, days, newUser, prisma, product, skip } from "./helpers";
+import {
+  client,
+  days,
+  newUser,
+  prisma,
+  product,
+  skip,
+  listProduct,
+} from "./helpers";
 test(
   "public read API: visibility, odd keys and methods",
   { skip },
   async () => {
     const owner = await newUser("ARTISAN", "APPROVED");
-    const pid = (
-      await owner.call("/api/v1/products", { method: "POST", json: product() })
-    ).json.data.id;
+    const pid = (await listProduct(owner.call, product())).json.data.id;
     const code = (
       await owner.call(`/api/v1/products/${pid}/batches`, {
         method: "POST",
@@ -21,10 +27,7 @@ test(
       json: { occurredAt: days(-1), title: "Nung", images: [] },
     });
     const draftPid = (
-      await owner.call("/api/v1/products", {
-        method: "POST",
-        json: product({ published: false }),
-      })
+      await listProduct(owner.call, product({ published: false }))
     ).json.data.id;
     const draftCode = (
       await owner.call(`/api/v1/products/${draftPid}/batches`, {
@@ -102,10 +105,7 @@ test(
     const owner = await newUser("ARTISAN", "APPROVED", "Xưởng " + word);
     const hidden = await newUser("ARTISAN", "PENDING", "Chờ " + word);
     const add = (name: string, published: boolean) =>
-      owner.call("/api/v1/products", {
-        method: "POST",
-        json: product({ name, published }),
-      });
+      listProduct(owner.call, product({ name, published }));
     const shown = (await add("Ấm " + word, true)).json.data.id as string;
     await add("Nháp " + word, false);
     const anon = client();

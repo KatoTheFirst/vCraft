@@ -12,6 +12,7 @@ import {
   product,
   skip,
   type Client,
+  listProduct,
 } from "./helpers";
 const URL = "/api/v1/quotes";
 const tag = () => "đơn" + randomUUID().slice(0, 8);
@@ -22,10 +23,7 @@ async function shop(category: string, name?: string) {
       where: { id: w.profile!.id },
       data: { name },
     });
-  const listed = await w.call("/api/v1/products", {
-    method: "POST",
-    json: product({ category }),
-  });
+  const listed = await listProduct(w.call, product({ category }));
   assert.equal(listed.status, 201, listed.text);
   return {
     ...w,

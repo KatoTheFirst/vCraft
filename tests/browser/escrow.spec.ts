@@ -12,6 +12,7 @@ import {
   password,
   prisma,
   product,
+  listProduct,
 } from "../edge/helpers";
 
 // SHOTS=<folder> keeps a picture of each step for the report.
@@ -46,10 +47,7 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
       where: { id: w.profile!.id },
       data: { name: `Xưởng ${n} ${tag}` },
     });
-    await w.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category }),
-    });
+    await listProduct(w.call, product({ category }));
     shops.push({ ...w, name: `Xưởng ${n} ${tag}` });
   }
   const [a, b] = shops;

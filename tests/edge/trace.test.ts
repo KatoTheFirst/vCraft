@@ -2,7 +2,7 @@
 // never show the verified badge.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { client, newUser, product, skip } from "./helpers";
+import { client, newUser, product, skip, listProduct } from "./helpers";
 const BADGE = "Đã xác thực bởi BQL Làng nghề";
 const INVALID = "Tem không hợp lệ hoặc đã bị chỉnh sửa";
 test(
@@ -10,9 +10,7 @@ test(
   { skip },
   async () => {
     const { call } = await newUser("ARTISAN", "APPROVED");
-    const pid = (
-      await call("/api/v1/products", { method: "POST", json: product() })
-    ).json.data.id;
+    const pid = (await listProduct(call, product())).json.data.id;
     const code = (
       await call(`/api/v1/products/${pid}/batches`, {
         method: "POST",

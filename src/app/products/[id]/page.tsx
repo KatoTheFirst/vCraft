@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { publicProduct } from "@/services/visibility";
+import { qrDataUrl, tracePath } from "@/services/qr";
 import { currentUser } from "@/services/auth";
 import { alternativeProducts, publicRelatedProducts } from "@/services/catalog";
 import { Timeline, vnDate } from "@/components/timeline";
@@ -31,6 +33,14 @@ export default async function ProductPage({
       : alternativeProducts(product.category, product.artisan.slug),
     currentUser(),
   ]);
+  // Only batches whose QR was issued are on show with their label.
+  const labels = new Map(
+    await Promise.all(
+      product.batches
+        .filter((b) => b.qrIssuedAt)
+        .map(async (b) => [b.code, await qrDataUrl(b.code)] as const),
+    ),
+  );
   const back = returnLink((await searchParams).returnTo);
   return (
     <article className="space-y-6 bg-peach p-4 text-ink md:p-6">
@@ -127,6 +137,26 @@ export default async function ProductPage({
           >
             <h3 className="mt-0 text-brand">Lô {batch.code}</h3>
             <p className="text-sm">{batch.quantity} sản phẩm</p>
+            {labels.has(batch.code) && (
+              <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg bg-white p-3">
+                {labels.get(batch.code) && (
+                  <Image
+                    unoptimized
+                    src={labels.get(batch.code)!}
+                    alt={"Mã QR truy xuất lô " + batch.code}
+                    width={128}
+                    height={128}
+                  />
+                )}
+                <p className="m-0 text-sm">
+                  Quét mã trên sản phẩm để xem đúng lô này được làm ra thế nào.
+                  <br />
+                  <Link className="font-bold" href={tracePath(batch.code)}>
+                    Xem trang truy xuất lô {batch.code}
+                  </Link>
+                </p>
+              </div>
+            )}
             <Timeline logs={batch.logs} heading="h4" />
           </section>
         ))}

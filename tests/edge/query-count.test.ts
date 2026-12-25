@@ -10,7 +10,7 @@ import {
 import { publicProduct } from "../../src/services/visibility";
 import { listQuotes } from "../../src/services/quotations";
 import { catalogQuery } from "../../src/validations/catalog";
-import { product, quoteWorld, skip } from "./helpers";
+import { product, quoteWorld, skip, listProduct } from "./helpers";
 test("busy pages need few SQL statements", { skip }, async (t) => {
   const db = new PrismaClient({
     datasourceUrl: process.env.TEST_DATABASE_URL,
@@ -27,10 +27,7 @@ test("busy pages need few SQL statements", { skip }, async (t) => {
   };
   const w = await quoteWorld("Trà cụ");
   const { id } = (
-    await w.artisan.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category: "Trà cụ" }),
-    })
+    await listProduct(w.artisan.call, product({ category: "Trà cụ" }))
   ).json.data;
   const buyer = await db.user.findUniqueOrThrow({
     where: { email: w.buyer.email },

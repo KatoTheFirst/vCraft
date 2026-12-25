@@ -31,15 +31,15 @@ Các trang HTML tương ứng là /artisan/{slug} và /trace/{code}. Trang gọi
 
 ## Xác thực, phân quyền và hồ sơ
 
-| Phương thức và URL         | Đầu vào                                                                                | Kết quả                                                   |
-| -------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| POST /api/v1/auth/register | JSON name, email, phone, password, role (BUYER hoặc ARTISAN)                           | 201 và role. Nghệ nhân có xưởng PENDING                   |
-| POST /api/v1/auth/login    | JSON email, password                                                                   | 200 và role, đặt cookie phiên HttpOnly                    |
-| POST /api/v1/auth/logout   | Cookie phiên                                                                           | 200, thu hồi phiên trên server                            |
-| GET /api/v1/workshop       | Cookie nghệ nhân                                                                       | 200, hồ sơ của chính người dùng và version                |
-| PUT /api/v1/workshop       | name, story, familyHistory, latitude, longitude, isOpen, images, certificates, version | 200, hồ sơ mới. Gửi hai tọa độ cùng nhau hoặc cả hai null |
-| POST /api/v1/uploads       | multipart/form-data với purpose và trường files lặp lại                                | 201, mảng id, url, thumbnailUrl, width, height, bytes     |
-| GET /media/{id}/{variant}  | variant: web (tối đa 1600 px), card (640 px) hoặc thumb (320 px) | Ảnh WebP hoặc 404. Ảnh khách chưa đăng nhập xem được: `Cache-Control: public, max-age=3600`; ảnh khác: `private, no-store` |
+| Phương thức và URL         | Đầu vào                                                                                | Kết quả                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST /api/v1/auth/register | JSON name, email, phone, password, role (BUYER hoặc ARTISAN)                           | 201 và role. Nghệ nhân có xưởng PENDING                                                                                                     |
+| POST /api/v1/auth/login    | JSON email, password                                                                   | 200 và role, đặt cookie phiên HttpOnly                                                                                                      |
+| POST /api/v1/auth/logout   | Cookie phiên                                                                           | 200, thu hồi phiên trên server                                                                                                              |
+| GET /api/v1/workshop       | Cookie nghệ nhân                                                                       | 200, hồ sơ của chính người dùng và version                                                                                                  |
+| PUT /api/v1/workshop       | name, story, familyHistory, latitude, longitude, isOpen, images, certificates, version | 200, hồ sơ mới. Gửi hai tọa độ cùng nhau hoặc cả hai null; tọa độ phải quanh Bát Tràng (20,93–21,03 N; 105,86–105,97 E), ngoài vùng trả 400 |
+| POST /api/v1/uploads       | multipart/form-data với purpose và trường files lặp lại                                | 201, mảng id, url, thumbnailUrl, width, height, bytes                                                                                       |
+| GET /media/{id}/{variant}  | variant: web (tối đa 1600 px), card (640 px) hoặc thumb (320 px)                       | Ảnh WebP hoặc 404. Ảnh khách chưa đăng nhập xem được: `Cache-Control: public, max-age=3600`; ảnh khác: `private, no-store`                  |
 
 Login và register giới hạn 10 lượt mỗi email mỗi thao tác trong cửa sổ 15 phút (429). Cookie hết hạn sau 7 ngày, SameSite=Lax, Secure ở production. API ghi từ trình duyệt kiểm tra Origin (khớp địa chỉ yêu cầu hoặc `PUBLIC_APP_URL`, hoặc trình duyệt gửi `Sec-Fetch-Site: same-origin` — cần cho dev tunnel vì nó đổi Origin). Xử lý lỗi theo hợp đồng JSON, gồm 400 dữ liệu sai, 401 thiếu phiên hoặc sai đăng nhập, 403 thiếu quyền, 409 trùng tài khoản hoặc hồ sơ đã thay đổi, 413 quá dung lượng và 415 sai loại nội dung.
 
@@ -73,7 +73,11 @@ Giới hạn: name 2–120 ký tự, category 1–60, story tối đa 5000, titl
 
 Mốc của một lô luôn được trả theo `occurredAt` tăng dần, cùng thời điểm thì theo id. Thứ tự này là thứ tự các bước chế tác trên trang chi tiết sản phẩm và trang truy xuất.
 
-Trang công khai `/products/{id}` chỉ hiển thị sản phẩm `published` của xưởng đã duyệt, gồm 20 lô mới nhất và timeline từng lô. Ảnh sản phẩm và ảnh mốc trở thành công khai theo quy tắc ảnh ở trên.
+**Điều kiện công khai:** `published: true` chỉ được nhận khi sản phẩm có ít nhất một lô kèm một mốc nhật ký có ảnh, nếu không trả 409 kèm hướng dẫn. Vì vậy POST luôn tạo bản nháp (`published: false`); sau khi thêm lô và mốc có ảnh thì PUT với `published: true`. Sản phẩm đã công khai từ trước vẫn sửa được và không bị gỡ.
+
+Trang danh mục `/products` nhận `q`, `category`, `min`, `max` (chấp nhận `2.000.000`), `sort`, `page`, `workshop` (slug xưởng) và `view=workshops` (liệt kê xưởng thay cho sản phẩm). Tìm kiếm ở mọi nơi không phân biệt dấu và chữ hoa.
+
+Trang công khai `/products/{id}` hiện ảnh QR và link `/trace/...` của từng lô đã phát hành QR; file tem in vẫn chỉ dành cho chủ lô. Trang chỉ hiển thị sản phẩm `published` của xưởng đã duyệt, gồm 20 lô mới nhất và timeline từng lô. Ảnh sản phẩm và ảnh mốc trở thành công khai theo quy tắc ảnh ở trên.
 
 ## Mã QR theo lô và trang truy xuất (4.4)
 
@@ -92,28 +96,28 @@ Trang công khai `/trace/{code}` và GET /api/v1/batches/{code} dùng chung mộ
 
 Dashboard Buyer dùng `/dashboard/buyer/quotes`; Artisan dùng `/dashboard/artisan/quotes`. URL cũ `/dashboard/quotes` chuyển hướng theo vai trò và giữ tham số `page`. Tất cả endpoint báo giá yêu cầu cookie phiên. Dữ liệu trả về dùng hợp đồng JSON v1.
 
-| Phương thức               | Ý nghĩa                                                                                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET /api/v1/quotes?page=1 | Trả items và hasNext, 10 yêu cầu mỗi trang. Buyer xem yêu cầu của mình cùng các báo giá. Nghệ nhân đã duyệt xem lời mời và báo giá của chính xưởng. |
-| POST /api/v1/quotes       | Buyer lưu nháp với category, description, quantity, budget (VND hoặc null), deadline (ISO 8601 có múi giờ, phải sau hôm nay theo giờ Việt Nam), workshop (slug của xưởng duy nhất nhận yêu cầu, hoặc null/bỏ trống để gửi mọi xưởng phù hợp). Trả 201.                                |
-| PATCH /api/v1/quotes/{id} | Gửi JSON gồm action, version hiện tại và dữ liệu bên dưới. Trả id, state, version mới.                                                              |
-| DELETE /api/v1/quotes/{id} | Khách xóa bản nháp của mình. 409 nếu đã gửi. |
+| Phương thức                | Ý nghĩa                                                                                                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET /api/v1/quotes?page=1  | Trả items và hasNext, 10 yêu cầu mỗi trang. Buyer xem yêu cầu của mình cùng các báo giá. Nghệ nhân đã duyệt xem lời mời và báo giá của chính xưởng.                                                                                                    |
+| POST /api/v1/quotes        | Buyer lưu nháp với category, description, quantity, budget (VND hoặc null), deadline (ISO 8601 có múi giờ, phải sau hôm nay theo giờ Việt Nam), workshop (slug của xưởng duy nhất nhận yêu cầu, hoặc null/bỏ trống để gửi mọi xưởng phù hợp). Trả 201. |
+| PATCH /api/v1/quotes/{id}  | Gửi JSON gồm action, version hiện tại và dữ liệu bên dưới. Trả id, state, version mới.                                                                                                                                                                 |
+| DELETE /api/v1/quotes/{id} | Khách xóa bản nháp của mình. 409 nếu đã gửi.                                                                                                                                                                                                           |
 
-| action  | Người thực hiện và dữ liệu                                                                                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| edit    | Buyer sở hữu đơn, gửi lại các trường bản nháp.                                                                                                                                        |
-| send    | Buyer gửi nháp còn hạn. Hệ thống xác định xưởng đã duyệt có sản phẩm công khai cùng phân loại, so khớp chính xác và bỏ qua hoa thường. Nếu chưa có xưởng phù hợp, giữ đơn ở bản nháp. |
-| bid     | Xưởng được mời tạo/sửa đơn giá VND unitPrice, năng lực quantity và ngày hoàn thành completionDate. Lần đầu chuyển đơn sang ARTISANS_BIDDING.                                          |
-| reselect | Buyer sở hữu đơn, đơn ở BUYER_ACCEPTED và một xưởng được chọn đang SUSPENDED (kể cả đã thanh toán). Tiền đang giữ được hoàn toàn bộ, đơn quay về ARTISANS_BIDDING; `canReselect` cho biết khi nào dùng được. Phần đã bị hủy không được chia lại. |
-| pay      | Buyer trả cho các phần chưa trả (BUYER_ACCEPTED, IN_PRODUCTION hoặc DELIVERED). Server tính tiền và giữ theo từng phần. Xưởng trong phần cần trả đang SUSPENDED thì 409. |
-| confirm  | Buyer gửi `bidId`: đã nhận hàng, giải ngân phần đó. Chỉ khi xưởng đã báo giao đủ, tiền đang giữ và xưởng không SUSPENDED. |
-| complain | Buyer gửi `bidId`, `note` (5–1000 ký tự): chưa nhận được hàng. Được gửi khi xưởng đã báo giao, hoặc đã quá ngày hoàn thành trong chào giá của chính xưởng đó mà chưa giao xong; phần đó phải đang giữ tiền. Không tự hoàn: Admin xem rồi quyết định. Xưởng vẫn báo giao được, khiếu nại còn mở tới khi người mua xác nhận hoặc Admin quyết định. |
-| split   | B.1: Buyer chia đơn cho nhiều xưởng khi đơn ở ARTISANS_BIDDING: `allocations` gồm 2–20 phần `{bidId, quantity}`, bidId không trùng. Tổng `quantity` phải đúng bằng số lượng đơn (sai trả 400); mỗi phần không vượt năng lực xưởng đã chào, xưởng còn APPROVED và chào giá còn hiệu lực (sai trả 409). Thành công: đơn sang BUYER_ACCEPTED, `acceptedQuantity` từng xưởng = phần được giao. |
-| cancel  | Buyer hủy yêu cầu khi chưa chọn xưởng (SENT_TO_ARTISANS, ARTISANS_BIDDING) → CANCELLED. Xưởng thấy "Yêu cầu đã hủy". |
-| replace | Buyer tạo bản nháp mới cho phần đã bị hủy của đơn, chỉ một lần mỗi đơn (`replacesId` là duy nhất); lần hai 409. |
-| accept  | Buyer gửi bidId để chọn một chào giá còn hiệu lực, đủ số lượng của đơn.                                                                                                               |
-| start   | Xưởng được chọn chuyển BUYER_ACCEPTED sang IN_PRODUCTION, **chỉ khi mọi phần đã thanh toán** và không xưởng nào cùng đơn bị khóa. |
-| deliver | Xưởng xác nhận đã giao phần được nhận. Đơn chuyển DELIVERED khi tất cả phần đã nhận đều giao đủ.                                                                                      |
+| action   | Người thực hiện và dữ liệu                                                                                                                                                                                                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| edit     | Buyer sở hữu đơn, gửi lại các trường bản nháp.                                                                                                                                                                                                                                                                                                                                             |
+| send     | Buyer gửi nháp còn hạn. Hệ thống xác định xưởng đã duyệt có sản phẩm công khai cùng phân loại, so khớp chính xác và bỏ qua hoa thường. Nếu chưa có xưởng phù hợp, giữ đơn ở bản nháp.                                                                                                                                                                                                      |
+| bid      | Xưởng được mời tạo/sửa đơn giá VND unitPrice, năng lực quantity và ngày hoàn thành completionDate. Lần đầu chuyển đơn sang ARTISANS_BIDDING.                                                                                                                                                                                                                                               |
+| reselect | Buyer sở hữu đơn, đơn ở BUYER_ACCEPTED và một xưởng được chọn đang SUSPENDED (kể cả đã thanh toán). Tiền đang giữ được hoàn toàn bộ, đơn quay về ARTISANS_BIDDING; `canReselect` cho biết khi nào dùng được. Phần đã bị hủy không được chia lại.                                                                                                                                           |
+| pay      | Buyer trả cho các phần chưa trả (BUYER_ACCEPTED, IN_PRODUCTION hoặc DELIVERED). Server tính tiền và giữ theo từng phần. Xưởng trong phần cần trả đang SUSPENDED thì 409.                                                                                                                                                                                                                   |
+| confirm  | Buyer gửi `bidId`: đã nhận hàng, giải ngân phần đó. Chỉ khi xưởng đã báo giao đủ, tiền đang giữ và xưởng không SUSPENDED.                                                                                                                                                                                                                                                                  |
+| complain | Buyer gửi `bidId`, `note` (5–1000 ký tự): chưa nhận được hàng. Được gửi khi xưởng đã báo giao, hoặc đã quá ngày hoàn thành trong chào giá của chính xưởng đó mà chưa giao xong; phần đó phải đang giữ tiền. Không tự hoàn: Admin xem rồi quyết định. Xưởng vẫn báo giao được, khiếu nại còn mở tới khi người mua xác nhận hoặc Admin quyết định.                                           |
+| split    | B.1: Buyer chia đơn cho nhiều xưởng khi đơn ở ARTISANS_BIDDING: `allocations` gồm 2–20 phần `{bidId, quantity}`, bidId không trùng. Tổng `quantity` phải đúng bằng số lượng đơn (sai trả 400); mỗi phần không vượt năng lực xưởng đã chào, xưởng còn APPROVED và chào giá còn hiệu lực (sai trả 409). Thành công: đơn sang BUYER_ACCEPTED, `acceptedQuantity` từng xưởng = phần được giao. |
+| cancel   | Buyer hủy yêu cầu khi chưa chọn xưởng (SENT_TO_ARTISANS, ARTISANS_BIDDING) → CANCELLED. Xưởng thấy "Yêu cầu đã hủy".                                                                                                                                                                                                                                                                       |
+| replace  | Buyer tạo bản nháp mới cho phần đã bị hủy của đơn, chỉ một lần mỗi đơn (`replacesId` là duy nhất); lần hai 409.                                                                                                                                                                                                                                                                            |
+| accept   | Buyer gửi bidId để chọn một chào giá còn hiệu lực, đủ số lượng của đơn.                                                                                                                                                                                                                                                                                                                    |
+| start    | Xưởng được chọn chuyển BUYER_ACCEPTED sang IN_PRODUCTION, **chỉ khi mọi phần đã thanh toán** và không xưởng nào cùng đơn bị khóa.                                                                                                                                                                                                                                                          |
+| deliver  | Xưởng xác nhận đã giao phần được nhận. Đơn chuyển DELIVERED khi tất cả phần đã nhận đều giao đủ.                                                                                                                                                                                                                                                                                           |
 
 Trên giao diện, người mua chia đơn ở mục "Chia đơn cho nhiều xưởng" của đơn đang chào giá; Admin xem đơn, tiến độ, xử lý tiền tại `/admin/orders`.
 
@@ -127,22 +131,22 @@ Mỗi thay đổi chạy trong transaction và khóa dòng QuoteRequest trước
 
 Trang `/admin/workshops` (danh sách) và `/admin/workshops/{id}` (chi tiết) chỉ dành cho ADMIN. Chưa đăng nhập bị chuyển về `/login`, vai trò khác về dashboard của mình. Điều hướng chung của khu quản trị nằm ở `src/app/admin/layout.tsx`. Task 7.2 và B.4 thêm link vào đó.
 
-| Phương thức và URL                 | Đầu vào                                                                                              | Kết quả                                                                                                                     |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Phương thức và URL                 | Đầu vào                                                                                                                  | Kết quả                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | GET /api/v1/admin/workshops        | Query `status` (PENDING mặc định, APPROVED, RESTRICTED, SUSPENDED, BANNED, REJECTED), `q` (tên xưởng hoặc email), `page` | 200, status, q, page, hasNext, items (20 hồ sơ mỗi trang, cũ nhất trước)                                                    |
-| GET /api/v1/admin/workshops/{id}   | —                                                                                                    | 200, hồ sơ đầy đủ: chủ hộ, email, SĐT, làng, lịch sử, câu chuyện, tọa độ, ảnh, chứng nhận, ngày đăng ký, lần duyệt gần nhất |
-| PATCH /api/v1/admin/workshops/{id} | JSON `approval`, `version` (đang xem), `reviewNote`, `confirmName` (chỉ khi BANNED)                  | 200, hồ sơ sau khi cập nhật, version mới                                                                                    |
+| GET /api/v1/admin/workshops/{id}   | —                                                                                                                        | 200, hồ sơ đầy đủ: chủ hộ, email, SĐT, làng, lịch sử, câu chuyện, tọa độ, ảnh, chứng nhận, ngày đăng ký, lần duyệt gần nhất |
+| PATCH /api/v1/admin/workshops/{id} | JSON `approval`, `version` (đang xem), `reviewNote`, `confirmName` (chỉ khi BANNED)                                      | 200, hồ sơ sau khi cập nhật, version mới                                                                                    |
 
 Bảng chuyển trạng thái (ngoài bảng trả 409):
 
-| Từ        | Sang được                |
-| --------- | ------------------------ |
-| PENDING   | APPROVED, REJECTED       |
+| Từ         | Sang được                     |
+| ---------- | ----------------------------- |
+| PENDING    | APPROVED, REJECTED            |
 | APPROVED   | RESTRICTED, SUSPENDED, BANNED |
 | RESTRICTED | APPROVED, SUSPENDED, BANNED   |
 | SUSPENDED  | APPROVED, RESTRICTED, BANNED  |
 | BANNED     | (trạng thái cuối)             |
-| REJECTED  | PENDING ("Mở lại hồ sơ") |
+| REJECTED   | PENDING ("Mở lại hồ sơ")      |
 
 Mọi chuyển trạng thái trừ sang APPROVED (gồm REJECTED, RESTRICTED, SUSPENDED, BANNED và REJECTED → PENDING) bắt buộc `reviewNote` từ 5 đến 1000 ký tự, thiếu trả 400. Mở lại hồ sơ đưa xưởng về chờ duyệt: nghệ nhân sửa được hồ sơ và tải chứng nhận bổ sung nhưng chưa được đăng bán, sau đó admin duyệt hoặc từ chối lại. Mỗi lần đổi trạng thái ghi `reviewedById`, `reviewedAt`, `reviewNote` và tăng `version`. Cập nhật chỉ thành công khi hồ sơ vẫn đúng trạng thái và `version` mà admin đang xem. Nếu nghệ nhân vừa lưu hồ sơ (PUT /api/v1/workshop cũng tăng `version`) hoặc admin khác vừa quyết định, API trả 409 và admin cần tải lại. Chỉ hồ sơ thuộc tài khoản ARTISAN được kiểm duyệt. API không đổi vai trò người dùng và không chạm tài khoản Admin. Lỗi: 401 chưa đăng nhập, 403 không phải Admin hoặc Origin lạ, 404 không có hồ sơ.
 
@@ -152,11 +156,11 @@ Quyết định có hiệu lực ở request kế tiếp vì mỗi request đọ
 
 Ba mức xử lý:
 
-| Mức | Nhận đơn mới | Đơn đang làm | Trang công khai |
-| --- | --- | --- | --- |
-| RESTRICTED (“Hiện không nhận đơn”) | Không (không mời, không chào giá, không bị chốt/chia, không tạo sản phẩm mới) | Sản xuất, giao, ghi nhật ký bình thường | Vẫn hiện, ghi “Xưởng hiện không nhận đơn”, không lộ lý do |
-| SUSPENDED | Không | Đứng yên | 404 |
-| BANNED | Không | Đứng yên (hủy và hoàn tiền thuộc bước giữ tiền trung gian) | 404 |
+| Mức                                | Nhận đơn mới                                                                  | Đơn đang làm                                               | Trang công khai                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
+| RESTRICTED (“Hiện không nhận đơn”) | Không (không mời, không chào giá, không bị chốt/chia, không tạo sản phẩm mới) | Sản xuất, giao, ghi nhật ký bình thường                    | Vẫn hiện, ghi “Xưởng hiện không nhận đơn”, không lộ lý do |
+| SUSPENDED                          | Không                                                                         | Đứng yên                                                   | 404                                                       |
+| BANNED                             | Không                                                                         | Đứng yên (hủy và hoàn tiền thuộc bước giữ tiền trung gian) | 404                                                       |
 
 Xưởng SUSPENDED/BANNED/REJECTED không tạo hay sửa sản phẩm, lô, mốc, không chào giá; trang `/artisan/{slug}`, `/products/{id}`, `/trace/{code}` và ảnh công khai của xưởng trả 404. Mỗi lần đổi trạng thái thêm một dòng vào `WorkshopStatusChange` (từ, sang, lý do, admin, thời điểm); bảng chỉ cho thêm (trigger chặn UPDATE/DELETE) và hiện ở trang chi tiết xưởng.
 
@@ -195,14 +199,13 @@ PATCH /api/v1/quotes/{id} với action `pay`, `confirm`, `complain` điều khi�
 
 `POST /api/v1/admin/quotes/{id}/invitations` (chỉ ADMIN), body `{ "artisanIds": ["…"] }` (1–50): mời thêm xưởng APPROVED, kể cả khác phân loại, vào yêu cầu đang mở. Trả 201 `{ "invited": n }`. 404 nếu là bản nháp hoặc không tồn tại; 409 nếu đã đóng chào giá, khách chỉ gửi một xưởng, xưởng không nhận đơn hoặc đã được mời. Admin không chọn xưởng thay khách.
 
-
 ## Quản lý tài khoản khách hàng
 
 Các endpoint dưới đây chỉ dành cho tài khoản `BUYER` đã đăng nhập. Gửi `Content-Type: application/json` và cookie phiên. Server lấy ID tài khoản từ phiên, không nhận ID do client cung cấp. Body không được chứa trường ngoài hợp đồng. Kiểm tra Origin và định dạng lỗi dùng cơ chế chung của API v1.
 
-| Phương thức và URL | Đầu vào JSON | Kết quả |
-| --- | --- | --- |
-| PATCH /api/v1/account | `name`, `phone` | 200, `data` gồm `name`, `email`, `phone` sau cập nhật |
+| Phương thức và URL            | Đầu vào JSON                                        | Kết quả                                                                     |
+| ----------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------- |
+| PATCH /api/v1/account         | `name`, `phone`                                     | 200, `data` gồm `name`, `email`, `phone` sau cập nhật                       |
 | POST /api/v1/account/password | `currentPassword`, `newPassword`, `confirmPassword` | 200, `data: null`; thu hồi mọi phiên đăng nhập và xóa cookie phiên hiện tại |
 
 ### Cập nhật tên và số điện thoại
@@ -262,26 +265,26 @@ Phản hồi thành công:
 }
 ```
 
-| Mã lỗi | Ý nghĩa |
-| --- | --- |
-| 400 | JSON hoặc trường không hợp lệ; mật khẩu xác nhận không khớp; mật khẩu hiện tại sai hoặc tài khoản không có mật khẩu |
-| 401 | Chưa đăng nhập hoặc phiên đã hết hiệu lực |
-| 403 | Không phải BUYER hoặc Origin không hợp lệ |
-| 409 | Mật khẩu đã thay đổi đồng thời (endpoint đổi mật khẩu) |
-| 413 | Body vượt 32 KiB |
-| 415 | Content-Type không phải application/json |
-| 429 | Vượt giới hạn đổi mật khẩu |
-| 500 | Lỗi nội bộ, trả thông báo chung |
+| Mã lỗi | Ý nghĩa                                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------- |
+| 400    | JSON hoặc trường không hợp lệ; mật khẩu xác nhận không khớp; mật khẩu hiện tại sai hoặc tài khoản không có mật khẩu |
+| 401    | Chưa đăng nhập hoặc phiên đã hết hiệu lực                                                                           |
+| 403    | Không phải BUYER hoặc Origin không hợp lệ                                                                           |
+| 409    | Mật khẩu đã thay đổi đồng thời (endpoint đổi mật khẩu)                                                              |
+| 413    | Body vượt 32 KiB                                                                                                    |
+| 415    | Content-Type không phải application/json                                                                            |
+| 429    | Vượt giới hạn đổi mật khẩu                                                                                          |
+| 500    | Lỗi nội bộ, trả thông báo chung                                                                                     |
 
 Trang `/dashboard/buyer` đọc thông tin tài khoản trực tiếp từ service trên server; chưa có `GET /api/v1/account`. Trang `/dashboard/buyer/orders` liệt kê các đơn đã chọn xưởng, đọc trực tiếp từ service trên server.
 
 ## Tìm kiếm tin tức cộng đồng
 
-`GET /api/v1/news?q=...` là endpoint công khai, không yêu cầu đăng nhập.
+`GET /api/v1/news?q=...` là endpoint công khai, không yêu cầu đăng nhập, trả tối đa 10 tin cho ô gợi ý. Trang `/news?q=...&page=` liệt kê mọi tin khớp, 10 tin mỗi trang.
 
-| Tham số | Quy tắc |
-| --- | --- |
-| `q` | Tùy chọn; bỏ khoảng trắng đầu/cuối, tối đa 120 ký tự, không chứa ký tự NUL |
+| Tham số | Quy tắc                                                                    |
+| ------- | -------------------------------------------------------------------------- |
+| `q`     | Tùy chọn; bỏ khoảng trắng đầu/cuối, tối đa 120 ký tự, không chứa ký tự NUL |
 
 Tìm chuỗi con trong `title` hoặc `content`, không phân biệt hoa/thường. Các ký tự `%`, `_` và `\` được xử lý như ký tự thường, không phải wildcard. Không cam kết tìm kiếm bỏ dấu tiếng Việt.
 
@@ -307,15 +310,15 @@ Các trang HTML `/news` và `/news/{id}` đọc service trực tiếp trên serv
 
 Chỉ ADMIN; yêu cầu ghi kiểm tra Origin như các API khác.
 
-| Method và URL | Body | Kết quả |
-|---|---|---|
-| GET /api/v1/admin/news?page= | — | 200, page, hasNext, items (20 bài, gồm cả nháp và hẹn giờ) |
-| POST /api/v1/admin/news | title (2–160), content (1–10000), category (`NOTICE`/`EVENT`/`INTRO`), imageUrl (hoặc null), status (`draft`/`publish`/`schedule`), publishAt (ISO, bắt buộc khi hẹn giờ, phải ở tương lai) | 201 |
-| GET /api/v1/admin/news/{id} | — | 200 |
-| PUT /api/v1/admin/news/{id} | như POST, thêm `version` = updatedAt đang xem | 200; 409 nếu bài đã đổi |
-| PATCH /api/v1/admin/news/{id} | `{ "pinned": true }` | 200; không đổi updatedAt |
-| DELETE /api/v1/admin/news/{id} | `{ "version": "..." }` | 200; 409 nếu bài đã đổi |
-| POST /api/v1/admin/news/images | multipart, đúng 1 trường `files` | 201, như /api/v1/uploads |
+| Method và URL                  | Body                                                                                                                                                                                        | Kết quả                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| GET /api/v1/admin/news?page=   | —                                                                                                                                                                                           | 200, page, hasNext, items (20 bài, gồm cả nháp và hẹn giờ) |
+| POST /api/v1/admin/news        | title (2–160), content (1–10000), category (`NOTICE`/`EVENT`/`INTRO`), imageUrl (hoặc null), status (`draft`/`publish`/`schedule`), publishAt (ISO, bắt buộc khi hẹn giờ, phải ở tương lai) | 201                                                        |
+| GET /api/v1/admin/news/{id}    | —                                                                                                                                                                                           | 200                                                        |
+| PUT /api/v1/admin/news/{id}    | như POST, thêm `version` = updatedAt đang xem                                                                                                                                               | 200; 409 nếu bài đã đổi                                    |
+| PATCH /api/v1/admin/news/{id}  | `{ "pinned": true }`                                                                                                                                                                        | 200; không đổi updatedAt                                   |
+| DELETE /api/v1/admin/news/{id} | `{ "version": "..." }`                                                                                                                                                                      | 200; 409 nếu bài đã đổi                                    |
+| POST /api/v1/admin/news/images | multipart, đúng 1 trường `files`                                                                                                                                                            | 201, như /api/v1/uploads                                   |
 
 `imageUrl` chỉ nhận ảnh do admin tải lên hoặc đường dẫn nội bộ `/images/...`. Ảnh tải lên chỉ công khai khi có bài đã đăng dùng nó. Nội dung hiển thị dạng văn bản, giữ xuống dòng, không dựng HTML. Sửa bài đã đăng giữ nguyên thời điểm đăng đầu tiên.
 

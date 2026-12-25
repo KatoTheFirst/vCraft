@@ -2,16 +2,16 @@
 // streamed 200 under a loading boundary), and odd ids never reach PostgreSQL.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { client, newUser, prisma, product, skip } from "./helpers";
+import { client, newUser, prisma, product, skip, listProduct } from "./helpers";
 test(
   "product detail answers real 404 for missing, draft, suspended and odd ids",
   { skip },
   async () => {
     const owner = await newUser("ARTISAN", "APPROVED");
     const created = (extra: Record<string, unknown>) =>
-      owner
-        .call("/api/v1/products", { method: "POST", json: product(extra) })
-        .then((r) => r.json.data.id as string);
+      listProduct(owner.call, product(extra)).then(
+        (r) => r.json.data.id as string,
+      );
     const publicId = await created({ published: true });
     const draftId = await created({ published: false });
     const anon = client();
@@ -66,9 +66,8 @@ test(
   { skip },
   async () => {
     const owner = await newUser("ARTISAN", "APPROVED");
-    const id = (
-      await owner.call("/api/v1/products", { method: "POST", json: product() })
-    ).json.data.id as string;
+    const id = (await listProduct(owner.call, product())).json.data
+      .id as string;
     const anon = client();
     for (const returnTo of [
       "javascript:alert(1)",
@@ -101,9 +100,8 @@ test(
   { skip },
   async () => {
     const owner = await newUser("ARTISAN", "APPROVED");
-    const id = (
-      await owner.call("/api/v1/products", { method: "POST", json: product() })
-    ).json.data.id as string;
+    const id = (await listProduct(owner.call, product())).json.data
+      .id as string;
     const code = (
       await owner.call(`/api/v1/products/${id}/batches`, {
         method: "POST",

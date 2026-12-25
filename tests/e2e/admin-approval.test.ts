@@ -11,6 +11,7 @@ import {
   product,
   skip,
   uploadForm,
+  listProduct,
 } from "./helpers";
 test(
   "scenario 1: register → certificate → admin review → approved → suspended → reinstated",
@@ -23,10 +24,7 @@ test(
     const anon = client();
 
     // 1. Pending: cannot sell, dashboard says so.
-    const early = await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product(),
-    });
+    const early = await listProduct(owner.call, product());
     assert.equal(early.status, 403, "pending workshop cannot list products");
     const dash = await owner.call("/dashboard/artisan");
     assert.equal(dash.status, 200);
@@ -90,10 +88,10 @@ test(
 
     // 5. Now it can sell, and the public sees the workshop and the product.
     const pname = "Bình " + tag;
-    const created = await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product({ name: pname, category: "Bình hoa" }),
-    });
+    const created = await listProduct(
+      owner.call,
+      product({ name: pname, category: "Bình hoa" }),
+    );
     assert.equal(created.status, 201, created.text);
     const pid = created.json.data.id as string;
     const batch = await owner.call(`/api/v1/products/${pid}/batches`, {
@@ -135,15 +133,7 @@ test(
       trace: 404,
       map: false,
     });
-    assert.equal(
-      (
-        await owner.call("/api/v1/products", {
-          method: "POST",
-          json: product(),
-        })
-      ).status,
-      403,
-    );
+    assert.equal((await listProduct(owner.call, product())).status, 403);
 
     // 7. Reinstated: visible again.
     const reinstate = await admin.call("/api/v1/admin/workshops/" + id, {

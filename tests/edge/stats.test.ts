@@ -11,6 +11,7 @@ import {
   product,
   quoteWorld,
   skip,
+  listProduct,
 } from "./helpers";
 test("months are counted in Vietnam time", () => {
   // 31/12 18:00 UTC is already January in Bát Tràng.
@@ -114,12 +115,8 @@ test(
 );
 test("product page offers one working quote button", { skip }, async () => {
   const owner = await newUser("ARTISAN", "APPROVED");
-  const pid = (
-    await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product({ category: "Trà cụ" }),
-    })
-  ).json.data.id as string;
+  const pid = (await listProduct(owner.call, product({ category: "Trà cụ" })))
+    .json.data.id as string;
   const anon = (await client()("/products/" + pid)).text;
   for (const dead of ["Thêm vào giỏ hàng", "Mua ngay", ">Đặt hàng<"])
     assert.ok(!anon.includes(dead), dead);

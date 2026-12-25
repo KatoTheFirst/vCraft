@@ -17,6 +17,7 @@ import {
   skip,
   uploadForm,
   type Client,
+  listProduct,
 } from "./helpers";
 type Role =
   | "anon"
@@ -76,10 +77,7 @@ async function world() {
   const buyer = await newUser("BUYER");
   const buyer2 = await newUser("BUYER");
   const admin = await newAdmin();
-  const created = await owner.call("/api/v1/products", {
-    method: "POST",
-    json: product(),
-  });
+  const created = await listProduct(owner.call, product());
   const pid = created.json.data.id as string;
   const code = (
     await owner.call(`/api/v1/products/${pid}/batches`, {

@@ -59,7 +59,7 @@ const product = {
   price: 100000,
   story: "",
   images: [],
-  published: true,
+  published: false,
 };
 test(
   "admin approves, rejects, suspends and reinstates with immediate effect",
@@ -176,6 +176,11 @@ test(
       const created = await a.call("/api/v1/products", "POST", product);
       assert.equal(created.status, 201);
       const productPage = "/products/" + created.data.id;
+      // Public since before publishing needed a batch log (tests/edge/publish).
+      await db.product.update({
+        where: { id: created.data.id },
+        data: { published: true },
+      });
       assert.equal((await client()(productPage)).status, 200);
       assert.equal((await client()("/artisan/" + row.slug)).status, 200);
       // Suspend: a reason is required, then access is gone on the next request.
@@ -231,8 +236,12 @@ test(
       });
       assert.equal(back.status, 200);
       assert.equal(
-        (await a.call("/api/v1/products/" + created.data.id, "PUT", product))
-          .status,
+        (
+          await a.call("/api/v1/products/" + created.data.id, "PUT", {
+            ...product,
+            published: true,
+          })
+        ).status,
         200,
       );
       assert.equal((await client()(productPage)).status, 200);

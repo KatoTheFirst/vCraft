@@ -10,6 +10,7 @@ import {
   product,
   skip,
   type Res,
+  listProduct,
 } from "./helpers";
 const english =
   /expected|Invalid input|Too (small|big)|Unrecognized key|Required/;
@@ -94,17 +95,11 @@ test(
       "register name",
     );
     clear4xx(
-      await owner.call("/api/v1/products", {
-        method: "POST",
-        json: product({ name: NUL }),
-      }),
+      await listProduct(owner.call, product({ name: NUL })),
       "product name",
     );
     clear4xx(
-      await owner.call("/api/v1/products", {
-        method: "POST",
-        json: product({ story: NUL }),
-      }),
+      await listProduct(owner.call, product({ story: NUL })),
       "product story",
     );
     clear4xx(
@@ -182,9 +177,7 @@ test(
     const buyer = await newUser("BUYER");
     const { call: admin } = await newAdmin();
     const anon = client();
-    const pid = (
-      await owner.call("/api/v1/products", { method: "POST", json: product() })
-    ).json.data.id;
+    const pid = (await listProduct(owner.call, product())).json.data.id;
     const code = (
       await owner.call(`/api/v1/products/${pid}/batches`, {
         method: "POST",

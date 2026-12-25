@@ -187,6 +187,25 @@ export const CATEGORIES = [
   "Chậu cây",
   "Đồ gia dụng",
 ] as const;
+// A public product as they were before publishing needed a batch log with an
+// image (B33): saved through the API, then switched on in the database. The rule
+// itself is tested in tests/edge/publish.test.ts.
+export async function listProduct(
+  call: Client,
+  json: Record<string, unknown>,
+): Promise<Res> {
+  const r = await call("/api/v1/products", {
+    method: "POST",
+    json: { ...json, published: false },
+  });
+  if (r.status !== 201 || json.published === false) return r;
+  await prisma().product.update({
+    where: { id: r.json.data.id },
+    data: { published: true },
+  });
+  r.json.data.published = true;
+  return r;
+}
 type Quote = { id: string; version: number };
 // A wholesale order with one approved workshop that has bid on it. Each test
 // file uses its own category: "send" invites every approved workshop that has a
@@ -197,10 +216,7 @@ export async function quoteWorld(
 ) {
   const { quantity = 60, unitPrice = 420_000 } = opts;
   const artisan = await newUser("ARTISAN", "APPROVED");
-  const listed = await artisan.call("/api/v1/products", {
-    method: "POST",
-    json: product({ category }),
-  });
+  const listed = await listProduct(artisan.call, product({ category }));
   assert.equal(listed.status, 201, listed.text);
   const buyer = await newUser("BUYER");
   const patch = (c: Client, q: Quote, body: Record<string, unknown>) =>
