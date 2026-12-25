@@ -1,6 +1,6 @@
 import credits from "@/config/photo-credits.json";
 
-export const metadata = { title: "Nguồn ảnh · vCraft" };
+export const metadata = { title: "Nguồn ảnh" };
 
 // Attribution required by the CC BY-SA licences of the demo photos.
 export default function CreditsPage() {
@@ -8,9 +8,10 @@ export default function CreditsPage() {
     <section className="rounded-xl bg-white p-[clamp(1rem,4vw,2rem)]">
       <h1 className="text-balance">Nguồn ảnh</h1>
       <p className="text-pretty">
-        Ảnh minh họa trong bản demo lấy từ Wikimedia Commons, đã thu nhỏ và nén.
-        Một số ảnh là hiện vật bảo tàng hoặc cảnh làng nghề, dùng để minh họa,
-        không phải sản phẩm của các xưởng trong dữ liệu demo.
+        Ảnh trên web lấy từ Wikimedia Commons, đã cắt, thu nhỏ và nén. Ảnh của
+        sản phẩm mẫu, tin tức và công đoạn chỉ để minh họa: nhiều ảnh là hiện
+        vật bảo tàng hoặc cảnh làng nghề, không phải sản phẩm của các xưởng
+        trong dữ liệu mẫu. Giấy chứng nhận có chữ “Minh họa” do nhóm tự vẽ.
       </p>
       <ul className="m-0 list-none divide-y divide-line p-0">
         {credits.map((c) => (

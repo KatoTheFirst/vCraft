@@ -15,7 +15,8 @@
     "url": "https://commons.wikimedia.org/wiki/File:Bat-Trang-Ceramic-Village9.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": ["public/images/news/tin-ho-tro-ho-nghe.jpg"]
   },
   {
     "file": "03-trang-tri-coc.jpg",
@@ -25,7 +26,7 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
-    "newsCopy": "public/images/news/tin-chup-anh.jpg"
+    "copies": ["public/images/news/tin-chup-anh.jpg"]
   },
   {
     "file": "04-am-moc-xep-chong.jpg",
@@ -34,7 +35,8 @@
     "url": "https://commons.wikimedia.org/wiki/File:Bat-Trang-Ceramic-Village7.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": ["public/images/cong-doan/phoi-kho.jpg"]
   },
   {
     "file": "05-ve-men-am.jpg",
@@ -52,7 +54,8 @@
     "url": "https://commons.wikimedia.org/wiki/File:Bat-Trang-Ceramic-Village5.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": ["public/images/cong-doan/ra-lo.jpg"]
   },
   {
     "file": "07-am-nung-so-bo-2.jpg",
@@ -61,7 +64,11 @@
     "url": "https://commons.wikimedia.org/wiki/File:Bat-Trang-Ceramic-Village4.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": [
+      "public/images/gom_bat_trang.jpeg",
+      "public/images/gom_lang_nghe.jpeg"
+    ]
   },
   {
     "file": "08-ve-men-binh.jpg",
@@ -70,7 +77,8 @@
     "url": "https://commons.wikimedia.org/wiki/File:Bat-Trang-Ceramic-Village3.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": ["public/images/cong-doan/trang-tri.jpg"]
   },
   {
     "file": "11-cua-hang-bat-trang.jpg",
@@ -80,7 +88,10 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
-    "newsCopy": "public/images/news/tin-ho-so.jpg"
+    "copies": [
+      "public/images/news/tin-ho-so.jpg",
+      "public/images/bia_bat_trang.jpeg"
+    ]
   },
   {
     "file": "12-phong-nung-1.jpg",
@@ -89,7 +100,11 @@
     "url": "https://commons.wikimedia.org/wiki/File:X%C3%A3_B%C3%A1t_Tr%C3%A0ng%E3%80%81%E9%89%A2%E5%A1%B2%E7%A4%BE_%E3%83%90%E3%83%81%E3%83%A3%E3%83%B3%E6%9D%91_DSCF2722.JPG",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": [
+      "public/images/cong-doan/xep-lo.jpg",
+      "public/images/news/tin-lich-cup-dien.jpg"
+    ]
   },
   {
     "file": "13-tuong-moc.jpg",
@@ -108,7 +123,10 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
-    "newsCopy": "public/images/news/tin-don-si.jpg"
+    "copies": [
+      "public/images/news/tin-don-si.jpg",
+      "public/images/cong-doan/luyen-dat.jpg"
+    ]
   },
   {
     "file": "18-tao-hinh-vuot-2.jpg",
@@ -117,7 +135,8 @@
     "url": "https://commons.wikimedia.org/wiki/File:Bat-Trang-Ceramic-Village11.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": ["public/images/cong-doan/tao-hinh.jpg"]
   },
   {
     "file": "19-tao-hinh-vuot-3.jpg",
@@ -126,7 +145,8 @@
     "url": "https://commons.wikimedia.org/wiki/File:Bat-Trang-Ceramic-Village13.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": ["public/images/news/tin-mot-ngay-lang-gom.jpg"]
   },
   {
     "file": "21-duong-lang-bat-trang.jpg",
@@ -136,7 +156,7 @@
     "license": "CC0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
     "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
-    "newsCopy": "public/images/news/tin-xac-thuc-qr.jpg"
+    "copies": ["public/images/news/tin-xac-thuc-qr.jpg"]
   },
   {
     "file": "22-tho-nung.jpg",
@@ -154,7 +174,8 @@
     "url": "https://commons.wikimedia.org/wiki/File:X%C3%A3_B%C3%A1t_Tr%C3%A0ng%E3%80%81%E9%89%A2%E5%A1%B2%E7%A4%BE_%E3%83%90%E3%83%81%E3%83%A3%E3%83%B3%E6%9D%91_DSCF2744.JPG",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": ["public/images/news/tin-gia-nguyen-lieu.jpg"]
   },
   {
     "file": "24-tui-coc-ro-rom.jpg",
@@ -172,7 +193,8 @@
     "url": "https://commons.wikimedia.org/wiki/File:Yuhuchun_vase,_stemcup,_and_boxes,_Chu_Dau_kiln,_Hai_Duong,_Early_Le_dynasty,_15th_century_AD,_blue_%26_white_glazed_ceramic_with_polychrome_-_National_Museum_of_Vietnamese_History_-_Hanoi,_Vietnam_-_DSC05691.JPG",
     "license": "CC0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+    "note": "Đã thu nhỏ còn 1200 px, nén JPEG",
+    "copies": ["public/images/news/tin-men-lam-men-ran.jpg"]
   },
   {
     "file": "26-binh-chu-dau-hoa-van.jpg",
@@ -218,5 +240,329 @@
     "license": "CC0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
     "note": "Đã thu nhỏ còn 1200 px, nén JPEG"
+  },
+  {
+    "file": "public/images/san-pham/am-tra-quai-may-xanh.jpg",
+    "author": "Hiart",
+    "title": "Melon-shaped ewer from Korea, Koryo, 12th century, stoneware with celadon glaze, Honolulu Museum of Art.JPG",
+    "url": "https://commons.wikimedia.org/wiki/File:Melon-shaped_ewer_from_Korea,_Koryo,_12th_century,_stoneware_with_celadon_glaze,_Honolulu_Museum_of_Art.JPG",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/am-tra-quai-may-trang.jpg",
+    "author": "Không rõ tác giả",
+    "title": "Wedgwood Factory (British) - Teapot - 1951.309 - Cleveland Museum of Art.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Wedgwood_Factory_(British)_-_Teapot_-_1951.309_-_Cleveland_Museum_of_Art.jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/am-tra-quai-may-nau.jpg",
+    "author": "Gary Todd from Xinzheng, China",
+    "title": "Stoneware Teapot, Yixing, Ming, 1627 (9847277935).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Stoneware_Teapot,_Yixing,_Ming,_1627_(9847277935).jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/bat-com-chan-cao-xanh.jpg",
+    "author": "World Imaging",
+    "title": "Blue and white bowl Jingdezhen Ming Yongle 1403 1424.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Blue_and_white_bowl_Jingdezhen_Ming_Yongle_1403_1424.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/bat-com-chan-cao-trang.jpg",
+    "author": "Daderot",
+    "title": "Bowl for domestic use, Ly-Tran dynasty, 11th-14th centuries AD, glazed ceramic - National Museum of Vietnamese History - Hanoi, Vietnam - DSC05516.JPG",
+    "url": "https://commons.wikimedia.org/wiki/File:Bowl_for_domestic_use,_Ly-Tran_dynasty,_11th-14th_centuries_AD,_glazed_ceramic_-_National_Museum_of_Vietnamese_History_-_Hanoi,_Vietnam_-_DSC05516.JPG",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/bat-com-chan-cao-nau.jpg",
+    "author": "Daderot",
+    "title": "Tea bowl, China, Song Dynasty, 960-1279, stoneware with dark brown glaze and iron oxide markings - Chazen Museum of Art - DSC01671.JPG",
+    "url": "https://commons.wikimedia.org/wiki/File:Tea_bowl,_China,_Song_Dynasty,_960-1279,_stoneware_with_dark_brown_glaze_and_iron_oxide_markings_-_Chazen_Museum_of_Art_-_DSC01671.JPG",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/binh-hoa-dang-toi-xanh.jpg",
+    "author": "Windmemories",
+    "title": "20241025 Blue and White Porcelain Vase with Interlocking Lotus Design of Wanli Reign, Ming Dynasty.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:20241025_Blue_and_White_Porcelain_Vase_with_Interlocking_Lotus_Design_of_Wanli_Reign,_Ming_Dynasty.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/binh-hoa-dang-toi-trang.jpg",
+    "author": "Không rõ tác giả",
+    "title": "China, Jin dynasty - Bottle Vase- Ding ware - 1917.382 - Cleveland Museum of Art.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:China,_Jin_dynasty_-_Bottle_Vase-_Ding_ware_-_1917.382_-_Cleveland_Museum_of_Art.jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/binh-hoa-dang-toi-nau.jpg",
+    "author": "Daderot",
+    "title": "Bottle vase with the Taoist God of Longevity and Eight Immortals, China, Jingdezhen, Jiangxi province, Ming dynasty, Wanli emperor, porcelain with underglaze blue - Asian Art Museum of San Francisco - DSC01362.JPG",
+    "url": "https://commons.wikimedia.org/wiki/File:Bottle_vase_with_the_Taoist_God_of_Longevity_and_Eight_Immortals,_China,_Jingdezhen,_Jiangxi_province,_Ming_dynasty,_Wanli_emperor,_porcelain_with_underglaze_blue_-_Asian_Art_Museum_of_San_Francisco_-_DSC01362.JPG",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/coc-ca-phe-quai-vuong-xanh.jpg",
+    "author": "Greenraystudio",
+    "title": "Cup of coffee on black background.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Cup_of_coffee_on_black_background.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/coc-ca-phe-quai-vuong-trang.jpg",
+    "author": "Joseph from Cabin On The Road, USA",
+    "title": "High Altitude Coffee (6988667411).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:High_Altitude_Coffee_(6988667411).jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/coc-ca-phe-quai-vuong-nau.jpg",
+    "author": "Royal Oak Pottery (ảnh: Auckland Museum)",
+    "title": "Mug (AM 10099-3).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Mug_(AM_10099-3).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/dia-bau-duc-xanh.jpg",
+    "author": "Không rõ tác giả",
+    "title": "MET 1971 180 231 O1.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:MET_1971_180_231_O1.jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/dia-bau-duc-trang.jpg",
+    "author": "Không rõ tác giả",
+    "title": "Oval Platter LACMA AC1999.74.1.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Oval_Platter_LACMA_AC1999.74.1.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/dia-bau-duc-nau.jpg",
+    "author": "Made by Bates, Gildea & Walker",
+    "title": "Kioto Platter, ca. 1879–81 (CH 18669361).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Kioto_Platter,_ca._1879%E2%80%9381_(CH_18669361).jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/chen-tong-xanh.jpg",
+    "author": "Daderot",
+    "title": "DAR pot - IMG 8677.JPG",
+    "url": "https://commons.wikimedia.org/wiki/File:DAR_pot_-_IMG_8677.JPG",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/chen-tong-trang.jpg",
+    "author": "Unknown photographer (Rijksmuseum)",
+    "title": "Creamware melkkannetje, Petrus Regout & Co (1).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Creamware_melkkannetje,_Petrus_Regout_%26_Co_(1).jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/chen-tong-nau.jpg",
+    "author": "Crown Lynn Potteries Ltd (ảnh: Auckland Museum)",
+    "title": "Coffee set (AM 2005.29.1-2).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Coffee_set_(AM_2005.29.1-2).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/lo-cam-mot-canh-xanh.jpg",
+    "author": "Không rõ tác giả",
+    "title": "China, Qing dynasty (1644-1912), Kangxi reign - Bottle Vase - 1956.708 - Cleveland Museum of Art.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:China,_Qing_dynasty_(1644-1912),_Kangxi_reign_-_Bottle_Vase_-_1956.708_-_Cleveland_Museum_of_Art.jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/lo-cam-mot-canh-trang.jpg",
+    "author": "Bernard Leach",
+    "title": "Porcelain Vase by Bernard Leach (YORYM 2004 1 1).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Porcelain_Vase_by_Bernard_Leach_(YORYM_2004_1_1).jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/lo-cam-mot-canh-nau.jpg",
+    "author": "R.W. Martin & Brothers (England, London, circa 1873-1914)",
+    "title": "Small Ribbed Gourd Vase LACMA M.2001.97.11.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Small_Ribbed_Gourd_Vase_LACMA_M.2001.97.11.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/to-pho-mieng-loe-xanh.jpg",
+    "author": "Auckland Museum",
+    "title": "Bowl (AM 13-13).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Bowl_(AM_13-13).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/to-pho-mieng-loe-trang.jpg",
+    "author": "Windmemories",
+    "title": "20241025 Celadon Bowl, Song Dynasty.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:20241025_Celadon_Bowl,_Song_Dynasty.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/to-pho-mieng-loe-nau.jpg",
+    "author": "Gary Todd from Xinzheng, China",
+    "title": "Northern Song Celadon Bowl (16487935113).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Northern_Song_Celadon_Bowl_(16487935113).jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/chau-bonsai-chu-nhat-xanh.jpg",
+    "author": "National Forbidden City Museum ( 國立故宮博物院 )",
+    "title": "北宋汝窯青瓷無紋水仙盆 (cropped).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:%E5%8C%97%E5%AE%8B%E6%B1%9D%E7%AA%AF%E9%9D%92%E7%93%B7%E7%84%A1%E7%B4%8B%E6%B0%B4%E4%BB%99%E7%9B%86_(cropped).jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/chau-bonsai-chu-nhat-trang.jpg",
+    "author": "PumpkinSky",
+    "title": "Japanese Garden Green Island Fig Bonsai NBG LR.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Japanese_Garden_Green_Island_Fig_Bonsai_NBG_LR.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/chau-bonsai-chu-nhat-nau.jpg",
+    "author": "Shisma",
+    "title": "Chinesischer Wacholder Bonsai.png",
+    "url": "https://commons.wikimedia.org/wiki/File:Chinesischer_Wacholder_Bonsai.png",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/tach-espresso-kem-dia-xanh.jpg",
+    "author": "Dina Panayotis",
+    "title": "2024.01.19 Seltman Weiden Bavaria Porcelain Cup & Saucer 03.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:2024.01.19_Seltman_Weiden_Bavaria_Porcelain_Cup_%26_Saucer_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/tach-espresso-kem-dia-trang.jpg",
+    "author": "Dina Panayotis",
+    "title": "2024.01.20 Rosenthal White Porcelain Classic Rose Cop Saucer Plate 01.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:2024.01.20_Rosenthal_White_Porcelain_Classic_Rose_Cop_Saucer_Plate_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/tach-espresso-kem-dia-nau.jpg",
+    "author": "Eric Timewell",
+    "title": "Sprague coffee cup and saucer Elwood 22-3-2016.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Sprague_coffee_cup_and_saucer_Elwood_22-3-2016.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/hu-dung-tra-xanh.jpg",
+    "author": "Không rõ tác giả",
+    "title": "청자 상감 금채 국화 무늬 작은 항아리 고려-靑磁象嵌金彩菊花文小壺 高麗-Small jar and cover decorated with chrysanthemums, cranes, and clouds MET DP253902.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:%EC%B2%AD%EC%9E%90_%EC%83%81%EA%B0%90_%EA%B8%88%EC%B1%84_%EA%B5%AD%ED%99%94_%EB%AC%B4%EB%8A%AC_%EC%9E%91%EC%9D%80_%ED%95%AD%EC%95%84%EB%A6%AC_%EA%B3%A0%EB%A0%A4-%E9%9D%91%E7%A3%81%E8%B1%A1%E5%B5%8C%E9%87%91%E5%BD%A9%E8%8F%8A%E8%8A%B1%E6%96%87%E5%B0%8F%E5%A3%BA_%E9%AB%98%E9%BA%97-Small_jar_and_cover_decorated_with_chrysanthemums,_cranes,_and_clouds_MET_DP253902.jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/hu-dung-tra-trang.jpg",
+    "author": "Auckland Museum",
+    "title": "Jar (AM 1968.68-1).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Jar_(AM_1968.68-1).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/hu-dung-tra-nau.jpg",
+    "author": "Anonymous ( Japan )",
+    "title": "Japanese - Tea Caddy in \"Katatsuki\" (Shouldered Jar) Form - Walters 491171 - Profile.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Japanese_-_Tea_Caddy_in_%22Katatsuki%22_(Shouldered_Jar)_Form_-_Walters_491171_-_Profile.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/binh-vai-ngang-xanh.jpg",
+    "author": "Windmemories",
+    "title": "20241018 Blue and White Porcelain Vase with Kui-Dragon Design and Qianlong Reign Mark, Qing Dynasty.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:20241018_Blue_and_White_Porcelain_Vase_with_Kui-Dragon_Design_and_Qianlong_Reign_Mark,_Qing_Dynasty.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/binh-vai-ngang-trang.jpg",
+    "author": "Windmemories",
+    "title": "20241025 Bluish White Glazed Porcelain Vase, Southern Song Dynasty.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:20241025_Bluish_White_Glazed_Porcelain_Vase,_Southern_Song_Dynasty.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
+  },
+  {
+    "file": "public/images/san-pham/binh-vai-ngang-nau.jpg",
+    "author": "Auckland Museum",
+    "title": "Vase (AM 1987.75-1).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Vase_(AM_1987.75-1).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "note": "Đã cắt hoặc nới nền thành hình vuông 800 px, nén JPEG. Ảnh minh họa, không phải sản phẩm của xưởng trên web"
   }
 ]

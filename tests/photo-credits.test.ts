@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
+import { productTypes } from "../prisma/sample-images";
 import credits from "../src/config/photo-credits.json";
 // CC BY-SA needs author, source, licence and a note on changes for each photo
 // shown; a missing file or field would break the /credits page promise.
@@ -19,7 +21,15 @@ test("every demo photo has a complete credit and a file", () => {
       assert.ok(c[field], c.file + " " + field);
     assert.match(c.url, /^https:\/\/commons\.wikimedia\.org\//);
     assert.match(c.licenseUrl, /^https:\/\//);
-    assert.ok(existsSync(path.join("prisma", "demo-assets", c.file)), c.file);
+    // A photo used only by the website has no original in prisma/demo-assets.
+    assert.ok(
+      existsSync(
+        c.file.startsWith("public/")
+          ? c.file
+          : path.join("prisma", "demo-assets", c.file),
+      ),
+      c.file,
+    );
   }
 });
 // The reverse direction: a photo the seed can upload must be credited, or the
@@ -32,18 +42,37 @@ test("every file in prisma/demo-assets has exactly one credit entry", () => {
   assert.deepEqual(missing, [], "photos without a credit: " + missing);
 });
 
-// Resized copies shown on news cards come from credited photos; each one must
-// be listed under its source entry (field newsCopy).
-test("every file in public/images/news is credited via newsCopy", () => {
-  const copies = credits.flatMap((c) =>
-    "newsCopy" in c ? [String(c.newsCopy)] : [],
-  );
-  const dir = path.join("public", "images", "news");
-  const files = readdirSync(dir).map((f) => "public/images/news/" + f);
+// Cropped copies of the photos above are listed under their source entry
+// (field copies). Drawn certificates are our own work and need no credit.
+test("every photo in public/images is credited", () => {
+  const listed = credits.flatMap((c) => [
+    ...(c.file.startsWith("public/") ? [c.file] : []),
+    ...("copies" in c ? (c.copies ?? []) : []),
+  ]);
+  assert.equal(new Set(listed).size, listed.length, "listed twice");
+  const files = readdirSync("public/images", { recursive: true })
+    .map((f) => "public/images/" + String(f).replaceAll("\\", "/"))
+    .filter((f) => /\.(jpe?g|png|webp)$/.test(f))
+    .filter((f) => !f.startsWith("public/images/chung-nhan/"))
+    // An old file of unknown source that no page uses.
+    .filter((f) => f !== "public/images/binh_bat_trang.jpeg");
   assert.deepEqual(
-    files.filter((f) => !copies.includes(f)),
+    files.filter((f) => !listed.includes(f)),
     [],
-    "news images without a credit",
+    "photos without a credit",
   );
-  for (const f of copies) assert.ok(existsSync(f), f);
+  for (const f of listed) assert.ok(existsSync(f), f);
+});
+
+test("the sample products have a small square photo for each type and glaze", async () => {
+  const dir = "public/images/san-pham";
+  const files = readdirSync(dir);
+  for (const type of Object.values(productTypes))
+    for (const tone of ["xanh", "trang", "nau"])
+      assert.ok(files.includes(`${type}-${tone}.jpg`), type + " " + tone);
+  for (const f of files) {
+    const { width, height } = await sharp(path.join(dir, f)).metadata();
+    assert.deepEqual([width, height], [800, 800], f);
+    assert.ok(statSync(path.join(dir, f)).size < 100 * 1024, f);
+  }
 });
