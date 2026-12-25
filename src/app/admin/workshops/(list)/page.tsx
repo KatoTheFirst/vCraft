@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { approvals } from "@/validations/moderation";
 import { db } from "@/lib/db";
@@ -60,7 +61,8 @@ export default async function Workshops({
           Đã đăng ký
         </Link>
       </nav>
-      <form
+      <Form
+        action="/admin/workshops"
         key={"filters:" + link(result.page)}
         className="mb-5 flex max-w-none flex-wrap items-end gap-3 rounded-xl bg-peach/40 p-4"
         role="search"
@@ -95,7 +97,7 @@ export default async function Workshops({
           />
         </label>
         <button>Tìm kiếm</button>
-      </form>
+      </Form>
       <WorkshopReviewList key={link(result.page)} items={result.items} />
       <nav aria-label="Phân trang" className="mt-5 flex flex-wrap gap-4">
         {result.page > 1 && (

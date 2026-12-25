@@ -378,3 +378,24 @@ dialog h2 {
 .embla__dot--selected {
   background: var(--color-brand);
 }
+/* Page change in progress (components/nav-progress.tsx). */
+.nav-progress {
+  height: 4px;
+  background: #ffb37a;
+  box-shadow: 0 0 6px #b5651d;
+  transform-origin: left;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
+}
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    animation: none;
+  }
+}

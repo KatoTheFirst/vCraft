@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { NavProgress } from "@/components/nav-progress";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import "./base.css";
 export const metadata = { title: "vCraft · Làng gốm Bát Tràng" };
@@ -10,6 +11,9 @@ export default async function RootLayout({
   return (
     <html lang="vi">
       <body className="group/site flex min-h-screen flex-col has-[[data-login-page]]:bg-brand">
+        <Suspense>
+          <NavProgress />
+        </Suspense>
         <SiteHeader />
         <main className="mx-auto w-full max-w-[70rem] flex-1 px-[clamp(1rem,4vw,3rem)] py-4 has-[[data-login-page]]:max-w-none has-[[data-login-page]]:p-0 has-[[data-artisan-page]]:max-w-none has-[[data-artisan-page]]:p-0">
           {children}

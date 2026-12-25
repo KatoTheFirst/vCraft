@@ -2,6 +2,7 @@
 // A search box with suggestions (ARIA combobox). The surrounding form still
 // submits the typed text; picking a suggestion opens its page without a reload.
 import { useRouter } from "next/navigation";
+import { announceNavigation } from "./nav-progress";
 import { useEffect, useId, useState, type ComponentProps } from "react";
 type Item = { href: string; label: string };
 export function SuggestInput({
@@ -42,6 +43,7 @@ export function SuggestInput({
   const shown = open && q ? items : [];
   function go(item: Item) {
     setOpen(false);
+    announceNavigation();
     router.push(item.href);
   }
   return (

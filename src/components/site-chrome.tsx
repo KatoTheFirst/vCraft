@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { currentUser } from "@/services/auth";
@@ -17,9 +18,8 @@ export async function SiteHeader() {
         <Link href="/" className="mr-auto text-2xl">
           vCraft
         </Link>
-        <form
+        <Form
           action="/products"
-          method="get"
           role="search"
           className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#b5651d]"
         >
@@ -38,7 +38,7 @@ export async function SiteHeader() {
           >
             <Search size={20} strokeWidth={2} aria-hidden="true" />
           </button>
-        </form>
+        </Form>
         <div className="order-4 flex w-full justify-between gap-4 text-sm md:order-none md:w-auto">
           <Link href="/">Trang chủ</Link>
           <Link href="/products">Sản phẩm</Link>
