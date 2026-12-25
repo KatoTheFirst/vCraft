@@ -1,8 +1,10 @@
 // deploy:sample: old sample rows get the new content, edited rows do not.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { glazes, productTypes, stepImages } from "../../prisma/sample-images";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { PrismaClient } from "@prisma/client";
+import { productImage, stepImages } from "../../prisma/sample-images";
 import { updateSample } from "../../prisma/sample-update";
 import { prisma } from "./helpers";
 
@@ -20,19 +22,126 @@ after(async () => {
   await prisma().$disconnect();
 });
 
-test("the SQL sample file uses the same pictures as deploy:sample", () => {
-  const sql = readFileSync("supabase/02-bat-trang-data.sql", "utf8");
-  for (const [name, file] of Object.entries(productTypes))
-    assert.match(sql, new RegExp(`'${name}','[^']*',\\d+,'${file}'`), name);
-  const order = /ARRAY\['men lam'.*?\]/.exec(sql)![0].match(/men [^']+/g)!;
-  const tones = order.map((g) => `'${glazes[g]}'`).join(",");
-  assert.ok(sql.includes(`ARRAY[${tones}]`));
-  for (const [title, image] of Object.entries(stepImages))
-    assert.ok(
-      sql.includes(`'${title}','${image.replace(/^.*\/|\.jpg$/g, "")}'`),
-      title,
+// The two installs from supabase/ share ids but not glazes, so a picture is
+// right only when it matches the name that is stored.
+const sets = [
+  { key: "full", files: ["vcraft-full.sql"], products: 792, published: 632 },
+  {
+    key: "two_files",
+    files: ["01-schema.sql", "02-bat-trang-data.sql"],
+    products: 576,
+    published: 456,
+  },
+];
+// Content hash and row count of every table.
+async function tables(db: PrismaClient) {
+  const names = await db.$queryRaw<{ name: string }[]>`
+    SELECT table_name AS name FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1`;
+  const found: Record<string, { rows: number; hash: string }> = {};
+  for (const { name } of names)
+    [found[name]] = await db.$queryRawUnsafe<{ rows: number; hash: string }[]>(
+      `SELECT count(*)::int AS rows,
+        coalesce(md5(string_agg(t::text, '|' ORDER BY t::text)), '') AS hash
+        FROM "${name}" t`,
     );
-});
+  return found;
+}
+async function assertPictures(db: PrismaClient, set: (typeof sets)[number]) {
+  const rows = await db.product.findMany({
+    where: { id: { startsWith: "bt-product-" } },
+    select: { name: true, images: true, published: true },
+  });
+  assert.equal(rows.length, set.products);
+  assert.equal(rows.filter((p) => p.published).length, set.published);
+  assert.deepEqual(
+    rows.filter((p) => {
+      const [type, glaze] = p.name.split(" · ");
+      return p.images.join() !== productImage(type, glaze);
+    }),
+    [],
+    "pictures of another type or glaze",
+  );
+  const logs = await db.productionLog.findMany({
+    where: { id: { startsWith: "bt-batch-" } },
+    select: { title: true, images: true },
+  });
+  assert.ok(logs.length > 0);
+  assert.ok(logs.every((l) => l.images.join() === stepImages[l.title]));
+}
+for (const set of sets)
+  test(
+    `the sample set ${set.files.join(" + ")} has the right pictures, new or updated`,
+    { skip },
+    async () => {
+      // Arrange: a database of its own, installed from the SQL files.
+      const url = new URL(process.env.TEST_DATABASE_URL!);
+      const name = `${url.pathname.slice(1)}_${set.key}`;
+      url.pathname = "/" + name;
+      url.searchParams.set("connection_limit", "2");
+      const drop = `DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`;
+      await prisma().$executeRawUnsafe(drop);
+      await prisma().$executeRawUnsafe(`CREATE DATABASE "${name}"`);
+      const db = new PrismaClient({ datasourceUrl: url.href });
+      try {
+        for (const file of set.files)
+          await promisify(execFile)(process.execPath, [
+            "node_modules/prisma/build/index.js",
+            "db",
+            "execute",
+            "--file",
+            "supabase/" + file,
+            "--url",
+            url.href,
+          ]);
+
+        // A new install needs no update.
+        await assertPictures(db, set);
+        assert.ok((await updateSample(db)).every((r) => r.rows === 0));
+        // Auto-release only acts on held money, and sample orders hold none.
+        assert.equal(await db.paymentHold.count(), 0);
+        assert.equal(
+          await db.quoteRequest.count({ where: { mockPaidAt: { not: null } } }),
+          0,
+        );
+
+        // The rows as the older versions of these files wrote them.
+        await db.$transaction([
+          db.$executeRaw`UPDATE "Product" SET images = '{}',
+            story = replace(story, 'tại Lam Khê.', 'tại Lam Giang.')`,
+          db.$executeRaw`UPDATE "ProductionLog" SET images = '{}'`,
+          db.$executeRaw`UPDATE "ArtisanProfile" SET certificates = '{}',
+            name = replace(name, 'Lam Khê', 'Lam Giang')`,
+          db.$executeRaw`UPDATE "CommunityNews" SET pinned = true WHERE id = 'bt-news-48'`,
+        ]);
+        const before = await tables(db);
+
+        await updateSample(db, await updateSample(db));
+
+        await assertPictures(db, set);
+        const updated = await tables(db);
+        const changed = Object.keys(before).filter(
+          (t) => before[t].hash !== updated[t].hash,
+        );
+        assert.deepEqual(changed, [
+          "ArtisanProfile",
+          "CommunityNews",
+          "Product",
+          "ProductionLog",
+        ]);
+        for (const t of changed)
+          assert.equal(updated[t].rows, before[t].rows, t);
+
+        const again = await updateSample(db);
+        assert.ok(again.every((r) => r.rows === 0));
+        await updateSample(db, again);
+        assert.deepEqual(await tables(db), updated);
+      } finally {
+        await db.$disconnect();
+        await prisma().$executeRawUnsafe(drop);
+      }
+    },
+  );
 
 test(
   "sample rows are updated once and edited rows are kept",

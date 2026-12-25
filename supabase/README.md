@@ -30,10 +30,21 @@ npx prisma migrate status
 
 Từ lần nâng cấp kế tiếp dùng `npm run db:migrate` với migration mới. File 01 là bản cài mới và sẽ báo lỗi nếu đối tượng vCraft đã tồn tại. Nếu database đích đã chạy các migration cũ, dùng luồng nâng cấp Prisma của repo và áp dụng phần bật RLS, thu hồi quyền ở cuối file 01 trước khi mở quyền truy cập.
 
+## Hai bộ dữ liệu mẫu
+
+[vcraft-full.sql](vcraft-full.sql) là bản cài một file, gồm cả bảng lẫn dữ liệu, dùng thay cho file 01 và 02. Hai bộ dùng chung mã `bt-product-*` nhưng **khác dữ liệu**, nên chỉ cài một trong hai:
+
+| Bộ                                        | Sản phẩm (công khai) | Đơn   |
+| ----------------------------------------- | -------------------- | ----- |
+| `vcraft-full.sql`                         | 792 (632)            | 1.440 |
+| `01-schema.sql` + `02-bat-trang-data.sql` | 576 (456)            | 720   |
+
+Cùng một mã có thể là men khác nhau ở hai bộ. `npm run deploy:sample` chọn ảnh theo tên đang lưu trong database, nên chạy đúng với cả hai. `03-verify.sql` và các số bên dưới ứng với bộ 01 + 02.
+
 ## Dữ liệu cho buổi demo
 
 Mốc mô phỏng là ngày 24/11/2026. Có 1 ban quản lý, 24 chủ xưởng và 240 người mua. Trong 24 xưởng có 20 xưởng đã duyệt, 2 đang chờ, 1 bị khóa và 1 bị từ chối. Tên người, tọa độ ghim, lịch sử xưởng, giá VND và giao dịch đều được tạo cho bài tập. Email dùng miền dành cho thử nghiệm; tài khoản mẫu có passwordHash bằng NULL. Người dùng thử luồng đăng nhập tự đăng ký qua ứng dụng. Tài khoản quản trị thực tế được cấp riêng theo quy trình của nhóm.
 
 Danh mục gồm trà cụ, đồ bàn ăn, bình hoa, cốc và tách, gốm trang trí, chậu cây, đồ gia dụng. Mỗi lô có sáu mốc từ luyện đất đến phân loại thành phẩm. Có thể mở `/artisan/bat-trang-01` và `/trace/BT-2025-01-010-1`. Đơn đã chốt được chia cho hai xưởng theo tỷ lệ 2/3 và 1/3. Đơn đang sản xuất có tiến độ dở dang, đơn đã giao có đủ sản lượng.
 
-Ảnh và chứng nhận cần file thật. Các mảng ảnh ban đầu rỗng; tải ảnh qua chức năng upload của ứng dụng để tạo metadata và thumbnail hợp lệ. Phiên đăng nhập và bộ đếm giới hạn đăng nhập được sinh bởi lưu lượng thật. Supabase ở đây lưu PostgreSQL; backend ảnh hiện tại vẫn cần volume bền vững theo README chính.
+Sản phẩm, công đoạn và chứng nhận mẫu trỏ tới ảnh minh họa có sẵn trong `public/images`. Ảnh thêm mới thì tải qua chức năng upload của ứng dụng để tạo metadata và thumbnail hợp lệ. Phiên đăng nhập và bộ đếm giới hạn đăng nhập được sinh bởi lưu lượng thật. Supabase ở đây lưu PostgreSQL; backend ảnh hiện tại vẫn cần volume bền vững theo README chính.

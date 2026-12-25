@@ -323,7 +323,7 @@ SELECT 'bt-shop-'||n,'bt-artisan-'||n,(SELECT id FROM "CraftVillage" WHERE slug=
 CREATE TEMP TABLE bt_products ON COMMIT DROP AS
 SELECT w.n AS workshop,c.k, v, format('bt-product-%s-%s-%s',w.n,c.k,v) AS id,
  c.category,c.item||' · '|| (ARRAY['men lam','men ngọc','men nâu','men trắng ngà','men rạn','men tro'])[(w.n+c.k+v)%6+1] AS title,
- '/images/san-pham/'||c.image||'-'||(ARRAY['xanh','xanh','nau','trang','trang','nau'])[(w.n+c.k+v*3)%6+1]||'.jpg' AS image,
+ '/images/san-pham/'||c.image||'-'||(ARRAY['xanh','xanh','nau','trang','trang','nau'])[(w.n+c.k+v)%6+1]||'.jpg' AS image,
  c.detail,c.price+(w.n%4)*5000+v*10000 AS price, w.approval='APPROVED' AND (w.n+c.k+v)%17<>0 AS published
 FROM bt_workshops w CROSS JOIN bt_catalog c CROSS JOIN generate_series(0,3) v
 WHERE (w.n+c.k)%7<>0 AND (

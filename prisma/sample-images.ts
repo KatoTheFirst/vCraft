@@ -1,6 +1,6 @@
-// Which picture belongs to which row of the "bt-*" sample data
-// (supabase/02-bat-trang-data.sql). That file repeats the same mapping in SQL;
-// tests/edge/sample.test.ts fails when the two differ.
+// Which picture belongs to which row of the "bt-*" sample data. Both sample sets
+// (supabase/vcraft-full.sql and supabase/02-bat-trang-data.sql) repeat this
+// mapping in SQL; tests/edge/sample.test.ts fails when they differ.
 export const productTypes: Record<string, string> = {
   "Ấm trà quai mây": "am-tra-quai-may",
   "Bát cơm chân cao": "bat-com-chan-cao",

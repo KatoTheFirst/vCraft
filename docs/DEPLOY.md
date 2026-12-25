@@ -23,6 +23,7 @@ Cần: Docker Desktop đang chạy, `npm install` đã chạy, file `.env` local
    ```
 
 8. Khi deploy xong: `npm run smoke -- https://vcraft-web.netlify.app`.
+9. `npm run deploy:sample -- https://vcraft-web.netlify.app` — thêm ảnh và nội dung mới cho dữ liệu mẫu cũ (sản phẩm `bt-product-*`). Phải chạy sau khi web đã deploy, vì ảnh nằm trong bản web. In số dòng sẽ đổi rồi hỏi `DONGY`; dòng đã có người sửa được giữ nguyên, chạy lại không đổi gì.
 
 ## Phần của Đạt
 
