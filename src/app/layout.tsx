@@ -1,8 +1,11 @@
 import { Suspense, type ReactNode } from "react";
 import { NavProgress } from "@/components/nav-progress";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import "./fonts.css";
 import "./base.css";
-export const metadata = { title: "vCraft · Làng gốm Bát Tràng" };
+export const metadata = {
+  title: { default: "vCraft · Làng gốm Bát Tràng", template: "%s · vCraft" },
+};
 export default async function RootLayout({
   children,
 }: {

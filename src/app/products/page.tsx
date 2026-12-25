@@ -155,7 +155,7 @@ function Layout({
   ] as const;
   return (
     <div className="bg-peach p-4 md:p-6">
-      <h1 className="mt-0 font-sans text-xl text-brand">
+      <h1 className="mt-0 text-xl text-brand">
         {query.q
           ? `Kết quả cho “${query.q}”`
           : workshop
@@ -250,6 +250,7 @@ async function Workshops({ query }: { query: CatalogQuery }) {
     </>
   );
 }
+export const metadata = { title: "Sản phẩm" };
 export default async function ProductsPage({
   searchParams,
 }: PageProps<"/products">) {

@@ -5,6 +5,7 @@ import { formatVnd } from "@/lib/format";
 import { afterReleases } from "@/services/escrow";
 import { workshopStats } from "@/services/stats";
 import { requireArtisan } from "./guard";
+export const metadata = { title: "Doanh số" };
 export default async function SalesPage() {
   const user = await requireArtisan();
   const { profile } = user;

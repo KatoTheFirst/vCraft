@@ -3,6 +3,7 @@ import { publicBatch } from "@/services/catalog";
 import { verifyTrace } from "@/services/qr";
 import { InvalidStamp, TraceView } from "@/components/trace-view";
 import { batchCode } from "@/validations/production";
+export const metadata = { title: "Truy xuất nguồn gốc" };
 // B.3 landing page for signed QR stamps.
 export default async function SignedTrace({
   params,

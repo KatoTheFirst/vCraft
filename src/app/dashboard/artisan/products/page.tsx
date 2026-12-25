@@ -3,6 +3,7 @@ import { ownProducts } from "@/services/production";
 import { db } from "@/lib/db";
 import { requireArtisan } from "../guard";
 import { canFulfil, canTakeOrders } from "@/lib/workshop-access";
+export const metadata = { title: "Sản phẩm & nhật ký" };
 export default async function ProductsPage() {
   const user = await requireArtisan();
   if (!user.profile || !canFulfil(user.profile.approval))

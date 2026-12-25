@@ -7,6 +7,7 @@ import { listQuotes } from "@/services/quotations";
 import { afterReleases } from "@/services/escrow";
 import { PaymentForm } from "@/components/payment-form";
 import { requireBuyer } from "../../../guard";
+export const metadata = { title: "Thanh toán mô phỏng" };
 export default async function PaymentPage({
   params,
 }: PageProps<"/dashboard/buyer/orders/[id]/payment">) {

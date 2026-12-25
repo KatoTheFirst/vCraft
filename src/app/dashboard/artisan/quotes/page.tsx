@@ -6,6 +6,7 @@ import { pageNumber } from "@/validations/quotation";
 import { QuoteBoard } from "@/components/quote-board";
 import { requireArtisan } from "../guard";
 import { canFulfil, canTakeOrders } from "@/lib/workshop-access";
+export const metadata = { title: "Yêu cầu báo giá" };
 export default async function QuotesPage({
   searchParams,
 }: PageProps<"/dashboard/artisan/quotes">) {

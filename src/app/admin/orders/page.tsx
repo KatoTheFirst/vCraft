@@ -123,6 +123,7 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
     </li>
   );
 }
+export const metadata = { title: "Quản lý đơn hàng" };
 export default async function AdminOrders({
   searchParams,
 }: PageProps<"/admin/orders">) {

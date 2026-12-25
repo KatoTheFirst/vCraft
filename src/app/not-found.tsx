@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Không tìm thấy trang · vCraft" };
+export const metadata = { title: "Không tìm thấy trang" };
 
 // Used by every notFound() and unmatched URL; header and footer come from the root layout.
 export default function NotFound() {

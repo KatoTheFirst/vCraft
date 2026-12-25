@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { Problem } from "@/lib/endpoint";
 import { readNews } from "@/services/news-admin";
 import { requireAdmin } from "../../guard";
+export const metadata = { title: "Sửa tin" };
 export default async function EditArticlePage({
   params,
 }: PageProps<"/admin/news/[id]">) {

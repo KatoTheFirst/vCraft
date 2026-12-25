@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { categoryLabel } from "@/lib/news";
 import { listAllNews } from "@/services/news-admin";
 import { requireAdmin } from "../guard";
+export const metadata = { title: "Quản lý tin tức" };
 export default async function AdminNewsPage({
   searchParams,
 }: PageProps<"/admin/news">) {

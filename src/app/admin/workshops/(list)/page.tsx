@@ -8,6 +8,7 @@ import { WorkshopReviewList } from "@/components/workshop-review";
 import { statusLabel } from "@/components/review-format";
 import { requireAdmin } from "../../guard";
 const registeredStatuses: string[] = approvals.filter((a) => a !== "PENDING");
+export const metadata = { title: "Quản lý nghệ nhân" };
 export default async function Workshops({
   searchParams,
 }: PageProps<"/admin/workshops">) {

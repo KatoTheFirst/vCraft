@@ -5,6 +5,7 @@ import { afterReleases } from "@/services/escrow";
 import { draftPrefill, listQuotes } from "@/services/quotations";
 import { pageNumber } from "@/validations/quotation";
 import { QuoteBoard } from "@/components/quote-board";
+export const metadata = { title: "Yêu cầu báo giá" };
 export default async function Quotes({
   searchParams,
 }: {

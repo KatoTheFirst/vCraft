@@ -8,6 +8,7 @@ import { OpenInMaps } from "@/components/open-in-maps";
 import { ReviewPanel } from "@/components/workshop-review";
 import { dateVN, statusLabel } from "@/components/review-format";
 import { requireAdmin } from "../../guard";
+export const metadata = { title: "Hồ sơ xưởng" };
 export default async function WorkshopReview({
   params,
 }: PageProps<"/admin/workshops/[id]">) {

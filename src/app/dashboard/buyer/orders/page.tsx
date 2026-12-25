@@ -6,6 +6,7 @@ import { afterReleases } from "@/services/escrow";
 import { listQuotes } from "@/services/quotations";
 import { pageNumber } from "@/validations/quotation";
 import { requireBuyer } from "../guard";
+export const metadata = { title: "Đơn hàng" };
 export default async function BuyerOrders({
   searchParams,
 }: {

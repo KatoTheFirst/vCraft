@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { monthOf, recentMonths } from "../../src/lib/quote-states";
 import { returnPath } from "../../src/lib/return-path";
 import {
+  base,
   client,
   newAdmin,
   newUser,
@@ -19,9 +20,16 @@ test("months are counted in Vietnam time", () => {
   assert.deepEqual(recentMonths(now, 3), ["2026-11", "2026-12", "2027-01"]);
   assert.equal(monthOf(now), "2027-01");
 });
-test("login only returns to the quote form", () => {
-  const ok = "/dashboard/buyer/quotes?category=" + encodeURIComponent("Trà cụ");
-  assert.equal(returnPath(ok), ok);
+test("login only returns to the quote form or a public page", () => {
+  for (const ok of [
+    "/dashboard/buyer/quotes?category=" + encodeURIComponent("Trà cụ"),
+    "/products?q=%C3%A1m+tr%C3%A0&page=2",
+    "/products/demo-sp-am-men-lam",
+    "/artisan/lam-giang",
+    "/map",
+    "/news",
+  ])
+    assert.equal(returnPath(ok), ok);
   for (const evil of [
     "//evil.test",
     "https://evil.test",
@@ -29,6 +37,11 @@ test("login only returns to the quote form", () => {
     "/dashboard/buyer/quotes?category=x&next=//evil",
     "/dashboard/buyer/quotes/../../x",
     "javascript:alert(1)",
+    "/products//evil.test",
+    "/products/../login",
+    "/products?next=https://evil.test",
+    "/login",
+    "/api/v1/auth/logout",
     ["/dashboard"],
     undefined,
   ])
@@ -128,4 +141,47 @@ test("product page offers one working quote button", { skip }, async () => {
   );
   assert.match(form.text, /<details open="">\s*<summary>Tạo yêu cầu mua sỉ/);
   assert.match(form.text, /<option value="Trà cụ" selected="">/);
+});
+
+test(
+  "signing in leads a customer back, the others to their pages",
+  { skip },
+  async () => {
+    const buyer = await newUser("BUYER");
+    const artisan = await newUser("ARTISAN", "APPROVED");
+    const admin = await newAdmin();
+    const to = async (c: typeof buyer.call, path: string) => {
+      const r = await c(path);
+      assert.equal(r.status, 307, path);
+      return new URL(r.location!, base).pathname;
+    };
+    const next = "?next=" + encodeURIComponent("/products/abc");
+    for (const page of ["/login", "/register"]) {
+      assert.equal(await to(buyer.call, page), "/");
+      assert.equal(await to(buyer.call, page + next), "/products/abc");
+      assert.equal(await to(buyer.call, page + "?next=//evil.test"), "/");
+      assert.equal(await to(artisan.call, page + next), "/dashboard/artisan");
+      assert.equal(await to(admin.call, page + next), "/dashboard/admin");
+      assert.equal((await client()(page + next)).status, 200);
+    }
+  },
+);
+test("every page names itself in its tab", { skip }, async () => {
+  const buyer = await newUser("BUYER");
+  const admin = await newAdmin();
+  const anon = client();
+  const owner = await newUser("ARTISAN", "APPROVED");
+  const item = product();
+  const pid = (await listProduct(owner.call, item)).json.data.id as string;
+  for (const [c, path, title] of [
+    [anon, "/", "vCraft · Làng gốm Bát Tràng"],
+    [anon, "/products", "Sản phẩm · vCraft"],
+    [anon, "/products/" + pid, item.name + " · vCraft"],
+    [anon, "/news", "Tin tức cộng đồng · vCraft"],
+    [anon, "/map", "Bản đồ xưởng · vCraft"],
+    [anon, "/login", "Đăng nhập · vCraft"],
+    [buyer.call, "/dashboard/buyer/orders", "Đơn hàng · vCraft"],
+    [admin.call, "/admin/workshops", "Quản lý nghệ nhân · vCraft"],
+  ] as const)
+    assert.ok((await c(path)).text.includes(`<title>${title}</title>`), path);
 });

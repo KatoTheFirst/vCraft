@@ -64,9 +64,7 @@ export function MapDirectory({
   return (
     <div className="grid gap-4 bg-peach p-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="min-w-0 rounded-xl bg-white p-4">
-        <h1 className="mt-0 font-sans text-2xl text-brand">
-          Khám phá xưởng gốm
-        </h1>
+        <h1 className="mt-0 text-2xl text-brand">Khám phá xưởng gốm</h1>
         <label htmlFor="map-search">Tìm xưởng hoặc làng nghề</label>
         <input
           id="map-search"
