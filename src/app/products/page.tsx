@@ -65,7 +65,7 @@ function Filters({
       </details>
       <Form
         action="/products"
-        className="hidden rounded-xl bg-white p-4 peer-open:block peer-open:rounded-t-none peer-open:pt-0 lg:peer-open:pt-4 lg:block"
+        className="hidden rounded-xl bg-white p-4 peer-open:flow-root peer-open:rounded-t-none peer-open:pt-0 lg:peer-open:pt-4 lg:block"
       >
         <h2 className="mt-0 font-sans text-lg max-lg:hidden">Bộ lọc</h2>
         {query.view === "workshops" && (

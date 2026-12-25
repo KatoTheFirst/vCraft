@@ -137,6 +137,10 @@ test("the product filters are one button on a phone, also without JavaScript", a
 
     // The number counts what is filtered; a price range is one filter.
     await button.click();
+    // Button and form are one panel, without a gap between them.
+    const top = await button.locator("..").boundingBox();
+    const form = await search.locator("xpath=ancestor::form").boundingBox();
+    expect(Math.abs(top!.y + top!.height - form!.y)).toBeLessThan(1);
     await search.fill("ấm");
     await page.getByLabel("Trà cụ").check();
     await page.getByLabel("Giá từ").fill("1000");
