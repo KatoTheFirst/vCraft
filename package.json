@@ -21,6 +21,7 @@
     "deploy:check": "tsx scripts/deploy/check.ts",
     "deploy:db": "tsx scripts/deploy/db.ts",
     "deploy:seed": "tsx scripts/deploy/seed.ts",
+    "deploy:sample": "tsx scripts/deploy/sample.ts",
     "deploy:env": "tsx scripts/deploy/env.ts",
     "smoke": "tsx scripts/deploy/smoke.ts"
   },

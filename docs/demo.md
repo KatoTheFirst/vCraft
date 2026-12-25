@@ -31,7 +31,7 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 1. Đăng nhập admin → **Quản lý nghệ nhân**, tab "Chờ duyệt": Đồng Xanh. Mở chi tiết, xem ảnh chứng nhận.
 2. Bấm **Duyệt**: dòng đổi trạng thái không tải lại trang. Mở `/artisan/dong-xanh` (khi chưa duyệt là 404, sau duyệt là 200).
 3. Tab "Đã đăng ký" → lọc trạng thái tạm khóa → Nhà Tre: trang công khai `/artisan/nha-tre` đang 404; bấm **Mở khóa** thì xem được. (Muốn cho thấy xưởng bị khóa không tạo được sản phẩm thì đăng nhập Nhà Tre **trước** bước này.)
-4. **Tin tức**: menu **Tin tức** của Admin có 4 bài đã đăng (1 bài ghim), 1 bản nháp và 1 bài hẹn giờ. **Viết bài mới** → chọn phân loại, tải ảnh, **Xem trước**, chọn đăng ngay → **Lưu bài viết**; mở `/news` thấy bài. Bản nháp và bài hẹn giờ không hiện ở `/news`.
+4. **Tin tức**: menu **Tin tức** của Admin có 9 bài đã đăng (3 bài ghim), 1 bản nháp và 1 bài hẹn giờ. **Viết bài mới** → chọn phân loại, tải ảnh, **Xem trước**, chọn đăng ngay → **Lưu bài viết**; mở `/news` thấy bài. Bản nháp và bài hẹn giờ không hiện ở `/news`.
 
 ## Kịch bản 2 — Nghệ nhân tạo lô, in QR; người mua quét
 
@@ -60,11 +60,13 @@ Dùng hai xưởng Lam Giang (A) và men ngọc Sông Hồng (B) với đơn `de
 
 Cấm là không mở lại được: muốn diễn lại thì tạo lại DB demo.
 
-**Đơn dựng sẵn cho trang Đơn hàng của Admin:** `demo-bg-7` đã giao quá 7 ngày nên tự giải ngân khi có người mở trang đơn hàng, `demo-bg-8` có khiếu nại, `demo-bg-9` đơn chia đang giữ tiền, `demo-bg-10` quá hẹn chưa giao (kịch bản 5), `demo-bg-11` mới giao hôm qua, chờ xác nhận, `demo-bg-6` thuộc xưởng Gió Nồm (`nam.gionom.demo@example.test`, hiện không nhận đơn).
+**Đơn dựng sẵn cho trang Đơn hàng của Admin:** `demo-bg-7` đã giao quá 7 ngày nên tự giải ngân khi có người mở trang đơn hàng, `demo-bg-8` có khiếu nại, `demo-bg-9` đơn chia đang giữ tiền, `demo-bg-10` quá hẹn chưa giao (kịch bản 5), `demo-bg-11` mới giao hôm qua, chờ xác nhận, `demo-bg-12` giao đã 5 ngày, còn 2 ngày thì tự giải ngân (dòng đếm ngày hiện ở cả ba vai), `demo-bg-6` thuộc xưởng Gió Nồm (`nam.gionom.demo@example.test`, hiện không nhận đơn).
 
 Kịch bản này có test trình duyệt: `tests/browser/escrow.spec.ts`.
 
 ## Kịch bản 5 — Quá hẹn chưa giao (mô phỏng)
+
+Quy tắc tự giải ngân: đủ 7 ngày từ lúc xưởng báo giao (hoặc từ lúc trả tiền, nếu trả sau khi giao), khách không xác nhận và không khiếu nại. Hệ thống không có tác vụ chạy nền: việc này xảy ra khi có người mở trang đơn hàng hoặc doanh số.
 
 Dùng đơn dựng sẵn `demo-bg-10` (30 chậu men rạn, Lam Giang, đã trả, quá ngày hẹn 3 ngày).
 
@@ -84,7 +86,7 @@ Nếu trạng thái đổi sau khi admin mở trang (ví dụ xưởng vừa bá
 
 ## Giới hạn đã biết (nói trước)
 
-- **B.1:** Admin không chia đơn thay người mua.
+- **B.1:** Người mua tự chia; **Rẻ nhất** và **Xong sớm nhất** chỉ điền sẵn. Admin không chia thay, chỉ **Mời thêm xưởng** khi các xưởng đã chào chưa đủ số lượng, và xử lý khiếu nại.
 - **Xử lý xưởng:** “Hiện không nhận đơn” vẫn làm đơn cũ; “Tạm khóa” thì đơn đứng yên và tiền giữ nguyên (chưa sản xuất thì người mua **Chọn lại xưởng** được, kể cả đã trả); “Cấm” là vĩnh viễn, phần chưa giao được hoàn.
 - **Giữ tiền:** xưởng không giao thì người mua chỉ khiếu nại được sau ngày xưởng hẹn hoàn thành, và Ban quản lý quyết định; không tự hoàn. Không có cọc, giải ngân theo giai đoạn, phí sàn.
 - Chữ ký HMAC chống tem làm giả/sửa mã, **không chống sao chép nguyên một tem thật** dán lên hàng khác.

@@ -80,7 +80,7 @@ Select-String DEMO_PASSWORD .env
 | --- | --- | --- |
 | Quản trị | `admin.demo@example.test` | Trang tổng quan `/admin` |
 | Nghệ nhân | `quy.lamgiang.demo@example.test` | Trang doanh số của xưởng |
-| Người mua | `tuan.quaviet.demo@example.test` | Trang tài khoản |
+| Người mua | `tuan.quaviet.demo@example.test` | Trang chủ (hoặc trang đang xem dở) |
 
 Kịch bản trình diễn: [demo.md](demo.md).
 
@@ -98,6 +98,14 @@ npm run setup                # tạo lại từ đầu
 ```
 
 Sau khi tải mã mới (`git pull`): tắt ứng dụng, rồi `npm ci`, `npm run setup`, `npm run build`, `npm start`.
+
+Database đã có dữ liệu demo cũ thì `npm run setup` chỉ thêm dòng thiếu, không sửa dòng cũ. Muốn lấy cả ảnh, tin và câu chuyện mới cho dòng cũ:
+
+```powershell
+npm run deploy:sample -- --local
+```
+
+Lệnh in số dòng sẽ đổi rồi hỏi; gõ `DONGY` để làm, gõ gì khác là hủy. Dòng nào bạn đã tự sửa thì được giữ nguyên, chạy lại lần hai không đổi gì.
 
 Ảnh tải lên nằm trong thư mục `.vcraft-media`. Muốn làm sạch hẳn thì xóa cả thư mục này.
 

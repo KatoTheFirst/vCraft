@@ -12,25 +12,25 @@ SELECT ord::int AS n, name,
        || ' ' || (ARRAY['An','Hương','Phúc','Thảo'])[(ord-1)/6+1] AS owner,
        CASE WHEN ord<=20 THEN 'APPROVED' WHEN ord<=22 THEN 'PENDING'
             WHEN ord=23 THEN 'SUSPENDED' ELSE 'REJECTED' END::"Approval" AS approval
-FROM unnest(ARRAY['Lam Giang','Mộc Liên','Nâu Phù Sa','An Thổ','Sen Trắng','Ngọc Thủy',
+FROM unnest(ARRAY['Lam Khê','Mộc Liên','Nâu Phù Sa','An Thổ','Sen Trắng','Ngọc Thủy',
  'Vân Khói','Lửa Hồng','Mộc Nhiên','Hiên Gốm','Trà Vân','Sắc Đất',
  'Thanh Diệp','Mây Lam','Gốm Bên Sông','Hoa Đất','Liên Trì','Trúc Xanh',
  'Đất Mùa','Lò Tháng Ba','Sân Nắng','Vệt Men','Mộc Trầm','Lam Chiều']) WITH ORDINALITY AS w(name,ord);
 
-CREATE TEMP TABLE bt_catalog(k int PRIMARY KEY, category text, item text, detail text, price int) ON COMMIT DROP;
+CREATE TEMP TABLE bt_catalog(k int PRIMARY KEY, category text, item text, detail text, price int, image text) ON COMMIT DROP;
 INSERT INTO bt_catalog VALUES
- (1,'Trà cụ','Ấm trà quai mây','450 ml, lọc gốm liền thân',320000),
- (2,'Đồ bàn ăn','Bát cơm chân cao','đường kính 12 cm, lòng sâu',65000),
- (3,'Bình hoa','Bình hoa dáng tỏi','cao 24 cm, miệng loe nhẹ',390000),
- (4,'Cốc và tách','Cốc cà phê quai vuông','280 ml, miệng bo tròn',85000),
- (5,'Đồ bàn ăn','Đĩa bầu dục','dài 28 cm, vành thấp',145000),
- (6,'Trà cụ','Chén tống','220 ml, vòi rót vát tay',155000),
- (7,'Gốm trang trí','Lọ cắm một cành','cao 14 cm, cổ nhỏ',125000),
- (8,'Đồ bàn ăn','Tô phở miệng loe','đường kính 20 cm',135000),
- (9,'Chậu cây','Chậu bonsai chữ nhật','dài 26 cm, đáy có lỗ thoát nước',230000),
- (10,'Cốc và tách','Tách espresso kèm đĩa','80 ml, đĩa kê 11 cm',120000),
- (11,'Đồ gia dụng','Hũ đựng trà','300 g, nắp gốm vừa miệng',195000),
- (12,'Bình hoa','Bình vai ngang','cao 30 cm, vuốt tay hai đoạn',485000);
+ (1,'Trà cụ','Ấm trà quai mây','450 ml, lọc gốm liền thân',320000,'am-tra-quai-may'),
+ (2,'Đồ bàn ăn','Bát cơm chân cao','đường kính 12 cm, lòng sâu',65000,'bat-com-chan-cao'),
+ (3,'Bình hoa','Bình hoa dáng tỏi','cao 24 cm, miệng loe nhẹ',390000,'binh-hoa-dang-toi'),
+ (4,'Cốc và tách','Cốc cà phê quai vuông','280 ml, miệng bo tròn',85000,'coc-ca-phe-quai-vuong'),
+ (5,'Đồ bàn ăn','Đĩa bầu dục','dài 28 cm, vành thấp',145000,'dia-bau-duc'),
+ (6,'Trà cụ','Chén tống','220 ml, vòi rót vát tay',155000,'chen-tong'),
+ (7,'Gốm trang trí','Lọ cắm một cành','cao 14 cm, cổ nhỏ',125000,'lo-cam-mot-canh'),
+ (8,'Đồ bàn ăn','Tô phở miệng loe','đường kính 20 cm',135000,'to-pho-mieng-loe'),
+ (9,'Chậu cây','Chậu bonsai chữ nhật','dài 26 cm, đáy có lỗ thoát nước',230000,'chau-bonsai-chu-nhat'),
+ (10,'Cốc và tách','Tách espresso kèm đĩa','80 ml, đĩa kê 11 cm',120000,'tach-espresso-kem-dia'),
+ (11,'Đồ gia dụng','Hũ đựng trà','300 g, nắp gốm vừa miệng',195000,'hu-dung-tra'),
+ (12,'Bình hoa','Bình vai ngang','cao 30 cm, vuốt tay hai đoạn',485000,'binh-vai-ngang');
 
 INSERT INTO "CraftVillage"(id,slug,name) VALUES ('bt-village','bat-trang','Làng gốm Bát Tràng')
 ON CONFLICT (slug) DO NOTHING;
@@ -47,7 +47,7 @@ SELECT 'bt-buyer-'||n,'khach.'||n||'@bat-trang.example.test',
  'BUYER','2024-08-01'::date+n,'2024-08-01'::date+n FROM generate_series(1,240) n;
 
 INSERT INTO "ArtisanProfile"(id,"userId","villageId",slug,name,approval,"reviewedById","reviewedAt",
- "familyHistory",story,latitude,longitude,"isOpen","createdAt","updatedAt")
+ "familyHistory",story,latitude,longitude,"isOpen",certificates,"createdAt","updatedAt")
 SELECT 'bt-shop-'||n,'bt-artisan-'||n,(SELECT id FROM "CraftVillage" WHERE slug='bat-trang'),
  'bat-trang-'||lpad(n::text,2,'0'),'Xưởng '||name,approval,
  CASE WHEN approval<>'PENDING' THEN 'bt-admin' END,
@@ -58,16 +58,19 @@ SELECT 'bt-shop-'||n,'bt-artisan-'||n,(SELECT id FROM "CraftVillage" WHERE slug=
  'Khách ghé xưởng có thể quan sát nghệ nhân vẽ nét đầu tiên lên xương gốm.',
  'Xưởng lưu lại mẫu men của từng mẻ nung để đối chiếu khi khách đặt lại.'])[(n-1)%4+1],
  20.9738+(n%6)*0.00071+(n%3)*0.00008,105.9098+(n/6)*0.00107+(n%5)*0.00021,
- approval='APPROVED' AND n%4<>0,'2024-02-01'::date+n,'2024-04-01'::date+n FROM bt_workshops;
+ approval='APPROVED' AND n%4<>0,
+ -- Ảnh vẽ sẵn, ghi rõ "Minh họa" trong ảnh.
+ CASE WHEN approval='APPROVED' THEN ARRAY['/images/chung-nhan/mau.jpg'] ELSE '{}' END,'2024-02-01'::date+n,'2024-04-01'::date+n FROM bt_workshops;
 
 CREATE TEMP TABLE bt_products ON COMMIT DROP AS
 SELECT w.n AS workshop,c.k, v, format('bt-product-%s-%s-%s',w.n,c.k,v) AS id,
  c.category,c.item||' · '|| (ARRAY['men lam','men ngọc','men nâu','men trắng ngà','men rạn','men tro'])[(w.n+c.k+v*3)%6+1] AS title,
+ '/images/san-pham/'||c.image||'-'||(ARRAY['xanh','xanh','nau','trang','trang','nau'])[(w.n+c.k+v*3)%6+1]||'.jpg' AS image,
  c.detail,c.price+(w.n%4)*5000+v*10000 AS price, w.approval='APPROVED' AND (w.n+c.k+v)%17<>0 AS published
 FROM bt_workshops w CROSS JOIN bt_catalog c CROSS JOIN generate_series(0,1) v;
-INSERT INTO "Product"(id,"artisanId",name,category,story,price,published,"createdAt","updatedAt")
+INSERT INTO "Product"(id,"artisanId",name,category,story,price,images,published,"createdAt","updatedAt")
 SELECT id,'bt-shop-'||workshop,title,category,detail||'. Hoàn thiện theo từng mẻ nhỏ tại '||w.name||'.',
- price,published,'2024-06-01'::date+k,'2025-01-01'::date+k FROM bt_products p JOIN bt_workshops w ON w.n=p.workshop;
+ price,ARRAY[image],published,'2024-06-01'::date+k,'2025-01-01'::date+k FROM bt_products p JOIN bt_workshops w ON w.n=p.workshop;
 
 CREATE TEMP TABLE bt_batches ON COMMIT DROP AS
 SELECT p.id AS product,format('bt-batch-%s-%s-%s-%s',workshop,k,v,b) AS id,
@@ -76,10 +79,10 @@ SELECT p.id AS product,format('bt-batch-%s-%s-%s-%s',workshop,k,v,b) AS id,
  24+12*((workshop+k+b)%8) AS quantity FROM bt_products p CROSS JOIN generate_series(1,3) b WHERE published;
 INSERT INTO "ProductionBatch"(id,"productId",code,quantity,"qrIssuedAt","createdAt","updatedAt")
 SELECT id,product,code,quantity,started+interval '13 days',started,started+interval '13 days' FROM bt_batches;
-INSERT INTO "ProductionLog"(id,"batchId","occurredAt",title)
-SELECT b.id||'-step-'||i,b.id,started+d*interval '1 day',stage FROM bt_batches b
-CROSS JOIN (VALUES(1,0,'Lọc và luyện đất'),(2,1,'Tạo hình và sửa chân'),(3,5,'Phơi khô và kiểm tra phôi'),
- (4,7,'Trang trí và phủ men'),(5,10,'Xếp lò và nung'),(6,13,'Ra lò, phân loại thành phẩm')) s(i,d,stage);
+INSERT INTO "ProductionLog"(id,"batchId","occurredAt",title,images)
+SELECT b.id||'-step-'||i,b.id,started+d*interval '1 day',stage,ARRAY['/images/cong-doan/'||photo||'.jpg'] FROM bt_batches b
+CROSS JOIN (VALUES(1,0,'Lọc và luyện đất','luyen-dat'),(2,1,'Tạo hình và sửa chân','tao-hinh'),(3,5,'Phơi khô và kiểm tra phôi','phoi-kho'),
+ (4,7,'Trang trí và phủ men','trang-tri'),(5,10,'Xếp lò và nung','xep-lo'),(6,13,'Ra lò, phân loại thành phẩm','ra-lo')) s(i,d,stage,photo);
 
 CREATE TEMP TABLE bt_orders ON COMMIT DROP AS
 SELECT n, 'bt-order-'||n AS id, 1+(n-1)%12 AS k, 120+60*(n%24) AS qty,
@@ -112,7 +115,7 @@ UPDATE "QuoteRequest" q SET "updatedAt"=o.opened+o.phase*interval '5 days'
 FROM bt_orders o WHERE q.id=o.id;
 
 INSERT INTO "CommunityNews"(id,"authorId",title,content,pinned,"publishedAt","createdAt","updatedAt")
-SELECT 'bt-news-'||n,'bt-admin',topic||' · tháng '||to_char(day,'MM/YYYY'),body,n=48,
+SELECT 'bt-news-'||n,'bt-admin',topic||' · tháng '||to_char(day,'MM/YYYY'),body,false,
  CASE WHEN n%13<>0 THEN day END,day,day
 FROM generate_series(1,48) n
 CROSS JOIN LATERAL (SELECT date '2025-01-05'+((n-1)/4)*30+((n-1)%4)*6 AS day) t
