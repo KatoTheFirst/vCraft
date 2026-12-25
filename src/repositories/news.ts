@@ -1,56 +1,62 @@
 import type { NewsCategory, PrismaClient } from "@prisma/client";
+import { matches } from "@/lib/plain";
 type Client = Pick<PrismaClient, "communityNews">;
 export const publishedNewsWhere = (now = new Date()) => ({
   publishedAt: { not: null, lte: now },
 });
+const card = {
+  id: true,
+  title: true,
+  content: true,
+  imageUrl: true,
+  category: true,
+  pinned: true,
+  publishedAt: true,
+  createdAt: true,
+  updatedAt: true,
+  author: { select: { name: true } },
+} as const;
+const newestFirst = [
+  { pinned: "desc" as const },
+  { publishedAt: "desc" as const },
+  { id: "asc" as const },
+];
 export function recentNews(
   client: Client,
   query = "",
   limit = 10,
   category?: NewsCategory,
 ) {
-  const literal = query.replace(/[\\%_]/g, (c) => "\\" + c);
   return client.communityNews.findMany({
     where: {
       ...publishedNewsWhere(),
       ...(category && { category }),
-      ...(query && {
-        OR: [
-          { title: { contains: literal, mode: "insensitive" as const } },
-          { content: { contains: literal, mode: "insensitive" as const } },
-        ],
-      }),
+      ...(query && matches(query)),
     },
-    orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }, { id: "asc" }],
+    orderBy: newestFirst,
     take: Math.min(10, Math.max(1, limit)),
-    select: {
-      id: true,
-      title: true,
-      content: true,
-      imageUrl: true,
-      category: true,
-      pinned: true,
-      publishedAt: true,
-      createdAt: true,
-      updatedAt: true,
-      author: { select: { name: true } },
-    },
+    select: card,
   });
+}
+export const NEWS_PAGE_SIZE = 10;
+// Every published article with the phrase, page by page (A8).
+export async function searchNews(client: Client, query: string, page: number) {
+  const where = { ...publishedNewsWhere(), ...matches(query) };
+  const [total, items] = await Promise.all([
+    client.communityNews.count({ where }),
+    client.communityNews.findMany({
+      where,
+      orderBy: newestFirst,
+      skip: (page - 1) * NEWS_PAGE_SIZE,
+      take: NEWS_PAGE_SIZE,
+      select: card,
+    }),
+  ]);
+  return { total, items };
 }
 export function newsDetail(client: Client, id: string) {
   return client.communityNews.findFirst({
     where: { id, ...publishedNewsWhere() },
-    select: {
-      id: true,
-      title: true,
-      content: true,
-      imageUrl: true,
-      category: true,
-      pinned: true,
-      publishedAt: true,
-      createdAt: true,
-      updatedAt: true,
-      author: { select: { name: true } },
-    },
+    select: card,
   });
 }

@@ -1,5 +1,6 @@
 import type { Approval, Prisma, PrismaClient, Role } from "@prisma/client";
 import { Problem } from "@/lib/endpoint";
+import { matches } from "@/lib/plain";
 import { authorize } from "@/lib/policy";
 import { listQuery, review, transitions } from "@/validations/moderation";
 import { statusLabel } from "@/components/review-format";
@@ -67,16 +68,16 @@ export async function listWorkshops(
   // The dashboard's registered view includes every non-pending status.
   // The public API keeps its original single-status behavior by default.
   const allRegistered = registeredView && raw.status === "ALL";
-  // Prisma hands `contains` to ILIKE as is: escape its wildcards so "%" or
-  // "_" match themselves instead of every row.
-  const literal = q.replace(/[\\%_]/g, (c) => "\\" + c);
   const search = q
     ? {
         OR: [
-          { name: { contains: literal, mode: "insensitive" as const } },
+          matches(q),
           {
             user: {
-              email: { contains: literal, mode: "insensitive" as const },
+              email: {
+                contains: q.replace(/[\\%_]/g, (c) => "\\" + c),
+                mode: "insensitive" as const,
+              },
             },
           },
         ],

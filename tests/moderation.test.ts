@@ -301,7 +301,7 @@ test("search treats %, _ and \\ literally and ignores a NUL query", async () => 
   await listWorkshops(client, admin, { q: String.raw`50%_off\x` });
   const or = (updates[0] as unknown as { where: { OR: unknown[] } }).where.OR;
   assert.deepEqual(or, [
-    { name: { contains: String.raw`50\%\_off\\x`, mode: "insensitive" } },
+    { searchText: { contains: String.raw`50\%\_off\\x` } },
     {
       user: {
         email: { contains: String.raw`50\%\_off\\x`, mode: "insensitive" },

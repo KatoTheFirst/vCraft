@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { matches } from "@/lib/plain";
 import { publicProductWhere } from "@/services/visibility";
 import { PAGE_SIZE, type CatalogQuery } from "@/validations/catalog";
 
@@ -14,16 +15,15 @@ export const inCategory = (category: string): Prisma.ProductWhereInput => ({
   OR: [{ category }, { extraCategories: { has: category } }],
 });
 export function catalogWhere(query: CatalogQuery): Prisma.ProductWhereInput {
-  const literal = query.q.replace(/[\\%_]/g, (character) => "\\" + character);
   return {
     ...publicProductWhere,
     ...(query.category && { AND: [inCategory(query.category)] }),
     price: { gte: query.min, lte: query.max },
+    ...(query.workshop && {
+      artisan: { ...publicProductWhere.artisan, slug: query.workshop },
+    }),
     ...(query.q && {
-      OR: [
-        { name: { contains: literal, mode: "insensitive" } },
-        { artisan: { name: { contains: literal, mode: "insensitive" } } },
-      ],
+      OR: [matches(query.q), { artisan: matches(query.q) }],
     }),
   };
 }
@@ -69,6 +69,41 @@ export async function searchProducts(db: ReadProducts, query: CatalogQuery) {
       }),
   );
   return { total, page, items: rows.map(textPrice) };
+}
+// A27: the workshops behind a search, with how many of their products match it.
+// shortcut: all of them on one page; a village has dozens, not thousands.
+export async function workshopsWithProducts(
+  db: Pick<PrismaClient, "product" | "artisanProfile">,
+  query: CatalogQuery,
+) {
+  const where = catalogWhere(query);
+  const counts = await db.product.groupBy({
+    by: ["artisanId"],
+    where,
+    _count: { _all: true },
+  });
+  const workshops = await db.artisanProfile.findMany({
+    where: { id: { in: counts.map((c) => c.artisanId) } },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      images: true,
+      // Stands in for a workshop that has no photo of its own.
+      products: {
+        where: { ...where, images: { isEmpty: false } },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: 1,
+        select: { images: true },
+      },
+    },
+  });
+  return workshops.map(({ id, images, products, ...w }) => ({
+    ...w,
+    image: images[0] ?? products[0]?.images[0],
+    products: counts.find((c) => c.artisanId === id)!._count._all,
+  }));
 }
 export async function relatedProducts(
   db: Pick<PrismaClient, "product">,

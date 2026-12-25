@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import Form from "next/form";
 import Link from "next/link";
 import { Search } from "lucide-react";
-export function NewsSearch() {
-  const [query, setQuery] = useState("");
+// Typing shows quick matches; Enter or the button lists every one (?q=).
+export function NewsSearch({ initial = "" }: { initial?: string }) {
+  const [query, setQuery] = useState(initial);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<{ id: string; title: string }[]>([]);
   const [status, setStatus] = useState("");
@@ -42,17 +44,29 @@ export function NewsSearch() {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <div className="flex items-center gap-2 rounded-xl border border-clay bg-white px-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#b5651d]">
-        <Search size={20} className="shrink-0" aria-hidden="true" />
+      <Form
+        action="/news"
+        role="search"
+        className="relative flex max-w-none items-stretch gap-2"
+        onSubmit={() => setOpen(false)}
+      >
+        {/* The field itself fills the box, icon included: a click anywhere in it
+            puts the caret where it belongs (A7). */}
+        <Search
+          size={20}
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
+          aria-hidden="true"
+        />
         <input
           id="news-search"
+          name="q"
           aria-label="Tìm tin tức"
           type="search"
           maxLength={120}
           value={query}
           aria-controls="news-search-results"
           placeholder="Nhập từ khóa trong tiêu đề hoặc nội dung…"
-          className="min-w-0 flex-1 border-0! bg-transparent! focus:outline-none!"
+          className="m-0! min-w-0 flex-1 rounded-xl! pl-10!"
           onFocus={() => setOpen(true)}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -61,7 +75,8 @@ export function NewsSearch() {
             setOpen(true);
           }}
         />
-      </div>
+        <button className="shrink-0">Tìm</button>
+      </Form>
       {open && !!query.trim() && (
         <div
           id="news-search-results"
@@ -82,6 +97,14 @@ export function NewsSearch() {
               </li>
             ))}
           </ul>
+          {items.length > 0 && (
+            <Link
+              href={"/news?q=" + encodeURIComponent(query.trim())}
+              className="block p-3 font-bold"
+            >
+              Xem mọi tin có “{query.trim()}”
+            </Link>
+          )}
         </div>
       )}
     </div>

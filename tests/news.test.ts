@@ -31,10 +31,8 @@ test("news search is bounded, literal, case-insensitive and stably sorted", asyn
     { publishedAt: "desc" },
     { id: "asc" },
   ]);
-  assert.deepEqual(args?.where?.OR, [
-    { title: { contains: "gốm\\%\\_", mode: "insensitive" } },
-    { content: { contains: "gốm\\%\\_", mode: "insensitive" } },
-  ]);
+  // searchText holds title and content without accents, lower case.
+  assert.deepEqual(args?.where?.searchText, { contains: "gom\\%\\_" });
   assert.ok(args?.where?.publishedAt);
   assert.equal(args?.select?.imageUrl, true);
 });

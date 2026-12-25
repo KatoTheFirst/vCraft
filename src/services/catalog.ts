@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { matches } from "@/lib/plain";
 import { VillageRepository } from "@/repositories/villages";
 import {
   publicProductWhere,
@@ -8,6 +9,7 @@ import {
 } from "./visibility";
 import {
   searchProducts,
+  workshopsWithProducts,
   relatedProducts,
   artisanProducts,
 } from "@/repositories/products";
@@ -16,15 +18,22 @@ import { takingApprovals } from "../lib/workshop-access";
 
 export const publicProducts = (query: CatalogQuery) =>
   searchProducts(db, query);
+export const publicWorkshops = (query: CatalogQuery) =>
+  workshopsWithProducts(db, query);
+// The name behind the ?workshop= filter; null when there is no such workshop.
+export const workshopName = (slug: string) =>
+  db.artisanProfile.findFirst({
+    where: { slug, ...visible },
+    select: { name: true },
+  });
 
 // Type-ahead for the search boxes: products, and workshops by their own name or
 // their craft village. Same visibility rule as the pages they link to.
 export async function suggest(q: string) {
-  const contains = q.replace(/[\\%_]/g, (c) => "\\" + c);
-  const match = { contains, mode: "insensitive" as const };
+  const match = matches(q);
   const [products, workshops] = await Promise.all([
     db.product.findMany({
-      where: { ...publicProductWhere, name: match },
+      where: { ...publicProductWhere, ...match },
       orderBy: [{ name: "asc" }, { id: "asc" }],
       take: 5,
       select: { id: true, name: true },
@@ -32,7 +41,7 @@ export async function suggest(q: string) {
     db.artisanProfile.findMany({
       where: {
         ...visible,
-        OR: [{ name: match }, { village: { name: match } }],
+        OR: [match, { village: match }],
       },
       orderBy: [{ name: "asc" }, { id: "asc" }],
       take: 5,

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { client, newUser, prisma, product, skip } from "./helpers";
+import { client, newUser, prisma, product, skip, listProduct } from "./helpers";
 const INVALID = "Bộ lọc không hợp lệ";
 const raw = [/<script>alert\(1\)<\/script>/i, /<img src=x onerror/i];
 const tagOf = () => "cat" + randomUUID().replace(/-/g, "").slice(0, 10);
@@ -15,14 +15,14 @@ test(
     const owner = await newUser("ARTISAN", "APPROVED");
     const tag = tagOf();
     const name = "Bình " + tag;
-    const created = await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product({
+    const created = await listProduct(
+      owner.call,
+      product({
         name,
         category: "Bình hoa",
         extraCategories: ["Trà cụ"],
       }),
-    });
+    );
     assert.equal(created.status, 201, created.text);
     const anon = client();
     const find = async (category: string) =>
@@ -46,10 +46,7 @@ test(
     const tag = tagOf();
     const mk = async (suffix: string, published: boolean) => {
       const name = `${suffix} ${tag}`;
-      const r = await owner.call("/api/v1/products", {
-        method: "POST",
-        json: product({ name, published }),
-      });
+      const r = await listProduct(owner.call, product({ name, published }));
       assert.equal(r.status, 201);
       return name;
     };
@@ -75,10 +72,7 @@ test(
     const owner = await newUser("ARTISAN", "APPROVED");
     const tag = tagOf();
     const name = "Chén " + tag;
-    await owner.call("/api/v1/products", {
-      method: "POST",
-      json: product({ name }),
-    });
+    await listProduct(owner.call, product({ name }));
     const anon = client();
     // The newest product would be on page 1 if "%" or "_" acted as wildcards.
     for (const q of [
@@ -125,7 +119,8 @@ test(
       ["page=99999999999999999999", true],
       ["min=0&max=0", false],
       ["min=100&max=500", false],
-      ["min=500&max=100", true],
+      // A wrong price order has its own message: tests/edge/search.test.ts.
+      ["min=500&max=100", false],
       ["min=-5", true],
       ["max=1.5", true],
       ["min=abc", true],
@@ -172,10 +167,10 @@ test(
     const owner = await newUser("ARTISAN", "APPROVED");
     const tag = tagOf();
     for (const price of [900, 1000, 2500])
-      await owner.call("/api/v1/products", {
-        method: "POST",
-        json: product({ name: `Giá ${price} ${tag}`, price }),
-      });
+      await listProduct(
+        owner.call,
+        product({ name: `Giá ${price} ${tag}`, price }),
+      );
     const anon = client();
     const order = async (qs: string) => {
       const html = (await anon(list(`q=${tag}&${qs}`))).text;
