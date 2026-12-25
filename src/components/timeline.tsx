@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format";
-import Image from "next/image";
+import { Photo } from "./photo";
 export const vnDate = formatDate;
 // Logs arrive already ordered by occurredAt; the index is the step number.
 export function Timeline({
@@ -32,11 +32,11 @@ export function Timeline({
               <div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-[0.6rem] md:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] [&_img]:block [&_img]:w-full [&_img]:h-auto [&_img]:aspect-4/3 [&_img]:object-cover [&_img]:rounded-[0.3rem]">
                 {log.images.map((url, j) => (
                   <a key={url} href={url}>
-                    <Image
-                      unoptimized
+                    <Photo
+                      sizes="(min-width: 768px) 200px, 45vw"
                       width={320}
                       height={240}
-                      src={url.replace(/\/web$/, "/thumb")}
+                      src={url}
                       alt={`${log.title} – ảnh minh chứng ${j + 1}`}
                     />
                   </a>

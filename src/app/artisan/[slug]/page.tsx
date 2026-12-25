@@ -1,7 +1,8 @@
 import { ArtisanMap } from "@/components/maps/artisan-map";
-import { publicMapArtisans } from "@/services/maps";
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { Photo } from "@/components/photo";
+import Form from "next/form";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { publicArtisan, publicArtisanProducts } from "@/services/catalog";
@@ -29,16 +30,17 @@ export default async function Artisan({
   searchParams,
 }: PageProps<"/artisan/[slug]">) {
   const { slug } = await params;
-  const workshop = await publicArtisan(slug);
-  if (!workshop) notFound();
-  const mapArtisans = await publicMapArtisans(slug);
   const raw = await searchParams;
   const parsed = catalogQuery.safeParse({
     category: raw.category,
     page: raw.page,
   });
   const query = parsed.success ? parsed.data : catalogQuery.parse({});
-  const result = await publicArtisanProducts(slug, query.category, query.page);
+  const [workshop, result] = await Promise.all([
+    publicArtisan(slug),
+    publicArtisanProducts(slug, query.category, query.page),
+  ]);
+  if (!workshop) notFound();
   const latest = result.latest;
   const catalog = result.items;
   const base = `/artisan/${encodeURIComponent(slug)}`;
@@ -81,7 +83,7 @@ export default async function Artisan({
         <section>
           <h2 className={heading}>Câu chuyện của chúng tôi</h2>
           <div className="overflow-hidden rounded-xl bg-white">
-            <Image
+            <Photo
               src={workshop.images[0] || "/images/gom_bat_trang.jpeg"}
               alt={
                 workshop.images.length
@@ -90,7 +92,7 @@ export default async function Artisan({
               }
               width={1000}
               height={500}
-              unoptimized
+              sizes="(min-width: 1024px) 960px, 95vw"
               className="max-h-[28rem] w-full object-cover"
             />
             <div className="p-5 md:px-12">
@@ -124,12 +126,12 @@ export default async function Artisan({
                   <div className="grid grid-cols-2 gap-3">
                     {workshop.images.slice(1).map((url, i) => (
                       <a key={url} href={url}>
-                        <Image
+                        <Photo
                           src={url}
                           alt={`Hình ảnh xưởng ${i + 2}`}
                           width={400}
                           height={300}
-                          unoptimized
+                          sizes="(min-width: 1024px) 440px, 45vw"
                           className="w-full rounded-lg"
                         />
                       </a>
@@ -143,12 +145,12 @@ export default async function Artisan({
                   <div className="mx-auto flex w-3/4 flex-col gap-6">
                     {workshop.certificates.map((url, i) => (
                       <a key={url} href={url} className="block w-full">
-                        <Image
+                        <Photo
                           src={url}
                           alt={`Chứng nhận ${i + 1} — xem ảnh đầy đủ`}
                           width={900}
                           height={660}
-                          unoptimized
+                          sizes="(min-width: 1024px) 660px, 70vw"
                           className="h-auto w-full rounded-lg object-contain"
                         />
                       </a>
@@ -175,7 +177,20 @@ export default async function Artisan({
         </section>
         <section className="mt-8">
           <h2 className={heading}>Bản đồ</h2>
-          <ArtisanMap artisans={mapArtisans} selected={slug} showDirections />
+          <ArtisanMap
+            artisans={[
+              {
+                id: slug,
+                slug,
+                name: workshop.name,
+                village: workshop.village,
+                latitude: workshop.latitude,
+                longitude: workshop.longitude,
+              },
+            ]}
+            selected={slug}
+            showDirections
+          />
         </section>
         <section className="mt-8">
           <h2 className={heading}>Sản phẩm mới</h2>
@@ -194,7 +209,7 @@ export default async function Artisan({
               Bộ lọc không hợp lệ. Đang hiển thị tất cả sản phẩm.
             </p>
           )}
-          <form
+          <Form
             action={`${base}#products`}
             className="mb-5 flex flex-row items-center-safe gap-3 w-full"
             key={query.category}
@@ -210,7 +225,7 @@ export default async function Artisan({
             </label>
             <div className="grow"></div>
             <button type="submit">Lọc sản phẩm</button>
-          </form>
+          </Form>
           {catalog.length ? (
             <ProductGrid products={catalog} />
           ) : (

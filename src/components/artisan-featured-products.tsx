@@ -1,31 +1,25 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import type { ProductCardData } from "./product-card";
 import { NoImage } from "./no-image";
+import { Photo } from "./photo";
 import EmblaCarousel from "./embla/embla-carousel-slides";
 
 export type ArtisanProduct = ProductCardData & {
   story: string | null;
 };
-function ArtisanFeaturedProductPanel({
-  product,
-  slideIndex,
-}: {
-  product: ArtisanProduct;
-  slideIndex: number;
-}) {
+function ArtisanFeaturedProductPanel({ product }: { product: ArtisanProduct }) {
   if (!product) return null;
   return (
     <div className="p-4">
       <div className="flex w-full h-112 flex-col shrink-0 gap-4 p-4 md:flex-row md:p-6 rounded-xl border-4 border-clay shadow-brand shadow-xl">
         <div className="relative min-h-0 w-full overflow-hidden rounded-lg bg-peach/20 aspect-2/3  md:min-h-40 md:w-xs">
           {product.images[0] ? (
-            <Image
+            <Photo
               src={product.images[0]}
               alt={product.name}
               fill
-              sizes="(min-width: 768px) 550px, 90vw"
+              sizes="(min-width: 768px) 320px, 90vw"
               className="object-cover"
             />
           ) : (
@@ -65,12 +59,8 @@ export function ArtisanFeaturedProducts({
       aria-label="Tác phẩm nổi bật"
     >
       <EmblaCarousel
-        slides={products.map((product, slideIndex) => (
-          <ArtisanFeaturedProductPanel
-            product={product}
-            slideIndex={slideIndex}
-            key={product.id}
-          />
+        slides={products.map((product) => (
+          <ArtisanFeaturedProductPanel product={product} key={product.id} />
         ))}
         options={{ loop: true }}
       />

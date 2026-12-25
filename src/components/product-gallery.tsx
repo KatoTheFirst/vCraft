@@ -1,6 +1,6 @@
 "use client";
 import { NoImage } from "./no-image";
-import Image from "next/image";
+import { Photo } from "./photo";
 import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -55,13 +55,13 @@ export function ProductGallery({
           slideClassName="min-w-0 shrink-0 basis-full"
           innerClassName=""
           slides={images.map((src, i) => (
-            <Image
+            <Photo
               key={src + "-" + i}
               src={src}
               alt={name + " – ảnh " + (i + 1)}
               width={600}
               height={600}
-              unoptimized
+              sizes="(min-width: 768px) 600px, 90vw"
               draggable={false}
               className="mx-auto aspect-square max-h-[30rem] w-full rounded-lg object-contain"
             />
@@ -107,12 +107,12 @@ export function ProductGallery({
                 onClick={() => onThumbnailButtonClick(i)}
                 className={`size-20 shrink-0 overflow-hidden rounded-lg border-2! bg-transparent! p-1! ${selected === i ? "border-brand opacity-100" : "border-transparent opacity-60"}`}
               >
-                <Image
+                <Photo
                   src={src}
                   alt=""
                   width={80}
                   height={80}
-                  unoptimized
+                  sizes="80px"
                   draggable={false}
                   className="h-full w-full rounded object-cover"
                 />

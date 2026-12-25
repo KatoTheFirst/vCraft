@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Photo } from "./photo";
 export function NewsCard({
   article,
   featured = false,
@@ -19,12 +19,16 @@ export function NewsCard({
         href={`/news/${article.id}`}
         className="block text-brand no-underline"
       >
-        <Image
+        <Photo
           src={article.imageUrl || "/images/gom_bat_trang.jpeg"}
           alt={article.imageUrl ? article.title : "Ảnh minh họa gốm Bát Tràng"}
           width={700}
           height={420}
-          unoptimized={Boolean(article.imageUrl)}
+          sizes={
+            featured
+              ? "(min-width: 1024px) 680px, 90vw"
+              : "(min-width: 1024px) 320px, 90vw"
+          }
           className={`w-full rounded-lg object-cover ${featured ? "h-64 md:h-80" : "h-36"}`}
         />
         {article.pinned && (

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo } from "@/components/photo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicNewsDetail } from "@/services/news";
@@ -33,12 +33,12 @@ export default async function NewsArticlePage({
           </p>
         </div>
         {article.imageUrl && (
-          <Image
+          <Photo
             src={article.imageUrl}
             alt={article.title}
             width={900}
             height={500}
-            unoptimized
+            sizes="(min-width: 1120px) 900px, 95vw"
             className="mb-8 h-auto max-h-[28rem] w-full rounded-lg object-cover"
           />
         )}

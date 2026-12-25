@@ -39,7 +39,7 @@ Các trang HTML tương ứng là /artisan/{slug} và /trace/{code}. Trang gọi
 | GET /api/v1/workshop       | Cookie nghệ nhân                                                                       | 200, hồ sơ của chính người dùng và version                |
 | PUT /api/v1/workshop       | name, story, familyHistory, latitude, longitude, isOpen, images, certificates, version | 200, hồ sơ mới. Gửi hai tọa độ cùng nhau hoặc cả hai null |
 | POST /api/v1/uploads       | multipart/form-data với purpose và trường files lặp lại                                | 201, mảng id, url, thumbnailUrl, width, height, bytes     |
-| GET /media/{id}/{variant}  | variant bằng web hoặc thumb                                                            | Ảnh WebP hoặc 404                                         |
+| GET /media/{id}/{variant}  | variant: web (tối đa 1600 px), card (640 px) hoặc thumb (320 px) | Ảnh WebP hoặc 404. Ảnh khách chưa đăng nhập xem được: `Cache-Control: public, max-age=3600`; ảnh khác: `private, no-store` |
 
 Login và register giới hạn 10 lượt mỗi email mỗi thao tác trong cửa sổ 15 phút (429). Cookie hết hạn sau 7 ngày, SameSite=Lax, Secure ở production. API ghi từ trình duyệt kiểm tra Origin (khớp địa chỉ yêu cầu hoặc `PUBLIC_APP_URL`, hoặc trình duyệt gửi `Sec-Fetch-Site: same-origin` — cần cho dev tunnel vì nó đổi Origin). Xử lý lỗi theo hợp đồng JSON, gồm 400 dữ liệu sai, 401 thiếu phiên hoặc sai đăng nhập, 403 thiếu quyền, 409 trùng tài khoản hoặc hồ sơ đã thay đổi, 413 quá dung lượng và 415 sai loại nội dung.
 

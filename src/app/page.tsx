@@ -2,6 +2,7 @@ import { ArtisanMap } from "@/components/maps/artisan-map";
 import { publicMapArtisans } from "@/services/maps";
 import { FeaturedProductsCarousel } from "@/components/featured-products-carousel";
 import Image from "next/image";
+import { Photo } from "@/components/photo";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { landingContent } from "@/services/home";
@@ -98,7 +99,7 @@ export default async function Home() {
                 key={item.id}
               >
                 <figure className="m-0 p-1">
-                  <Image
+                  <Photo
                     src={item.imageUrl || "/images/gom_bat_trang.jpeg"}
                     alt={
                       item.imageUrl
@@ -107,7 +108,7 @@ export default async function Home() {
                     }
                     width={360}
                     height={220}
-                    unoptimized={Boolean(item.imageUrl)}
+                    sizes="(min-width: 768px) 360px, 90vw"
                     className="block h-44 w-full rounded-lg object-cover md:h-32"
                   />
                 </figure>
@@ -115,7 +116,7 @@ export default async function Home() {
                   <h3>
                     <Link href={`/news/${item.id}`}>{item.title}</Link>
                   </h3>
-                  <p>{item.content.slice(0, 240)}</p>
+                  <p>{item.content}</p>
                   <Link
                     href={`/news/${item.id}`}
                     className="inline-block rounded px-3 py-[0.4rem] bg-brand text-[#fff8f5] text-xs no-underline"

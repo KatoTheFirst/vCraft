@@ -1,22 +1,22 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { NoImage } from "./no-image";
+import { Photo } from "./photo";
 import EmblaCarousel from "./embla/embla-carousel-slides";
 
 type Product = { id: string; name: string; category: string; images: string[] };
 
-function ProductCard({ product, index }: { product: Product; index: number }) {
+function ProductCard({ product }: { product: Product }) {
   return (
     <article className="flex h-112 w-full flex-col items-center rounded-xl border-4 border-clay bg-[#fffaf8] text-center shadow-md shadow-brand">
       <div className="shrink-0 p-1">
         {product.images[0] ? (
-          <Image
+          <Photo
             src={product.images[0]}
             alt={product.name}
             width={260}
             height={260}
-            unoptimized
+            sizes="192px"
             draggable={false}
             className="h-60 w-48 rounded-lg object-cover"
           />
@@ -57,8 +57,8 @@ export function FeaturedProductsCarousel({
       className="featured-products-carousel mx-auto mt-8 max-w-4xl min-w-0 px-2"
     >
       <EmblaCarousel
-        slides={products.map((product, index) => (
-          <ProductCard key={product.id} product={product} index={index} />
+        slides={products.map((product) => (
+          <ProductCard key={product.id} product={product} />
         ))}
         options={{ align: "center", containScroll: false, loop: true }}
       />

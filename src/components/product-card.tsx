@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { NoImage } from "./no-image";
+import { Photo } from "./photo";
 
 export type ProductCardData = {
   id: string;
@@ -19,12 +19,12 @@ export function ProductCard({
   return (
     <article className="flex min-w-0 flex-col rounded-xl bg-white p-3">
       {product.images[0] ? (
-        <Image
+        <Photo
           src={product.images[0]}
           alt={product.name}
           width={260}
           height={260}
-          unoptimized
+          sizes="(min-width: 768px) 220px, 45vw"
           className="aspect-square w-full rounded-lg object-cover"
         />
       ) : (

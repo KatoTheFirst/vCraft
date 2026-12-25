@@ -2,7 +2,7 @@ import "server-only";
 import { isPublic } from "../lib/workshop-access";
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
-import type { Approval, Prisma } from "@prisma/client";
+import type { Approval, Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { storage } from "@/lib/storage";
 import { Problem } from "@/lib/endpoint";
@@ -183,18 +183,40 @@ export class ImageUploadService {
     }
   }
 }
+// "card" is made from the stored "web" file when asked for, so it also exists
+// for images uploaded before it was added.
+// shortcut: resized on every request that no cache answers; store it if that shows.
+const CARD_SIZE = 640;
+async function variantBytes(id: string, variant: string) {
+  if (variant !== "card") return storage().get(filename(id, variant));
+  return sharp(await storage().get(filename(id, "web")))
+    .resize({
+      width: CARD_SIZE,
+      height: CARD_SIZE,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .webp({ quality: 75 })
+    .toBuffer();
+}
+type MediaViewer = () => Promise<{ id: string; role: Role } | null>;
+// `anyone` is true only when a visitor who is not signed in may see the image:
+// that is what may be cached. The viewer is looked up only when that fails.
 export async function mediaBytes(
   id: string,
   variant: string,
-  ownerId?: string,
-  isAdmin = false,
+  viewer: MediaViewer,
 ) {
-  if (!/^[a-f0-9-]{36}$/.test(id) || !["thumb", "web"].includes(variant))
+  if (
+    !/^[a-f0-9-]{36}$/.test(id) ||
+    !["thumb", "card", "web"].includes(variant)
+  )
     return null;
+  const url = "/media/" + id + "/web";
+  const shown = { images: { has: url } };
   const asset = await db.mediaAsset.findUnique({
     where: { id },
     select: {
-      artisanId: true,
       purpose: true,
       artisan: {
         select: {
@@ -202,48 +224,46 @@ export async function mediaBytes(
           approval: true,
           images: true,
           certificates: true,
+          products: {
+            where: {
+              published: true,
+              OR: [shown, { batches: { some: { logs: { some: shown } } } }],
+            },
+            select: { images: true },
+          },
         },
       },
     },
   });
   if (!asset) return null;
-  const url = "/media/" + id + "/web";
-  // Decided before any owner check: a news image has no owner, and "no owner"
-  // must never compare equal to "not signed in".
-  if (asset.purpose === "news") {
-    const published =
-      isAdmin ||
-      !!(await db.communityNews.findFirst({
-        where: { imageUrl: url, ...publishedNewsWhere() },
-        select: { id: true },
-      }));
-    return published ? storage().get(filename(id, variant)) : null;
-  }
   const a = asset.artisan;
-  if (!a || !asset.artisanId) return null;
-  const onProfile = a.images.includes(url) || a.certificates.includes(url);
-  // Admins review photos and certificates attached to any workshop profile (7.1).
-  if (a.userId !== ownerId && !(isAdmin && onProfile)) {
-    if (!isPublic(a.approval)) return null;
-    let published = onProfile;
-    if (!published && asset.purpose === "product")
-      published = !!(await db.product.findFirst({
-        where: {
-          artisanId: asset.artisanId,
-          published: true,
-          images: { has: url },
-        },
-        select: { id: true },
-      }));
-    if (!published && asset.purpose === "production-log")
-      published = !!(await db.productionLog.findFirst({
-        where: {
-          images: { has: url },
-          batch: { product: { artisanId: asset.artisanId, published: true } },
-        },
-        select: { id: true },
-      }));
-    if (!published) return null;
+  const onProfile =
+    !!a && (a.images.includes(url) || a.certificates.includes(url));
+  let anyone: boolean;
+  if (asset.purpose === "news")
+    anyone = !!(await db.communityNews.findFirst({
+      where: { imageUrl: url, ...publishedNewsWhere() },
+      select: { id: true },
+    }));
+  else
+    anyone =
+      !!a &&
+      isPublic(a.approval) &&
+      (onProfile ||
+        (asset.purpose === "product"
+          ? a.products.some((p) => p.images.includes(url))
+          : asset.purpose === "production-log" && a.products.length > 0));
+  if (!anyone) {
+    const user = await viewer();
+    if (!user) return null;
+    const isAdmin = user.role === "ADMIN";
+    // A news image has no owner; "no owner" must never equal "not signed in".
+    const allowed =
+      asset.purpose === "news"
+        ? isAdmin
+        : // Admins review photos and certificates attached to a profile (7.1).
+          !!a && (a.userId === user.id || (isAdmin && onProfile));
+    if (!allowed) return null;
   }
-  return storage().get(filename(id, variant));
+  return { bytes: await variantBytes(id, variant), anyone };
 }
