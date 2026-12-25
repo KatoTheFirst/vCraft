@@ -523,7 +523,11 @@ test(
     // Delivered by a workshop that is stopped: no countdown that would never end.
     await prisma().quoteBid.update({
       where: { id: own.id },
-      data: { deliveredQuantity: 100, deliveredAt: new Date() },
+      data: {
+        producedQuantity: 100,
+        deliveredQuantity: 100,
+        deliveredAt: new Date(),
+      },
     });
     const level = (approval: "SUSPENDED" | "BANNED" | "RESTRICTED") =>
       prisma().artisanProfile.update({
