@@ -22,6 +22,8 @@ import {
   TILE_REFERRER_POLICY,
   TILE_URL,
 } from "@/lib/map-tiles";
+import { OpenInMaps } from "@/components/open-in-maps";
+import { Photo } from "@/components/photo";
 import type { ArtisanMapProps } from "./artisan-map";
 import {
   directionsUrl,
@@ -29,25 +31,54 @@ import {
   type MapArtisan,
   type Point,
 } from "./types";
-const icon = divIcon({
-  className: "vcraft-map-pin",
-  html: '<span style="display:block;width:22px;height:22px;border:3px solid white;border-radius:50%;background:#754d41;box-shadow:0 1px 5px #333"></span>',
-  iconSize: [22, 22],
-  iconAnchor: [11, 11],
-});
+// Open and closed differ in shape, not only in colour: a solid drop with a dot,
+// or a hollow square with a bar.
+const pinSvg = {
+  open: '<svg width="28" height="36" viewBox="0 0 28 36" aria-hidden="true"><path d="M14 35C10 27 2 22 2 13a12 12 0 0 1 24 0c0 9-8 14-12 22Z" fill="#754d41" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13" r="5" fill="#fff"/></svg>',
+  closed:
+    '<svg width="28" height="36" viewBox="0 0 28 36" aria-hidden="true"><path d="M3 3h22v22h-7l-4 9-4-9H3Z" fill="#fff" stroke="#4a4a4a" stroke-width="3" stroke-linejoin="round"/><path d="M8 14h12" stroke="#4a4a4a" stroke-width="4"/></svg>',
+};
+const pin = (html: string) =>
+  divIcon({
+    className: "vcraft-map-pin",
+    html,
+    iconSize: [28, 36],
+    iconAnchor: [14, 35],
+    popupAnchor: [0, -30],
+  });
+export const openPin = pin(pinSvg.open);
+const closedPin = pin(pinSvg.closed);
+const openText = (isOpen?: boolean) => (isOpen ? "Đang mở cửa" : "Chưa mở cửa");
+function Legend() {
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 bg-white p-3 text-sm">
+      {(["open", "closed"] as const).map((kind) => (
+        <li key={kind} className="flex items-center gap-2">
+          <span
+            className="[&_svg]:h-6 [&_svg]:w-auto"
+            // The two constants above, never user input.
+            dangerouslySetInnerHTML={{ __html: pinSvg[kind] }}
+          />
+          {openText(kind === "open")}
+        </li>
+      ))}
+    </ul>
+  );
+}
 const here = divIcon({
   className: "vcraft-map-here",
   html: '<span style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50%;background:#1d5fa8;box-shadow:0 1px 5px #333"></span>',
   iconSize: [18, 18],
   iconAnchor: [9, 9],
 });
-function Picker({ onPick }: { onPick: (point: Point) => void }) {
+export function Picker({ onPick }: { onPick: (point: Point) => void }) {
   useMapEvents({
     click: (e) =>
       onPick({ latitude: e.latlng.lat, longitude: e.latlng.wrap().lng }),
   });
   return null;
 }
+const POPUP_ROOM = 150;
 function View({ artisans, selected }: ArtisanMapProps) {
   const map = useMap();
   useEffect(() => {
@@ -55,8 +86,11 @@ function View({ artisans, selected }: ArtisanMapProps) {
     // The container may have been laid out after mount: measure before fitting.
     map.invalidateSize();
     const focus = points.find((a) => a.slug === selected);
-    if (focus) map.setView([focus.latitude, focus.longitude], 15);
-    else if (points.length)
+    if (focus) {
+      // Centre a little above the pin, so the open popup fits in the map.
+      const at = map.project([focus.latitude, focus.longitude], 15);
+      map.setView(map.unproject(at.subtract([0, POPUP_ROOM]), 15), 15);
+    } else if (points.length)
       map.fitBounds(
         latLngBounds(points.map((a) => [a.latitude, a.longitude])),
         { padding: [50, 50], maxZoom: 15 },
@@ -88,11 +122,28 @@ function Pin({
     <Marker
       ref={ref}
       position={[artisan.latitude, artisan.longitude]}
-      icon={icon}
+      icon={artisan.isOpen ? openPin : closedPin}
+      title={`${artisan.name} – ${openText(artisan.isOpen)}`}
       eventHandlers={{ click: () => onSelect?.(artisan.slug) }}
     >
-      <Popup>
-        <strong>{artisan.name}</strong>
+      <Popup minWidth={220} maxWidth={260}>
+        {artisan.image && (
+          <Photo
+            src={artisan.image}
+            alt=""
+            width={240}
+            height={120}
+            sizes="240px"
+            className="mb-2 h-28 w-full rounded object-cover"
+          />
+        )}
+        <strong className="block break-words">{artisan.name}</strong>
+        <span className="block">{openText(artisan.isOpen)}</span>
+        {artisan.mainCategory && (
+          <span className="block">
+            Dòng sản phẩm chính: {artisan.mainCategory}
+          </span>
+        )}
         <div className="mt-2 flex flex-col gap-2">
           <Link
             className="inline-block rounded bg-brand px-3 py-2 text-white! no-underline! grow text-center"
@@ -115,6 +166,7 @@ function Pin({
               <span className="sr-only"> (Google Maps, mở trong tab mới)</span>
             </a>
           )}
+          <OpenInMaps {...artisan} />
         </div>
       </Popup>
     </Marker>
@@ -122,7 +174,7 @@ function Pin({
 }
 // A refusal ("403 Access blocked") is a valid image, so <img> would show it and
 // report success. Ask for one tile first and add the layer only if it is served.
-function Tiles({ onError }: { onError: () => void }) {
+export function Tiles({ onError }: { onError: () => void }) {
   const [served, setServed] = useState(false);
   useEffect(() => {
     const abort = new AbortController();
@@ -188,6 +240,7 @@ export default function LeafletMap(props: ArtisanMapProps) {
           />
         ))}
       </MapContainer>
+      {props.directory && <Legend />}
       {tileError && (
         <p role="status" className="m-0 bg-white p-2 text-sm">
           Không tải được bản đồ nền

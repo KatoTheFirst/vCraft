@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AREA_MESSAGE, inArea } from "@/lib/bat-trang";
 import { db } from "@/lib/db";
 import { Problem } from "@/lib/endpoint";
 import { authorize } from "@/lib/policy";
@@ -45,6 +46,13 @@ const profile = z
   .refine(
     (p) => (p.latitude === null) === (p.longitude === null),
     "Vui lòng nhập đủ hai tọa độ.",
+  )
+  .refine(
+    ({ latitude, longitude }) =>
+      latitude === null ||
+      longitude === null ||
+      inArea({ latitude, longitude }),
+    AREA_MESSAGE,
   );
 export async function saveProfile(id: string, raw: unknown) {
   const { version, ...data } = profile.parse(raw);

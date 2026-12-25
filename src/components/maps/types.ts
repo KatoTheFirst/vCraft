@@ -1,3 +1,6 @@
+import { plain } from "@/lib/plain";
+import { inArea, type Point } from "@/lib/bat-trang";
+export type { Point };
 export type MapArtisan = {
   id: string;
   slug: string;
@@ -9,18 +12,18 @@ export type MapArtisan = {
   acceptingOrders?: boolean;
   // Product lines the workshop currently shows to the public.
   categories?: string[];
+  mainCategory?: string;
+  image?: string;
 };
-export type Point = { latitude: number; longitude: number };
+// One workshop with a wrong position must not zoom the whole map out, so a point
+// outside the village counts as no position.
 export function hasPosition(
   a: MapArtisan,
 ): a is MapArtisan & { latitude: number; longitude: number } {
   return (
     a.latitude !== null &&
     a.longitude !== null &&
-    Number.isFinite(a.latitude) &&
-    Number.isFinite(a.longitude) &&
-    Math.abs(a.latitude) <= 90 &&
-    Math.abs(a.longitude) <= 180
+    inArea({ latitude: a.latitude, longitude: a.longitude })
   );
 }
 // The only place a Google Maps URL is built. It takes numbers that already
@@ -47,13 +50,6 @@ export const formatDistance = (km: number) =>
   km < 1
     ? `${Math.round(km * 1000)} m`
     : `${km.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km`;
-const plain = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase();
 // The map's filters. With a start point, the nearest come first and workshops
 // without coordinates go last. All of it runs in the browser: the visitor's
 // position is never sent to this server.

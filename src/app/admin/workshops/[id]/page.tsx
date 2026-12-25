@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { Problem } from "@/lib/endpoint";
 import { workshopForReview } from "@/services/moderation";
+import { OpenInMaps } from "@/components/open-in-maps";
 import { ReviewPanel } from "@/components/workshop-review";
 import { dateVN, statusLabel } from "@/components/review-format";
 import { requireAdmin } from "../../guard";
@@ -51,11 +52,9 @@ export default async function WorkshopReview({
           <dd>{w.village.name}</dd>
           <dt>Ngày đăng ký</dt>
           <dd>{dateVN(w.createdAt)}</dd>
-          <dt>Tọa độ xưởng</dt>
+          <dt>Vị trí xưởng</dt>
           <dd>
-            {w.latitude !== null && w.longitude !== null
-              ? `${w.latitude}, ${w.longitude}`
-              : "Chưa khai báo"}
+            <OpenInMaps latitude={w.latitude} longitude={w.longitude} />
           </dd>
           <dt>Đón khách</dt>
           <dd>{w.isOpen ? "Đang mở cửa" : "Chưa mở cửa"}</dd>

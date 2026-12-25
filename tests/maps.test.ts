@@ -17,11 +17,13 @@ const at = (latitude: unknown, longitude: unknown) =>
     latitude,
     longitude,
   }) as MapArtisan;
-test("only finite coordinates inside the globe get a pin", () => {
+test("only coordinates around Bát Tràng get a pin", () => {
   assert.ok(hasPosition(at(20.978, 105.913)));
-  assert.ok(hasPosition(at(-90, 180)));
-  assert.ok(hasPosition(at(0, 0)));
   for (const bad of [
+    [0, 0],
+    [105.913, 20.978],
+    [10.8231, 106.6297],
+    [-90, 180],
     [null, 105],
     [20, null],
     [NaN, 105],
@@ -75,7 +77,7 @@ test("map filters combine, and a start point sorts nearest first", () => {
     ...extra,
   });
   const all = [
-    shop("xa", { latitude: 22, isOpen: true, categories: ["Trà cụ"] }),
+    shop("xa", { latitude: 21.02, isOpen: true, categories: ["Trà cụ"] }),
     shop("khong-toa-do", { latitude: null, isOpen: true, categories: [] }),
     shop("gan", { isOpen: false, categories: ["Trà cụ", "Bình hoa"] }),
   ];

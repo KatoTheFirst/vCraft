@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  formatCoordinates,
   formatDate,
   formatPhone,
   formatVnd,
@@ -11,15 +10,10 @@ import { errorText, nativeError, schemaErrors } from "../src/lib/form-errors";
 import { registration } from "../src/validations/auth";
 import { accountPassword } from "../src/validations/account";
 
-test("money, date, coordinates and phone formats", () => {
+test("money, date and phone formats", () => {
   assert.equal(formatVnd(1250000), "1.250.000 ₫");
   assert.equal(formatVnd("999999999999999999"), "999.999.999.999.999.999 ₫");
   assert.equal(formatDate("2026-12-31T18:00:00Z"), "1/1/2027", "Vietnam day");
-  assert.equal(
-    formatCoordinates(20.9756, 105.9132),
-    "20.97560° B, 105.91320° Đ",
-  );
-  assert.equal(formatCoordinates(-1, -2), "1.00000° N, 2.00000° T");
   assert.equal(formatPhone("+84912345678"), "0912 345 678");
   assert.equal(formatPhone("abc"), "abc");
   assert.equal(normalizePhone("0912.345-678 "), "0912345678");

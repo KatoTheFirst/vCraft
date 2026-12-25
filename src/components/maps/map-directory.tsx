@@ -162,7 +162,7 @@ export function MapDirectory({
           >
             <strong>{a.name}</strong>
             <span className="block text-sm">
-              {a.village.name} · {a.isOpen ? "Đang mở cửa" : "Đang đóng cửa"}
+              {a.village.name} · {a.isOpen ? "Đang mở cửa" : "Chưa mở cửa"}
               {a.acceptingOrders === false && " · Hiện không nhận đơn"}
             </span>
             {a.distance !== undefined && (

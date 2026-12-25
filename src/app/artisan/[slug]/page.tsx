@@ -11,6 +11,7 @@ import {
   ArtisanFeaturedProducts,
   type ArtisanProduct,
 } from "@/components/artisan-featured-products";
+import { OpenInMaps } from "@/components/open-in-maps";
 import { QuoteLink } from "@/components/quote-link";
 import { currentUser } from "@/services/auth";
 import { categories } from "@/lib/product-categories";
@@ -191,11 +192,19 @@ export default async function Artisan({
                 village: workshop.village,
                 latitude: workshop.latitude,
                 longitude: workshop.longitude,
+                isOpen: workshop.isOpen,
+                image: workshop.images[0],
               },
             ]}
             selected={slug}
             showDirections
           />
+          <p className="mb-0 text-center">
+            <OpenInMaps
+              latitude={workshop.latitude}
+              longitude={workshop.longitude}
+            />
+          </p>
         </section>
         <section className="mt-8">
           <h2 className={heading}>Sản phẩm mới</h2>

@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { ImagePicker } from "@/components/image-picker";
 import { FieldError, ValidForm } from "@/components/valid-form";
-import { formatCoordinates } from "@/lib/format";
+import { LocationPicker } from "@/components/maps/location-picker";
+import { AREA_MESSAGE, inArea } from "@/lib/bat-trang";
 import { isPublic } from "@/lib/workshop-access";
 import { statusLabel } from "./review-format";
 import type { ownProfile } from "@/services/workshop";
@@ -19,10 +20,10 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
     [message, setMessage] = useState("");
   const [uploading, setUploading] = useState(false);
   const busy = saving || uploading;
-  const [place, setPlace] = useState(
+  const [point, setPoint] = useState(
     profile.latitude !== null && profile.longitude !== null
-      ? formatCoordinates(profile.latitude, profile.longitude)
-      : "",
+      ? { latitude: profile.latitude, longitude: profile.longitude }
+      : undefined,
   );
   return (
     <section>
@@ -47,24 +48,11 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
           : statusLabel[current.approval]}
       </p>
       <ValidForm
-        check={(form) => {
-          const f = new FormData(form);
-          const [lat, lng] = [f.get("latitude"), f.get("longitude")];
-          if (!lat === !lng) return {} as Record<string, string>;
-          return {
-            [lat ? "longitude" : "latitude"]: "Nhập đủ cả vĩ độ và kinh độ.",
-          };
-        }}
-        onInput={(e) => {
-          const f = new FormData(e.currentTarget);
-          const [lat, lng] = [f.get("latitude"), f.get("longitude")];
-          setPlace(
-            lat && lng ? formatCoordinates(Number(lat), Number(lng)) : "",
-          );
-        }}
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
+          // Only a place saved before the area rule can still be outside.
+          if (point && !inArea(point)) return setMessage(AREA_MESSAGE);
           const form = new FormData(e.currentTarget);
           setSaving(true);
           setMessage("");
@@ -76,12 +64,8 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
               isOpen: form.has("isOpen"),
               version: current.version,
               ...lists,
-              latitude: form.get("latitude")
-                ? Number(form.get("latitude"))
-                : null,
-              longitude: form.get("longitude")
-                ? Number(form.get("longitude"))
-                : null,
+              latitude: point?.latitude ?? null,
+              longitude: point?.longitude ?? null,
             };
             const r = await fetch("/api/v1/workshop", {
               method: "PUT",
@@ -135,33 +119,7 @@ export function WorkshopForm({ profile }: { profile: Profile }) {
           </div>
           <div className="rounded-xl bg-peach/30 p-4">
             <h2 className="mt-0">Vị trí và đón khách</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label>
-                Vĩ độ
-                <input
-                  type="number"
-                  min="-90"
-                  max="90"
-                  step="any"
-                  name="latitude"
-                  defaultValue={current.latitude ?? ""}
-                />
-                <FieldError name="latitude" />
-              </label>
-              <label>
-                Kinh độ
-                <input
-                  type="number"
-                  min="-180"
-                  max="180"
-                  step="any"
-                  name="longitude"
-                  defaultValue={current.longitude ?? ""}
-                />
-                <FieldError name="longitude" />
-              </label>
-            </div>
-            {place && <p className="text-sm">{place}</p>}
+            <LocationPicker point={point} onChange={setPoint} />
             <label>
               <input
                 type="checkbox"
