@@ -165,7 +165,12 @@ test(
       const page = await admin(path);
       assert.ok([200, 400, 404].includes(page.status), path);
     }
-    for (const path of ["/products/%00", "/artisan/%00", "/trace/%00"])
+    for (const path of [
+      "/products/%00",
+      "/artisan/%00",
+      "/trace/%00",
+      "/news/%00",
+    ])
       assert.equal((await anon(path)).status, 404, path);
   },
 );

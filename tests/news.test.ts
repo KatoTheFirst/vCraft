@@ -1,12 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import type { Prisma } from "@prisma/client";
 import {
   recentNews,
   newsDetail,
   publishedNewsWhere,
 } from "../src/repositories/news";
-import { newsDisplayDate } from "../src/lib/news";
+import {
+  newsBlocks,
+  newsDisplayDate,
+  newsExcerpt,
+  readingMinutes,
+} from "../src/lib/news";
+import { news } from "../prisma/demo-content";
 test("news visibility excludes drafts and future publications", () => {
   const now = new Date("2026-01-01");
   assert.deepEqual(publishedNewsWhere(now), {
@@ -57,4 +64,31 @@ test("news date always uses the later timestamp", () => {
     late = new Date("2026-02-01");
   assert.equal(newsDisplayDate({ createdAt: early, updatedAt: late }), late);
   assert.equal(newsDisplayDate({ createdAt: late, updatedAt: early }), late);
+});
+test("an article is split into subheadings, lists and paragraphs", () => {
+  const text =
+    "Mở bài.\r\ndòng hai\n\n## Giá đất\n- một\n- hai\nKết.\n\n<b>không phải thẻ</b>";
+  assert.deepEqual(newsBlocks(text), [
+    { type: "paragraph", text: "Mở bài.\ndòng hai" },
+    { type: "heading", text: "Giá đất" },
+    { type: "list", items: ["một", "hai"] },
+    { type: "paragraph", text: "Kết." },
+    { type: "paragraph", text: "<b>không phải thẻ</b>" },
+  ]);
+  assert.equal(
+    newsExcerpt(text),
+    "Mở bài. dòng hai một hai Kết. <b>không phải thẻ</b>",
+  );
+  assert.equal(readingMinutes("một"), 1);
+  assert.equal(readingMinutes("từ ".repeat(500)), 3);
+});
+test("the demo articles read like articles", () => {
+  const ours = news.filter((n) => n.content.includes("## "));
+  assert.ok(ours.length >= 5);
+  for (const n of ours) {
+    const words = n.content.trim().split(/\s+/).length;
+    assert.ok(words >= 250 && words <= 500, n.id + " " + words);
+    assert.equal(newsBlocks(n.content)[0].type, "paragraph", n.id);
+    assert.ok(existsSync("public" + n.image), n.image);
+  }
 });

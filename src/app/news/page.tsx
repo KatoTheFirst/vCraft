@@ -41,12 +41,13 @@ async function Results({ q, page }: { q: string; page: number }) {
     </section>
   );
 }
+export const metadata = { title: "Tin tức cộng đồng" };
 export default async function NewsPage({ searchParams }: PageProps<"/news">) {
   const { q, page } = newsQuery.parse(await searchParams);
   if (q)
     return (
       <div className="rounded-xl bg-peach p-4 md:p-8">
-        <h1 className="font-sans text-3xl text-brand">Tin tức cộng đồng</h1>
+        <h1 className="text-3xl text-brand">Tin tức cộng đồng</h1>
         <NewsSearch key={q} initial={q} />
         <Results q={q} page={page} />
       </div>
@@ -54,7 +55,7 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
   const { latest: articles, bands } = await newsFrontPage();
   return (
     <div className="rounded-xl bg-peach p-4 md:p-8">
-      <h1 className="font-sans text-3xl text-brand">Tin tức cộng đồng</h1>
+      <h1 className="text-3xl text-brand">Tin tức cộng đồng</h1>
       <NewsSearch />
       {!articles.length ? (
         <p role="status" className="rounded-xl bg-white p-6">
@@ -64,19 +65,21 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
         <>
           <section
             aria-label="Tin mới nhất"
-            className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]"
+            className={`grid gap-5 ${articles.length > 1 ? "lg:grid-cols-[2fr_1fr]" : ""}`}
           >
             <NewsCard article={articles[0]} featured />
-            <aside aria-label="Các tin gần đây" className="space-y-3">
-              {articles.slice(1, 5).map((article) => (
-                <NewsCard key={article.id} article={article} />
-              ))}
-            </aside>
+            {articles.length > 1 && (
+              <aside aria-label="Các tin gần đây" className="space-y-3">
+                {articles.slice(1, 5).map((article) => (
+                  <NewsCard key={article.id} article={article} row />
+                ))}
+              </aside>
+            )}
           </section>
           {newsCategories.map(([key, category], i) =>
             bands[i].length ? (
               <section key={key} className="mt-8">
-                <h2 className="border-t border-clay pt-5 font-sans text-2xl text-brand">
+                <h2 className="border-t border-clay pt-5 text-2xl text-brand">
                   {category}
                 </h2>
                 <div

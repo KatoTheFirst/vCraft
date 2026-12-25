@@ -221,6 +221,10 @@ export function NewsEditor({ article }: { article?: EditableNews }) {
             value={form.content}
             onChange={(e) => set({ content: e.target.value })}
           />
+          <small className="block font-normal">
+            Cách một dòng trống để xuống đoạn. Đầu dòng gõ “## ” là đề mục nhỏ,
+            “- ” là gạch đầu dòng.
+          </small>
           <FieldError name="content" />
         </label>
         <label>

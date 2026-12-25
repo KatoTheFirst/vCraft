@@ -1,7 +1,7 @@
 import "server-only";
 import type { NewsCategory } from "@prisma/client";
 import { db } from "@/lib/db";
-import { newsCategories } from "@/lib/news";
+import { newsCategories, newsExcerpt } from "@/lib/news";
 import { publicCache } from "@/lib/public-cache";
 import { recentNews, newsDetail, searchNews } from "@/repositories/news";
 export const publicNews = (query = "", limit = 10, category?: NewsCategory) =>
@@ -15,7 +15,7 @@ export const newsCard = (
 ) => ({
   id: n.id,
   title: n.title,
-  content: n.content.slice(0, 240),
+  content: newsExcerpt(n.content),
   imageUrl: n.imageUrl,
   category: n.category,
   pinned: n.pinned,

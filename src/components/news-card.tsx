@@ -3,6 +3,7 @@ import { Photo } from "./photo";
 export function NewsCard({
   article,
   featured = false,
+  row = false,
 }: {
   article: {
     id: string;
@@ -12,35 +13,61 @@ export function NewsCard({
     pinned?: boolean;
   };
   featured?: boolean;
+  // A thin card: small photo on the left.
+  row?: boolean;
 }) {
+  const photo = (
+    <Photo
+      src={article.imageUrl || "/images/gom_lang_nghe.jpeg"}
+      alt={article.imageUrl ? article.title : "Ảnh minh họa gốm Bát Tràng"}
+      width={700}
+      height={420}
+      sizes={
+        featured
+          ? "(min-width: 1024px) 680px, 90vw"
+          : row
+            ? "128px"
+            : "(min-width: 1024px) 320px, 90vw"
+      }
+      className={`rounded-lg object-cover ${featured ? "h-64 w-full md:h-80 lg:h-auto lg:min-h-80 lg:flex-1" : row ? "h-24 w-32 shrink-0" : "h-36 w-full"}`}
+    />
+  );
+  const pin = article.pinned && (
+    <p className={`mb-0 text-xs font-semibold ${row ? "mt-0" : "mt-2"}`}>
+      📌 Tin ghim
+    </p>
+  );
+  if (row)
+    return (
+      <article className="rounded-xl bg-white p-3">
+        <Link
+          href={`/news/${article.id}`}
+          className="flex gap-3 text-brand no-underline"
+        >
+          {photo}
+          <span className="min-w-0">
+            {pin}
+            <h2 className="mt-0 mb-1 line-clamp-3 text-base leading-snug">
+              {article.title}
+            </h2>
+            <span className="text-sm font-semibold">Đọc tiếp →</span>
+          </span>
+        </Link>
+      </article>
+    );
   return (
     <article className="h-full overflow-hidden rounded-xl bg-white p-3">
       <Link
         href={`/news/${article.id}`}
-        className="block text-brand no-underline"
+        className="flex h-full flex-col text-brand no-underline"
       >
-        <Photo
-          src={article.imageUrl || "/images/gom_bat_trang.jpeg"}
-          alt={article.imageUrl ? article.title : "Ảnh minh họa gốm Bát Tràng"}
-          width={700}
-          height={420}
-          sizes={
-            featured
-              ? "(min-width: 1024px) 680px, 90vw"
-              : "(min-width: 1024px) 320px, 90vw"
-          }
-          className={`w-full rounded-lg object-cover ${featured ? "h-64 md:h-80" : "h-36"}`}
-        />
-        {article.pinned && (
-          <p className="mt-2 mb-0 text-xs font-semibold">📌 Tin ghim</p>
-        )}
-        <h2 className={`font-sans ${featured ? "text-2xl" : "text-lg"}`}>
-          {article.title}
-        </h2>
+        {photo}
+        {pin}
+        <h2 className={featured ? "text-2xl" : "text-lg"}>{article.title}</h2>
         <p className="line-clamp-3 text-sm font-normal text-ink">
-          {article.content.slice(0, 240)}
+          {article.content}
         </p>
-        <span className="text-sm font-semibold">Đọc tiếp →</span>
+        <span className="mt-auto text-sm font-semibold">Đọc tiếp →</span>
       </Link>
     </article>
   );

@@ -54,7 +54,11 @@ export async function searchNews(client: Client, query: string, page: number) {
   ]);
   return { total, items };
 }
-export function newsDetail(client: Client, id: string) {
+// Anything that is not an id is "not found" and never reaches PostgreSQL, which
+// rejects a NUL character with an error.
+const newsId = /^[A-Za-z0-9_-]{1,64}$/;
+export async function newsDetail(client: Client, id: string) {
+  if (!newsId.test(id)) return null;
   return client.communityNews.findFirst({
     where: { id, ...publishedNewsWhere() },
     select: card,

@@ -57,11 +57,13 @@ export async function suggest(q: string) {
   ];
 }
 
+// Not a slug: not found, and PostgreSQL never sees a NUL character.
+const artisanSlug = /^[A-Za-z0-9-]{1,100}$/;
 export const publicArtisanProducts = (
   slug: string,
   category: string,
   page: number,
-) => artisanProducts(db, slug, category, page);
+) => artisanProducts(db, artisanSlug.test(slug) ? slug : "", category, page);
 
 export const publicRelatedProducts = (
   id: string,
@@ -71,6 +73,7 @@ export const publicRelatedProducts = (
 
 export const villages = new VillageRepository(db);
 export async function publicArtisan(slug: string) {
+  if (!artisanSlug.test(slug)) return null;
   const found = await db.artisanProfile.findFirst({
     where: { slug, ...visible },
     select: {
