@@ -296,3 +296,89 @@ test(
     }
   },
 );
+
+test(
+  "a demo offer never ends after the order's deadline, unless its workshop chose so",
+  { skip },
+  async () => {
+    // Arrange: one order, four offers; the last one is of an ordinary order.
+    const db = prisma();
+    const { email } = await newUser("BUYER");
+    const buyer = await db.user.findUniqueOrThrow({ where: { email } });
+    const deadline = new Date("2027-01-04T17:00:00Z");
+    const late = new Date("2027-01-24T17:00:00Z");
+    const early = new Date("2026-12-30T17:00:00Z");
+    const seeded = new Date("2026-12-22T05:49:10.566Z");
+    const demo = "demo-bg-" + randomUUID();
+    const plain = randomUUID();
+    const bids: string[] = [];
+    const add = async (
+      requestId: string,
+      completionDate: Date,
+      updatedAt = seeded,
+    ) => {
+      const artisanId = (await newUser("ARTISAN", "APPROVED")).profile!.id;
+      await db.quoteRecipient.create({ data: { requestId, artisanId } });
+      const { id } = await db.quoteBid.create({
+        data: {
+          requestId,
+          artisanId,
+          unitPrice: 1000,
+          quantity: 5,
+          completionDate,
+          createdAt: seeded,
+          updatedAt,
+        },
+      });
+      bids.push(id);
+    };
+    try {
+      for (const id of [demo, plain])
+        await db.quoteRequest.create({
+          data: {
+            id,
+            buyerId: buyer.id,
+            description: "Đơn mẫu",
+            quantity: 5,
+            deadline,
+            state: "ARTISANS_BIDDING",
+          },
+        });
+      await add(demo, late);
+      await add(demo, late, new Date("2026-12-23T00:00:00Z")); // changed
+      await add(demo, early);
+      await add(plain, late);
+
+      const planned = await updateSample(db);
+      assert.equal(planned.at(-1)!.rows, 1);
+      await updateSample(db, planned);
+
+      const dates = async () =>
+        Promise.all(
+          bids.map(async (id) => {
+            const b = await db.quoteBid.findUniqueOrThrow({ where: { id } });
+            return [b.completionDate, b.updatedAt];
+          }),
+        );
+      const after = await dates();
+      assert.deepEqual(after, [
+        [deadline, seeded],
+        [late, new Date("2026-12-23T00:00:00Z")],
+        [early, seeded],
+        [late, seeded],
+      ]);
+      // The second run changes nothing.
+      const again = await updateSample(db);
+      assert.ok(again.every((r) => r.rows === 0));
+      await updateSample(db, again);
+      assert.deepEqual(await dates(), after);
+    } finally {
+      await db.quoteBid.deleteMany({ where: { id: { in: bids } } });
+      const own = { requestId: { in: [demo, plain] } };
+      await db.quoteRecipient.deleteMany({ where: own });
+      await db.quoteRequest.deleteMany({
+        where: { id: { in: own.requestId.in } },
+      });
+    }
+  },
+);

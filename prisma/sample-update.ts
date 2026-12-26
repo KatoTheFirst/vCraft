@@ -179,6 +179,15 @@ const updates: [label: string, sql: Prisma.Sql][] = [
         AND h.status = 'HELD' AND h."disputedAt" IS NULL
         AND b."deliveredAt" - h."heldAt" < interval '5 days'`,
   ],
+  [
+    // Equal times: the row is as the seed created it, so the workshop has not
+    // changed its offer.
+    "Đơn demo: ngày xưởng hẹn xong không muộn hơn hạn giao của đơn",
+    Prisma.sql`UPDATE "QuoteBid" b SET "completionDate" = q.deadline
+      FROM "QuoteRequest" q
+      WHERE q.id = b."requestId" AND q.id LIKE 'demo-bg-%'
+        AND b."completionDate" > q.deadline AND b."updatedAt" = b."createdAt"`,
+  ],
 ];
 
 class Rollback extends Error {}

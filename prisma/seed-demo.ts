@@ -477,6 +477,7 @@ async function main() {
     });
 
   for (const q of quotes) {
+    const deadline = days(q.deadline);
     await db.quoteRequest.upsert({
       where: { id: q.id },
       update: {},
@@ -488,7 +489,7 @@ async function main() {
         budget: q.budget,
         category: q.category,
         state: q.state,
-        deadline: days(q.deadline),
+        deadline,
       },
     });
     for (const s of q.invited) {
@@ -509,7 +510,7 @@ async function main() {
           quantity: qty,
           unitPrice: unit,
           // Never after the order deadline.
-          completionDate: days(q.due ?? Math.min(34, q.deadline)),
+          completionDate: new Date(Math.min(+days(q.due ?? 34), +deadline)),
           acceptedQuantity: acc,
           producedQuantity: prod,
           deliveredQuantity: del,
