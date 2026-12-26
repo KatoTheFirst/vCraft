@@ -60,7 +60,7 @@ export function CarouselArrows({
         type="button"
         aria-label="Trước"
         onClick={() => api?.scrollPrev()}
-        className="absolute left-0 top-1/2 -translate-y-1/2 p-1!"
+        className="absolute left-0 top-1/2 -translate-y-1/2 p-2!"
       >
         <ChevronLeft size={24} />
       </button>
@@ -68,7 +68,7 @@ export function CarouselArrows({
         type="button"
         aria-label="Tiếp theo"
         onClick={() => api?.scrollNext()}
-        className="absolute right-0 top-1/2 -translate-y-1/2 p-1!"
+        className="absolute right-0 top-1/2 -translate-y-1/2 p-2!"
       >
         <ChevronRight size={24} />
       </button>

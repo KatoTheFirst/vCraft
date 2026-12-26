@@ -25,7 +25,7 @@ export function AccountMenu({
         aria-expanded={open}
         aria-controls={id}
         onClick={toggle}
-        className="flex max-w-52 items-center gap-1 border border-white/40! bg-transparent! px-3! text-sm font-bold"
+        className="flex min-h-10 max-w-52 items-center gap-1 border border-white/40! bg-transparent! px-3! text-sm font-bold"
       >
         <span className="sr-only">Tài khoản: </span>
         <span className="truncate">{name}</span>

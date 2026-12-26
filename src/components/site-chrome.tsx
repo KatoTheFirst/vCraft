@@ -19,7 +19,7 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 bg-brand group-has-[[data-login-page]]/site:hidden max-lg:group-has-[[data-dashboard]]/site:static">
       <nav
-        className="mx-auto flex max-w-page flex-wrap items-center gap-4 px-[clamp(1rem,4vw,3rem)] py-3 text-white [&_a]:font-bold [&_a]:text-white [&_a]:no-underline"
+        className="mx-auto flex max-w-page flex-wrap items-center gap-4 px-[clamp(1rem,4vw,3rem)] py-3 text-white [&_a]:font-bold [&_a]:text-white [&_a]:no-underline [&>a]:-my-2 [&>a]:py-2"
         aria-label="Điều hướng chính"
       >
         <Link href="/" className="mr-auto text-2xl">
@@ -41,12 +41,12 @@ export async function SiteHeader() {
           <button
             type="submit"
             aria-label="Tìm kiếm sản phẩm"
-            className="bg-transparent p-2 text-brand"
+            className="-my-0.5 bg-transparent p-2.5 text-brand"
           >
             <Search size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </Form>
-        <div className="order-4 flex w-full justify-between gap-4 text-sm md:order-none md:w-auto">
+        <div className="order-4 flex w-full justify-between gap-4 text-sm md:order-none md:w-auto [&>a]:-my-2.5 [&>a]:py-2.5">
           <Link href="/">Trang chủ</Link>
           <Link href="/products">Sản phẩm</Link>
           <Link href="/news">Tin tức</Link>
@@ -86,7 +86,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Liên kết chính">
           <strong>Khám phá</strong>
-          <ul className="m-0 mt-2 list-none space-y-1 p-0">
+          <ul className="m-0 list-none p-0 [&_a]:inline-block [&_a]:py-[0.7rem]">
             <li>
               <Link href="/products">Sản phẩm</Link>
             </li>
@@ -103,7 +103,7 @@ export function SiteFooter() {
         </nav>
         <div>
           <strong>Đồ án môn học – Nhóm 9</strong>
-          <p className="m-0 mt-2">
+          <p className="m-0 [&_a]:inline-block [&_a]:py-[0.7rem]">
             <a
               href="https://github.com/KatoTheFirst/vCraft"
               target="_blank"

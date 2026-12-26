@@ -39,7 +39,7 @@ function ProductCard({ product }: { product: Product }) {
         </div>
         <Link
           href={`/products/${product.id}`}
-          className="mt-auto block shrink-0 rounded bg-brand px-3 py-2 text-xs text-white no-underline"
+          className="mt-auto block shrink-0 rounded bg-brand px-3 py-3 text-xs text-white no-underline"
         >
           Xem chi tiết
         </Link>

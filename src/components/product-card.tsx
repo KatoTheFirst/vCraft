@@ -40,7 +40,7 @@ export function ProductCard({
       </p>
       <Link
         href={href}
-        className="rounded-lg bg-brand px-2 py-2 text-center text-sm text-white no-underline"
+        className="rounded-lg bg-brand px-2 py-2.5 text-center text-sm text-white no-underline"
       >
         Xem thêm<span className="sr-only">: {product.name}</span>
       </Link>

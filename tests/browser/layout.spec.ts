@@ -131,6 +131,28 @@ test("the sticky header does not cover the control the keyboard reaches", async 
   }
 });
 
+test("on a phone the header, footer and arrows are big enough to tap", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  for (let i = 0; i < 3; i++) await listProduct(owner.call, product());
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  const targets = page.locator(
+    'header a, header button, footer a, .featured-products-carousel button[aria-label="Trước"], .featured-products-carousel button[aria-label="Tiếp theo"], .featured-products-carousel a',
+  );
+  const low = await targets.evaluateAll((els) =>
+    els
+      .map(
+        (el) =>
+          [el.textContent || el.ariaLabel, el.getBoundingClientRect()] as const,
+      )
+      .filter(([, box]) => box.width && box.height < 39.5)
+      .map(([name, box]) => `${name}: ${box.height}`),
+  );
+  expect(low).toEqual([]);
+});
+
 test("A11: the account menu opens and closes by keyboard and signs out", async ({
   page,
 }) => {
