@@ -74,7 +74,7 @@ Dùng đơn dựng sẵn `demo-bg-10` (30 chậu men rạn, Lam Giang, đã tr�
 
 1. **Người mua khiếu nại:** đăng nhập Hà → **Yêu cầu báo giá** → mở đơn 30 chậu men rạn: thấy "Đã quá ngày xưởng hẹn hoàn thành". Mở **Báo chưa nhận hàng**, ghi chú, gửi. Tiền vẫn giữ, không tự hoàn.
 2. **Xưởng thấy:** đăng nhập Lam Giang → **Yêu cầu báo giá** → cùng đơn: có ghi chú khiếu nại, vẫn báo giao được (đừng bấm nếu muốn diễn bước 3 là hoàn tiền cho hàng chưa giao).
-3. **Admin quyết định:** **Đơn hàng** → lọc **Có khiếu nại** → ghi lý do → **Hoàn tiền cho người mua**. Đơn chuyển "Đã hủy", người mua thấy khoản đã hoàn.
+3. **Admin quyết định:** **Đơn hàng** → lọc **Có khiếu nại** → ghi lý do → **Hoàn tiền cho người mua** → **Xác nhận hoàn tiền** trong hộp hỏi lại. Đơn chuyển "Đã hủy", người mua thấy khoản đã hoàn.
 
 Nếu trạng thái đổi sau khi admin mở trang (ví dụ xưởng vừa báo giao), lệnh bị từ chối "Đơn vừa thay đổi"; bấm **Tải lại** rồi quyết định.
 

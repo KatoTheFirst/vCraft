@@ -58,7 +58,13 @@ const holdName = {
   RELEASED: "Tiền đã giải ngân",
   REFUNDED: "Tiền đã hoàn",
 };
-function Holds({ share: { artisan, bid } }: { share: Share }) {
+function Holds({
+  share: { artisan, bid },
+  buyer,
+}: {
+  share: Share;
+  buyer: string;
+}) {
   const delivered = bid.deliveredQuantity === bid.acceptedQuantity;
   return bid.holds.map((h) => {
     const held = h.status === "HELD";
@@ -88,6 +94,9 @@ function Holds({ share: { artisan, bid } }: { share: Share }) {
               deliveredQuantity: bid.deliveredQuantity,
               disputed: !!h.disputedAt,
             }}
+            amount={h.amount.toFixed(0)}
+            workshop={artisan.name}
+            buyer={buyer}
             release={delivered}
             refund
           />
@@ -154,7 +163,7 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
                 </Row>
               ))}
             </Rows>
-            <Holds share={{ artisan, bid }} />
+            <Holds share={{ artisan, bid }} buyer={o.buyer.name} />
           </li>
         ))}
       </ul>

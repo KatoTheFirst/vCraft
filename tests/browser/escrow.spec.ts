@@ -165,6 +165,28 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
   await buyer.getByRole("button", { name: "Gửi báo chưa nhận hàng" }).click();
   await expect(buyer.getByText(/Nếu sau đó bạn nhận đủ hàng/)).toBeVisible();
   await expect(buyer.getByText(/Hãy xác nhận khi đã nhận đủ/)).toHaveCount(0);
+
+  // The admin is asked again, with the amount and who gets it, before money moves.
+  const posted: unknown[] = [];
+  await admin.route("**/api/v1/admin/payments/*", (route) => {
+    posted.push(route.request().postDataJSON());
+    return route.fulfill({ status: 409, json: { message: "Trang đã cũ." } });
+  });
+  await admin.goto("/admin/orders?filter=disputed&q=" + a.name);
+  await admin.getByRole("textbox", { name: /^Lý do/ }).fill("Đã đối chiếu");
+  const ask = admin.getByRole("dialog");
+  await admin.getByRole("button", { name: "Giải ngân cho xưởng" }).click();
+  await expect(ask).toContainText("sẽ được giải ngân cho xưởng " + b.name);
+  await ask.getByRole("button", { name: "Quay lại" }).click();
+  await admin.getByRole("button", { name: "Hoàn tiền cho người mua" }).click();
+  await expect(ask).toContainText(/₫ \(mô phỏng\) sẽ được hoàn cho người mua/);
+  await shot(admin, "7-admin-confirm");
+  expect(posted).toEqual([]);
+  await ask.getByRole("button", { name: "Xác nhận hoàn tiền" }).click();
+  await expect(admin.getByText("Trang đã cũ.")).toBeVisible();
+  expect(posted).toMatchObject([
+    { action: "refund", reason: "Đã đối chiếu", seen: { disputed: true } },
+  ]);
   await buyer.getByRole("button", { name: "Đã nhận hàng" }).click();
   // B38: the last step names the workshop and the amount before it is final.
   const receive = buyer.getByRole("dialog");
