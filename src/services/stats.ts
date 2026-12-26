@@ -101,7 +101,19 @@ export async function workshopStats(db: PrismaClient, artisanId: string) {
     }),
     db.quoteRequest.groupBy({
       by: ["state"],
-      where: { state: { in: [...orderStates] }, recipients: chosen },
+      where: {
+        OR: [
+          {
+            state: { in: orderStates.filter((s) => s !== "DELIVERED") },
+            recipients: chosen,
+          },
+          // A cancelled share was never delivered by this workshop.
+          {
+            state: "DELIVERED",
+            recipients: { some: { artisanId, bid: { is: activeShare } } },
+          },
+        ],
+      },
       _count: { _all: true },
     }),
     // shortcut: a workshop has few accepted bids; sum in SQL if that changes.

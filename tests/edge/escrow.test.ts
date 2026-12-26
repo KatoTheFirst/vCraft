@@ -15,6 +15,7 @@ import {
   type Res,
   listProduct,
 } from "./helpers";
+import { workshopStats } from "../../src/services/stats";
 
 const ROUNDS = 12;
 const CATEGORY = "Chậu cây";
@@ -441,6 +442,10 @@ test(
     now = await money(q.id);
     assert.equal(now.state, "DELIVERED");
     assert.equal(now.bids.find((x) => x.id === bidC.id)!.acceptedQuantity, 5);
+
+    // A's cancelled share of that delivered order is not a delivery of A's.
+    const stats = await workshopStats(prisma(), a.id);
+    assert.equal(stats.orders.find((o) => o.key === "DELIVERED")!.value, 1);
 
     // The delivered share of the banned workshop waits for the buyer.
     await ok(
