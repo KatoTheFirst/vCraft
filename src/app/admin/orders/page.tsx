@@ -145,7 +145,10 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
             )}
             <Rows>
               <Row name="Số lượng">
-                {bid.acceptedQuantity || "Người mua đã chọn lại xưởng"}
+                {bid.acceptedQuantity ||
+                  (o.state === "CANCELLED"
+                    ? "Đơn đã hủy"
+                    : "Người mua đã chọn lại xưởng")}
               </Row>
               <Row name="Đã giao">
                 {bid.cancelledAt ? "Đã hủy" : bid.deliveredQuantity}

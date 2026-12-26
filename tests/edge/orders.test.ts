@@ -14,6 +14,7 @@ import {
   type Client,
   listProduct,
 } from "./helpers";
+import { workshopStats } from "../../src/services/stats";
 const URL = "/api/v1/quotes";
 const tag = () => "đơn" + randomUUID().slice(0, 8);
 async function shop(category: string, name?: string) {
@@ -202,7 +203,7 @@ test(
 );
 
 test(
-  "B39: drafts can be deleted, open requests cancelled, chosen ones neither",
+  "B39: drafts can be deleted, open requests cancelled, paid ones neither",
   { skip },
   async () => {
     const w = await shop("Gốm trang trí");
@@ -254,9 +255,105 @@ test(
       200,
     );
     assert.equal(
+      (await act(buyer.call, chosen.id, { action: "pay" })).status,
+      200,
+    );
+    assert.equal(
       (await act(buyer.call, chosen.id, { action: "cancel" })).status,
       409,
     );
+  },
+);
+
+// An order for one or two workshops, chosen but not paid.
+async function chosenOrder(buyer: Client, shops: { id: string }[]) {
+  const { id } = await create(buyer);
+  await act(buyer, id, { action: "send" });
+  return { id, shops };
+}
+async function choose(
+  buyer: Client,
+  shops: (Awaited<ReturnType<typeof shop>> & { id: string })[],
+) {
+  const { id } = await chosenOrder(buyer, shops);
+  for (const w of shops)
+    assert.equal((await act(w.call, id, bid(100 / shops.length))).status, 200);
+  const bids = await prisma().quoteBid.findMany({ where: { requestId: id } });
+  const of = (w: { id: string }) => bids.find((b) => b.artisanId === w.id)!.id;
+  const r = await act(
+    buyer,
+    id,
+    shops.length === 1
+      ? { action: "accept", bidId: of(shops[0]) }
+      : {
+          action: "split",
+          allocations: shops.map((w) => ({
+            bidId: of(w),
+            quantity: 100 / shops.length,
+          })),
+        },
+  );
+  assert.equal(r.status, 200, r.text);
+  return id;
+}
+const read = (id: string) =>
+  prisma().quoteRequest.findUniqueOrThrow({
+    where: { id },
+    include: { recipients: { include: { bid: { include: { holds: true } } } } },
+  });
+
+test(
+  "a chosen order with no money on it can be cancelled",
+  { skip },
+  async () => {
+    const [a, b] = [await shop("Gốm trang trí"), await shop("Gốm trang trí")];
+    const [buyer, stranger] = [await newUser("BUYER"), await newUser("BUYER")];
+    for (const shops of [[a], [a, b]]) {
+      const id = await choose(buyer.call, shops);
+      assert.equal(
+        (await act(stranger.call, id, { action: "cancel" })).status,
+        404,
+      );
+      assert.equal(
+        (await act(buyer.call, id, { action: "cancel" })).status,
+        200,
+      );
+      const q = await read(id);
+      assert.equal(q.state, "CANCELLED");
+      assert.ok(q.recipients.every((r) => !r.bid?.acceptedQuantity));
+      assert.equal((await act(buyer.call, id, { action: "pay" })).status, 409);
+    }
+    assert.ok(
+      (await a.call("/dashboard/artisan/quotes")).text.includes(
+        "Yêu cầu đã hủy",
+      ),
+    );
+    const stats = await workshopStats(prisma(), a.id);
+    assert.ok(stats.orders.every((o) => o.value === 0));
+    assert.equal(stats.acceptedValue, "0");
+  },
+);
+
+test(
+  "cancel and pay at once: one wins, no money on a cancelled order",
+  { skip, timeout: 120_000 },
+  async () => {
+    const w = await shop("Gốm trang trí");
+    const buyer = await newUser("BUYER");
+    for (let round = 0; round < 8; round++) {
+      const id = await choose(buyer.call, [w]);
+      const { version } = await read(id);
+      const send = (action: string) =>
+        buyer.call(`${URL}/${id}`, {
+          method: "PATCH",
+          json: { action, version },
+        });
+      const [cancel, pay] = await Promise.all([send("cancel"), send("pay")]);
+      assert.deepEqual([cancel.status, pay.status].sort(), [200, 409]);
+      const q = await read(id);
+      const holds = q.recipients.flatMap((r) => r.bid?.holds ?? []);
+      assert.equal(holds.length, q.state === "CANCELLED" ? 0 : 1);
+    }
   },
 );
 

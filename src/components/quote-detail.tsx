@@ -310,6 +310,25 @@ export function QuoteDetail({
       </p>
     </ConfirmButton>
   );
+  // Chosen but nothing held or paid out yet: a mistake can still be undone.
+  const drop = buyer &&
+    q.state === "BUYER_ACCEPTED" &&
+    !shares.some((r) => r.bid!.holds.some((h) => h.status !== "REFUNDED")) && (
+      <div className="mb-3">
+        <ConfirmButton
+          label="Hủy đơn"
+          title={`Hủy đơn ${q.code}?`}
+          confirm="Hủy đơn"
+          className="secondary"
+          onConfirm={() => run({ action: "cancel" })}
+        >
+          <p>
+            Chưa có khoản tiền nào bị giữ. Các xưởng đã chọn sẽ thấy là đã hủy.
+            Không hoàn tác được.
+          </p>
+        </ConfirmButton>
+      </div>
+    );
   return (
     <>
       <MoneyNote />
@@ -327,6 +346,7 @@ export function QuoteDetail({
           </Link>
         </p>
       )}
+      {drop}
       {buyer && q.state === "BUYER_ACCEPTED" && q.paid && !q.canReselect && (
         <p role="status" className="font-semibold">
           Đã thanh toán <Money value={held} />. Chờ xưởng bắt đầu sản xuất.

@@ -628,10 +628,23 @@ export async function changeQuote(
         state = "ARTISANS_BIDDING";
         break;
       }
-      // B39: nobody was chosen yet, so nothing is owed to anyone.
+      // B39: with no money held or paid out, nothing is owed to anyone. A choice
+      // made by mistake is undone this way. "pay" takes the same order lock.
       case "cancel": {
-        if (!(openStates as readonly string[]).includes(state))
-          throw conflict("Chỉ hủy được yêu cầu khi chưa chọn xưởng.");
+        if (state === "BUYER_ACCEPTED") {
+          const money = await tx.paymentHold.count({
+            where: { bid: { requestId: id }, status: { not: "REFUNDED" } },
+          });
+          if (money)
+            throw conflict("Đơn đã thanh toán nên không hủy được nữa.");
+          await tx.quoteBid.updateMany({
+            where: { requestId: id, ...activeShare },
+            data: { acceptedQuantity: 0 },
+          });
+        } else if (!(openStates as readonly string[]).includes(state))
+          throw conflict(
+            "Không hủy được đơn đã sản xuất, đã giao hoặc đã hủy.",
+          );
         state = "CANCELLED";
         break;
       }
