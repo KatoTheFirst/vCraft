@@ -19,8 +19,9 @@ export const newsCard = (
   imageUrl: n.imageUrl,
   category: n.category,
   pinned: n.pinned,
+  version: n.updatedAt.toISOString(),
 });
-export const newsFrontPage = publicCache("news", async () => {
+export const newsFrontPage = publicCache("news-cards", async () => {
   const [latest, ...bands] = await Promise.all([
     publicNews(),
     ...newsCategories.map(([key]) => publicNews("", 10, key)),

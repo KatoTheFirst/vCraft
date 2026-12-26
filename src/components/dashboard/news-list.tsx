@@ -2,7 +2,8 @@
 import { errorText } from "@/lib/form-errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { NewsDeleteDialog } from "./news-delete-dialog";
 
 export type NewsRow = {
   id: string;
@@ -15,23 +16,21 @@ export type NewsRow = {
 };
 export function NewsAdminList({ items }: { items: NewsRow[] }) {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState<NewsRow>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  async function send(id: string, method: string, body: object, done: string) {
+  async function pin(id: string, pinned: boolean) {
     setBusy(true);
     setMessage("");
     try {
       const r = await fetch("/api/v1/admin/news/" + id, {
-        method,
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ pinned }),
       });
       const result = await r.json();
       if (!r.ok) throw new Error(result.message);
-      dialog.current?.close();
-      setMessage(done);
+      setMessage(pinned ? "Đã ghim." : "Đã bỏ ghim.");
       router.refresh();
     } catch (err) {
       setMessage(errorText(err, "Không thể kết nối."));
@@ -59,14 +58,7 @@ export function NewsAdminList({ items }: { items: NewsRow[] }) {
                 type="button"
                 className="secondary"
                 disabled={busy}
-                onClick={() =>
-                  send(
-                    n.id,
-                    "PATCH",
-                    { pinned: !n.pinned },
-                    n.pinned ? "Đã bỏ ghim." : "Đã ghim.",
-                  )
-                }
+                onClick={() => pin(n.id, !n.pinned)}
               >
                 {n.pinned ? "Bỏ ghim" : "Ghim"}
               </button>
@@ -77,7 +69,6 @@ export function NewsAdminList({ items }: { items: NewsRow[] }) {
                 onClick={() => {
                   setPending(n);
                   setMessage("");
-                  dialog.current?.showModal();
                 }}
               >
                 Xóa
@@ -86,40 +77,17 @@ export function NewsAdminList({ items }: { items: NewsRow[] }) {
           </li>
         ))}
       </ul>
-      <dialog
-        ref={dialog}
-        aria-labelledby="delete-news-title"
-        onClose={() => setPending(undefined)}
-      >
-        <h2 id="delete-news-title">Xóa bài “{pending?.title}”?</h2>
-        <p>Bài viết sẽ bị xóa hẳn, không khôi phục được.</p>
-        <p role="status">{message}</p>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className="danger"
-            disabled={busy}
-            onClick={() =>
-              pending &&
-              send(
-                pending.id,
-                "DELETE",
-                { version: pending.version },
-                "Đã xóa bài viết.",
-              )
-            }
-          >
-            Xác nhận xóa
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => dialog.current?.close()}
-          >
-            Hủy
-          </button>
-        </div>
-      </dialog>
+      {pending && (
+        <NewsDeleteDialog
+          article={pending}
+          onClose={() => setPending(undefined)}
+          onDeleted={() => {
+            setPending(undefined);
+            setMessage("Đã xóa bài viết.");
+            router.refresh();
+          }}
+        />
+      )}
     </>
   );
 }

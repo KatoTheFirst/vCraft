@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { NewsArticleActions } from "@/components/dashboard/news-actions";
 import { NewsArticle } from "@/components/news-article";
 import { NewsCard } from "@/components/news-card";
 import { newsCategories, newsDisplayDate, newsExcerpt } from "@/lib/news";
+import { currentUser } from "@/services/auth";
 import { newsFrontPage, publicNewsDetail } from "@/services/news";
 const articleOf = cache(publicNewsDetail);
 export async function generateMetadata({
@@ -25,7 +27,7 @@ export default async function NewsArticlePage({
     updatedAt: article.updatedAt,
   };
   const date = newsDisplayDate(shown);
-  const { bands } = await newsFrontPage();
+  const [{ bands }, user] = await Promise.all([newsFrontPage(), currentUser()]);
   const related = bands[
     newsCategories.findIndex(([key]) => key === article.category)
   ]
@@ -33,9 +35,20 @@ export default async function NewsArticlePage({
     .slice(0, 3);
   return (
     <div className="rounded-xl bg-peach p-4 md:p-8">
-      <Link href="/news" className="text-brand">
-        ← Tin tức cộng đồng
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/news" className="text-brand">
+          ← Tin tức cộng đồng
+        </Link>
+        {user?.role === "ADMIN" && (
+          <NewsArticleActions
+            article={{
+              id: article.id,
+              title: article.title,
+              version: article.updatedAt.toISOString(),
+            }}
+          />
+        )}
+      </div>
       <NewsArticle
         article={article}
         byline={

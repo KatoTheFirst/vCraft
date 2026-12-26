@@ -2,9 +2,9 @@
 // The signed-in corner of the header: one line with the name, and a menu with
 // the role, the way to the management pages and sign out.
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import { ChevronDown } from "lucide-react";
+import { useMenu } from "@/hooks/use-menu";
 import { Logout } from "./logout";
 export function AccountMenu({
   name,
@@ -16,31 +16,7 @@ export function AccountMenu({
   home: { href: string; label: string };
 }) {
   const id = useId();
-  const pathname = usePathname();
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  // Remembers the page it was opened on, so a navigation closes it.
-  const [openOn, setOpenOn] = useState<string>();
-  const open = openOn === pathname;
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: Event) => {
-      if (!root.current?.contains(e.target as Node)) setOpenOn(undefined);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpenOn(undefined);
-      button.current?.focus();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  const { root, button, open, toggle, close } = useMenu();
   return (
     <div ref={root} className="relative">
       <button
@@ -48,7 +24,7 @@ export function AccountMenu({
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpenOn(open ? undefined : pathname)}
+        onClick={toggle}
         className="flex max-w-52 items-center gap-1 border border-white/40! bg-transparent! px-3! text-sm font-bold"
       >
         <span className="sr-only">Tài khoản: </span>
@@ -68,7 +44,7 @@ export function AccountMenu({
         <p className="mt-0 mb-3 text-sm">{role}</p>
         <Link
           href={home.href}
-          onClick={() => setOpenOn(undefined)}
+          onClick={close}
           className="mb-3 block rounded-lg border border-clay px-3 py-2 text-center text-sm text-brand!"
         >
           {home.label}

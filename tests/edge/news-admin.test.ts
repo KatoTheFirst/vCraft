@@ -150,6 +150,36 @@ test("stale edits and deletes are refused", { skip }, async () => {
   assert.equal((await client()("/news/" + made.id)).status, 404);
 });
 test(
+  "only an admin gets the edit and delete buttons on the public news pages",
+  { skip },
+  async () => {
+    const admin = await newAdmin();
+    const made = await create(admin.call, { status: "publish" });
+    const pages = [
+      "/news",
+      "/news?q=" + encodeURIComponent(made.title),
+      "/news/" + made.id,
+    ];
+    // Searched in the whole answer: the HTML and the data React gets with it.
+    const traces = /Viết bài|Sửa hoặc xóa bài|Sửa bài|Xóa bài|\/admin\/news/;
+    const others = [
+      client(),
+      (await newUser("BUYER")).call,
+      (await newUser("ARTISAN", "APPROVED")).call,
+    ];
+    for (const path of pages) {
+      assert.match((await admin.call(path)).text, traces, path);
+      for (const call of others) {
+        const { status, text } = await call(path);
+        assert.equal(status, 200);
+        assert.ok(text.includes(made.title), path);
+        assert.doesNotMatch(text, traces, path);
+      }
+    }
+    await remove(admin.call, made.id);
+  },
+);
+test(
   "pinned news comes first; bands follow the category",
   { skip },
   async () => {

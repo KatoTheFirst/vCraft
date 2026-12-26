@@ -1,9 +1,11 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Photo } from "./photo";
 export function NewsCard({
   article,
   featured = false,
   row = false,
+  menu,
 }: {
   article: {
     id: string;
@@ -15,6 +17,8 @@ export function NewsCard({
   featured?: boolean;
   // A thin card: small photo on the left.
   row?: boolean;
+  // Buttons over the corner, beside the link and never inside it.
+  menu?: ReactNode;
 }) {
   const photo = (
     <Photo
@@ -39,7 +43,9 @@ export function NewsCard({
   );
   if (row)
     return (
-      <article className="rounded-xl bg-white p-3">
+      <article
+        className={`relative rounded-xl bg-white p-3 ${menu ? "pr-16" : ""}`}
+      >
         <Link
           href={`/news/${article.id}`}
           className="flex gap-3 text-brand no-underline"
@@ -53,10 +59,11 @@ export function NewsCard({
             <span className="text-sm font-semibold">Đọc tiếp →</span>
           </span>
         </Link>
+        {menu}
       </article>
     );
   return (
-    <article className="h-full overflow-hidden rounded-xl bg-white p-3">
+    <article className="relative h-full overflow-hidden rounded-xl bg-white p-3">
       <Link
         href={`/news/${article.id}`}
         className="flex h-full flex-col text-brand no-underline"
@@ -69,6 +76,7 @@ export function NewsCard({
         </p>
         <span className="mt-auto text-sm font-semibold">Đọc tiếp →</span>
       </Link>
+      {menu}
     </article>
   );
 }

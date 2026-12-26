@@ -79,6 +79,49 @@ test(
     await review("SUSPENDED", version);
     const after = await get("/map");
     assert.ok(!after.includes(name) && !after.includes(renamed), "suspended");
+    // An article edited or deleted from the news pages: / and /news follow.
+    const news = async (path: string, method: string, body: object) => {
+      const r = await fetch(origin + "/api/v1/admin/news" + path, {
+        method,
+        headers: {
+          cookie: admin.call.cookie(),
+          origin,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+      const result = await r.json();
+      assert.ok(r.ok, result.message);
+      return result.data as { id: string; updatedAt: string };
+    };
+    const shown = async (title: string, expected: boolean) => {
+      for (const path of ["/", "/news"])
+        assert.equal((await get(path)).includes(title), expected, path);
+    };
+    const [first, second] = [1, 2].map(
+      (n) => `Bài đệm ${n} ${randomUUID().slice(0, 8)}`,
+    );
+    const article = {
+      title: first,
+      content: "Nội dung",
+      category: "NOTICE",
+      imageUrl: null,
+      status: "publish",
+    };
+    await get("/news");
+    const { id, updatedAt } = await news("", "POST", article);
+    // Pinned, so that it is among the first ones whatever else is in there.
+    await news("/" + id, "PATCH", { pinned: true });
+    await shown(first, true);
+    const edited = await news("/" + id, "PUT", {
+      ...article,
+      title: second,
+      version: updatedAt,
+    });
+    await shown(first, false);
+    await shown(second, true);
+    await news("/" + id, "DELETE", { version: edited.updatedAt });
+    await shown(second, false);
     // Nothing about the signed-in user may leak through a cached page.
     const own = "BQL biên";
     assert.ok((await get("/", admin.call.cookie())).includes(own));
