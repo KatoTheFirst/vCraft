@@ -136,13 +136,17 @@ test(
     assert.ok(!forged.text.includes(BADGE));
     assert.ok(!forged.text.includes(titles[0]), "no timeline on a bad stamp");
 
-    // Back to draft: the trace page disappears; republishing brings it back.
+    // Back to draft: the trace page shows nothing; republishing brings it back.
     const draft = await owner.call("/api/v1/products/" + pid, {
       method: "PUT",
       json: { ...body, published: false },
     });
     assert.equal(draft.status, 200, draft.text);
-    assert.equal((await anon(url.pathname)).status, 404);
+    // The stamp is genuine, so it says so, and only that.
+    const hidden = await anon(url.pathname);
+    assert.equal(hidden.status, 200);
+    assert.ok(hidden.text.includes("không còn được công khai trên vCraft"));
+    assert.ok(!hidden.text.includes(titles[0]), "no timeline once hidden");
     assert.equal((await anon("/products/" + pid)).status, 404);
     const again = await owner.call("/api/v1/products/" + pid, {
       method: "PUT",

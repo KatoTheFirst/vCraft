@@ -170,11 +170,11 @@ Admin xem được ảnh đã gắn vào `images` hoặc `certificates` của m�
 
 URL trong mã QR có dạng `{PUBLIC_APP_URL}/trace/{code}/{signature}`. `signature` là HMAC-SHA256 của thông điệp `vcraft-trace:v1:{code}` bằng khóa `QR_SIGNING_SECRET`, mã hóa base64url và cắt còn 22 ký tự (128 bit). 128 bit đủ để không thể đoán chữ ký, và URL vẫn ngắn nên QR in nhỏ vẫn quét được. Tiền tố `v1` cho phép đổi thuật toán sau này mà không nhầm với chữ ký cũ.
 
-| Trang                              | Hiển thị                                                                                                                                                                |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/trace/{code}/{signature}` đúng   | Huy hiệu "Đã xác thực bởi BQL Làng nghề" và toàn bộ hành trình. Lô không tồn tại hoặc không còn công khai: trang "Tem hợp lệ, nhưng thông tin này không còn được công khai" (200, không có tên xưởng hay lý do)                                            |
-| `/trace/{code}/{signature}` sai    | "Tem không hợp lệ hoặc đã bị chỉnh sửa": không huy hiệu, không timeline, không liên kết sang trang chưa xác thực. Áp dụng khi sửa mã lô, sửa/cắt chữ ký, đổi hoa/thường |
-| `/trace/{code}` (tem in trước B.3) | Hành trình như cũ kèm nhãn trung tính "Tem chưa có chữ ký xác thực", không huy hiệu                                                                                     |
+| Trang                              | Hiển thị                                                                                                                                                                                                        |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/trace/{code}/{signature}` đúng   | Huy hiệu "Đã xác thực bởi BQL Làng nghề" và toàn bộ hành trình. Lô không tồn tại hoặc không còn công khai: trang "Tem hợp lệ, nhưng thông tin này không còn được công khai" (200, không có tên xưởng hay lý do) |
+| `/trace/{code}/{signature}` sai    | "Tem không hợp lệ hoặc đã bị chỉnh sửa": không huy hiệu, không timeline, không liên kết sang trang chưa xác thực. Áp dụng khi sửa mã lô, sửa/cắt chữ ký, đổi hoa/thường                                         |
+| `/trace/{code}` (tem in trước B.3) | Hành trình như cũ kèm nhãn trung tính "Tem chưa có chữ ký xác thực", không huy hiệu                                                                                                                             |
 
 Chữ ký được kiểm tra trước khi đọc database, nên mọi tem sai nhận cùng một cảnh báo; trang không cho biết sai mã lô hay sai chữ ký, cũng không cho biết lô có tồn tại hay không. So sánh dùng `timingSafeEqual` trên chuỗi đã mã hóa, sau khi kiểm tra độ dài.
 

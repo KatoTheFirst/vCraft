@@ -30,7 +30,7 @@ Mỗi kịch bản tự tạo tài khoản riêng (đăng ký qua API). Mỗi fi
 3. Admin tìm trong danh sách chờ duyệt (API và trang HTML), mở chi tiết, xem ảnh chứng nhận (admin 200, khách 404).
 4. Admin duyệt.
 5. Nghệ nhân đăng sản phẩm và tạo lô; trang sản phẩm, trang xưởng, trang truy xuất, bản đồ đều hiện.
-6. Admin khóa (có lý do): sản phẩm, xưởng, trace đều 404, xưởng biến khỏi bản đồ, tạo sản phẩm 403.
+6. Admin khóa (có lý do): sản phẩm, xưởng 404, tem đã in chỉ báo "không còn được công khai", xưởng biến khỏi bản đồ, tạo sản phẩm 403.
 7. Mở khóa: mọi thứ hiện lại.
 8. **Bỏ qua (`chờ 7.2`):** admin đăng tin, tin hiện ở trang chủ và `/news`. Đã viết sẵn khung test với `skip`, bật lại khi 7.2 của Hùng xong.
 
@@ -41,7 +41,7 @@ Mỗi kịch bản tự tạo tài khoản riêng (đăng ký qua API). Mỗi fi
 3. Tải QR PNG và SVG (chỉ chủ xưởng; khách 401); giải mã PNG ra URL `/trace/{mã}/{chữ ký 22 ký tự}`, khớp URL do `POST …/qr` trả.
 4. Mở URL đó: có huy hiệu "Đã xác thực bởi BQL Làng nghề", 6 bước đúng thứ tự, mỗi bước có ảnh mở được; trang sản phẩm cũng đúng thứ tự.
 5. Đổi 1 ký tự của chữ ký: hiện "Tem không hợp lệ hoặc đã bị chỉnh sửa", không có huy hiệu và không có timeline.
-6. Chuyển sản phẩm sang Nháp: trace và trang sản phẩm 404; công khai lại thì mở lại.
+6. Chuyển sản phẩm sang Nháp: trang sản phẩm 404, tem đã in chỉ báo "không còn được công khai"; công khai lại thì mở lại.
 
 ## Kịch bản 3 — Báo giá đến giao hàng (`tests/e2e/wholesale-order.test.ts`)
 
