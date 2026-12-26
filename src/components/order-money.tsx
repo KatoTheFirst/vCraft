@@ -78,7 +78,11 @@ export function ShareMoney({
         <>
           {delivered && !paused ? (
             <>
-              <p>Xưởng báo đã giao. Hãy xác nhận khi đã nhận đủ hàng.</p>
+              <p>
+                {waiting.disputedAt
+                  ? "Nếu sau đó bạn nhận đủ hàng, hãy xác nhận."
+                  : "Xưởng báo đã giao. Hãy xác nhận khi đã nhận đủ hàng."}
+              </p>
               <ConfirmButton
                 label="Đã nhận hàng"
                 title="Xác nhận đã nhận hàng?"

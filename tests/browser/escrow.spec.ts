@@ -159,6 +159,12 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
   await expect(buyer.getByText("Dòng thời gian")).toBeVisible();
   await expect(buyer.getByText("Kết luận vi phạm")).toHaveCount(0);
   await shot(buyer, "6-buyer-refunded");
+  // After a complaint the page no longer asks as if nothing had happened.
+  await buyer.getByText("Báo chưa nhận hàng", { exact: true }).click();
+  await buyer.getByLabel("Ghi chú").fill("Chưa thấy hàng tới");
+  await buyer.getByRole("button", { name: "Gửi báo chưa nhận hàng" }).click();
+  await expect(buyer.getByText(/Nếu sau đó bạn nhận đủ hàng/)).toBeVisible();
+  await expect(buyer.getByText(/Hãy xác nhận khi đã nhận đủ/)).toHaveCount(0);
   await buyer.getByRole("button", { name: "Đã nhận hàng" }).click();
   // B38: the last step names the workshop and the amount before it is final.
   const receive = buyer.getByRole("dialog");
