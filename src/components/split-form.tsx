@@ -117,10 +117,16 @@ export function SplitForm({
                     setShares((s) => ({ ...s, [o.id]: e.target.value }))
                   }
                 />
+                {/* The button is off, so say why here and not only on submit. */}
+                {!valid(o) && (
+                  <span role="alert" className="block font-bold text-red-800">
+                    Nhập số nguyên từ 0 đến {o.capacity}.
+                  </span>
+                )}
                 <FieldError name={o.id} />
               </label>
               <p className="my-1 pb-2 text-right font-semibold">
-                <Money value={priceOf(o)} />
+                {valid(o) ? <Money value={priceOf(o)} /> : "—"}
               </p>
             </li>
           ))}

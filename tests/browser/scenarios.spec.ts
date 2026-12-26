@@ -449,6 +449,8 @@ test("B.1: the buyer splits an order, the admin follows each share", async ({
   await first.fill("90");
   await second.fill("30");
   await expect(confirm).toBeDisabled(); // over the offered capacity
+  // and it says why, before anyone submits.
+  await expect(page.getByText("Nhập số nguyên từ 0 đến 80.")).toBeVisible();
   await first.fill("70");
   await expect(page.getByText("còn lại 20")).toBeVisible();
   await expect(confirm).toBeDisabled();
