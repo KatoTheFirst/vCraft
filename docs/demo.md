@@ -26,11 +26,13 @@ Tọa độ xưởng là điểm OpenStreetMap thật trên đường/khu vực 
 
 Đơn báo giá có sẵn: `demo-bg-1` đang chào giá (2 xưởng), `demo-bg-2` đã chốt chưa thanh toán (thử thanh toán), `demo-bg-3` đang sản xuất (đã thanh toán mô phỏng), `demo-bg-4` đã giao, `demo-bg-5` 150 lọ gốm trang trí chờ **chia cho hai xưởng** (mỗi xưởng chỉ nhận được 100 và 80).
 
+**Thứ tự diễn:** 1 → 2 → 3 → 5 → 4. Kịch bản 4 **cấm vĩnh viễn** Lam Giang: trang xưởng và tem QR của xưởng thành "không tìm thấy", đơn `demo-bg-10` bị hủy, nên quét tem (kịch bản 2) và diễn kịch bản 5 phải làm trước.
+
 ## Kịch bản 1 — Ban quản lý duyệt xưởng
 
 1. Đăng nhập admin → **Quản lý nghệ nhân**, tab "Chờ duyệt": Đồng Xanh. Mở chi tiết, xem ảnh chứng nhận.
 2. Bấm **Duyệt**: dòng đổi trạng thái không tải lại trang. Mở `/artisan/dong-xanh` (khi chưa duyệt là 404, sau duyệt là 200).
-3. Tab "Đã đăng ký" → lọc trạng thái tạm khóa → Nhà Tre: trang công khai `/artisan/nha-tre` đang 404; bấm **Mở khóa** thì xem được. (Muốn cho thấy xưởng bị khóa không tạo được sản phẩm thì đăng nhập Nhà Tre **trước** bước này.)
+3. Tab "Đã đăng ký" → lọc trạng thái **Đã khóa** → Nhà Tre: trang công khai `/artisan/nha-tre` đang 404; bấm **Mở khóa** thì xem được. (Muốn cho thấy xưởng bị khóa không tạo được sản phẩm thì đăng nhập Nhà Tre **trước** bước này.)
 4. **Tin tức**: menu **Tin tức** của Admin có 9 bài đã đăng (3 bài ghim), 1 bản nháp và 1 bài hẹn giờ. **Viết bài mới** → chọn phân loại, tải ảnh, **Xem trước**, chọn đăng ngay → **Lưu bài viết**; mở `/news` thấy bài. Bản nháp và bài hẹn giờ không hiện ở `/news`.
 
 ## Kịch bản 2 — Nghệ nhân tạo lô, in QR; người mua quét
