@@ -114,6 +114,23 @@ test("the search forms of the admin pages stand on one line", async ({
     }
 });
 
+test("the sticky header does not cover the control the keyboard reaches", async ({
+  page,
+}) => {
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/credits");
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const header = (await page.locator("header").boundingBox())!;
+    const link = page.locator("main a").nth(3);
+    await link.focus();
+    expect(
+      (await link.boundingBox())!.y,
+      `at ${width}px`,
+    ).toBeGreaterThanOrEqual(header.height);
+  }
+});
+
 test("A11: the account menu opens and closes by keyboard and signs out", async ({
   page,
 }) => {

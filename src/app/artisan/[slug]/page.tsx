@@ -230,7 +230,7 @@ export default async function Artisan({
             </p>
           )}
         </section>
-        <section id="products" className="mt-8 scroll-mt-28">
+        <section id="products" className="mt-8">
           <h2 className={heading}>Danh mục sản phẩm</h2>
           {!parsed.success && (
             <p role="alert">

@@ -16,6 +16,15 @@
 
 /* Shared element defaults; page and component layouts use utilities. */
 @layer base {
+  /* The sticky header must not cover what the keyboard or a link jumps to. */
+  html {
+    scroll-padding-top: 10rem;
+  }
+  @media (min-width: 48rem) {
+    html {
+      scroll-padding-top: 5rem;
+    }
+  }
   body {
     /* Long unspaced names or descriptions must not widen the page. */
     overflow-wrap: anywhere;
