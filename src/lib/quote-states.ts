@@ -1,3 +1,5 @@
+// Also in the browser: the countdown of a delivery never shows more than this.
+export const ADMIN_RELEASE_AFTER_DAYS = 7;
 export const quoteStateLabels = {
   DRAFT_REQUEST: "Bản nháp",
   SENT_TO_ARTISANS: "Đã gửi tới xưởng",

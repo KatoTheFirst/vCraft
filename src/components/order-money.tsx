@@ -2,6 +2,7 @@
 // C: what happened to the money of each workshop's share, and the buyer's two
 // answers to a delivery. Every amount here is simulated.
 import { formatDateTime } from "@/lib/format";
+import { ADMIN_RELEASE_AFTER_DAYS } from "@/lib/quote-states";
 import { useState } from "react";
 import { ValidForm } from "./valid-form";
 import { ConfirmButton } from "./confirm-button";
@@ -13,7 +14,11 @@ type Hold = Bid["holds"][number];
 
 // "sau 3 ngày"; the last day counts as one, a due release as "trong hôm nay".
 function inDays(time: string, now: number) {
-  const days = Math.ceil((Date.parse(time) - now) / 864e5);
+  // `now` is from before a delivery made on this page: cap the rounding up.
+  const days = Math.min(
+    ADMIN_RELEASE_AFTER_DAYS,
+    Math.ceil((Date.parse(time) - now) / 864e5),
+  );
   return days > 0 ? `sau ${days} ngày` : "trong hôm nay";
 }
 function holdText(h: Hold, buyer: boolean) {

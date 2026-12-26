@@ -4,9 +4,10 @@ import { Prisma, type PrismaClient, type Role } from "@prisma/client";
 import { z } from "zod";
 import { Problem } from "../lib/endpoint";
 import { authorize } from "../lib/policy";
+import { ADMIN_RELEASE_AFTER_DAYS } from "../lib/quote-states";
 import { fulfilApprovals } from "../lib/workshop-access";
 
-export const ADMIN_RELEASE_AFTER_DAYS = 7;
+export { ADMIN_RELEASE_AFTER_DAYS };
 const STALE = "Đơn vừa thay đổi. Tải lại để xem trạng thái mới.";
 // Shown to the buyer, so it never says why the workshop was stopped.
 export const STOPPED_REFUND_REASON = "Xưởng không còn hoạt động";

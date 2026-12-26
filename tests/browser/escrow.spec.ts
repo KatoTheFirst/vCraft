@@ -148,6 +148,8 @@ test("C: split order, payment held, ban refunds one share, the other is paid", a
   await expect(
     workshopB.getByText("Đã giao, chờ xác nhận").first(),
   ).toBeVisible();
+  // Delivered on a page opened earlier: still 7 days, not 8.
+  await expect(workshopB.getByText(/Tự giải ngân sau 7 ngày/)).toBeVisible();
 
   await buyer.reload();
   await expect(
