@@ -13,6 +13,7 @@ export default function CreditsPage() {
         vật bảo tàng hoặc cảnh làng nghề, không phải sản phẩm của các xưởng
         trong dữ liệu mẫu. Giấy chứng nhận có chữ “Minh họa” do nhóm tự vẽ.
       </p>
+      <p>Hoa văn nền: vẽ riêng cho vCraft bằng SVG.</p>
       <ul className="m-0 list-none divide-y divide-line p-0">
         {credits.map((c) => (
           <li key={c.file} className="py-3 text-sm">

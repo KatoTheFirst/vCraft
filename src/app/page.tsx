@@ -38,98 +38,121 @@ export default async function Home() {
         </div>
       </section>
 
-      <div>
-        <section className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center">
-          <SectionHeading>Về chúng tôi</SectionHeading>
-          <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
-            Làng gốm Bát Tràng là nơi những đôi tay thủ công gìn giữ đất, lửa và
-            câu chuyện văn hóa Việt qua nhiều thế hệ.
-          </p>
-          <Image
-            src="/images/gom_lang_nghe.jpeg"
-            alt="Các sản phẩm gốm Bát Tràng"
-            width={560}
-            height={420}
-            className="mx-auto block h-auto w-full max-w-md object-cover"
-          />
-        </section>
+      <HomeSection pattern="sen">
+        <SectionHeading>Về chúng tôi</SectionHeading>
+        <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
+          Làng gốm Bát Tràng là nơi những đôi tay thủ công gìn giữ đất, lửa và
+          câu chuyện văn hóa Việt qua nhiều thế hệ.
+        </p>
+        <Image
+          src="/images/gom_lang_nghe.jpeg"
+          alt="Các sản phẩm gốm Bát Tràng"
+          width={560}
+          height={420}
+          className="mx-auto block h-auto w-full max-w-md object-cover"
+        />
+      </HomeSection>
 
-        <section
-          className="px-[clamp(1rem,1vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center bg-[#fff9f6]/55"
-          id="products"
-        >
-          <SectionHeading>Sản phẩm tiêu biểu</SectionHeading>
-          <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
-            Những sản phẩm được tuyển chọn từ các xưởng đang hoạt động trong
-            làng nghề.
-          </p>
-          {products.length ? (
-            <FeaturedProductsCarousel products={products} />
-          ) : (
-            <p role="status">Chưa có sản phẩm nào được công khai.</p>
+      <HomeSection id="products" pattern="hoi-van" dark>
+        <SectionHeading>Sản phẩm tiêu biểu</SectionHeading>
+        <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
+          Những sản phẩm được tuyển chọn từ các xưởng đang hoạt động trong làng
+          nghề.
+        </p>
+        {products.length ? (
+          <FeaturedProductsCarousel products={products} />
+        ) : (
+          <p role="status">Chưa có sản phẩm nào được công khai.</p>
+        )}
+      </HomeSection>
+
+      <HomeSection pattern="song-nuoc" sides>
+        <SectionHeading>Bản đồ làng nghề</SectionHeading>
+        <ArtisanMap artisans={mapArtisans} />
+        <Link href="/map" className="mt-4 inline-block">
+          Khám phá tất cả xưởng trên bản đồ
+        </Link>
+      </HomeSection>
+
+      <HomeSection id="news" pattern="sen" dark sides>
+        <SectionHeading>Tin tức</SectionHeading>
+        <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
+          {!news.length && (
+            <p role="status" className="col-span-full">
+              Chưa có tin tức.
+            </p>
           )}
-        </section>
-
-        <section className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center">
-          <SectionHeading>Bản đồ làng nghề</SectionHeading>
-          <ArtisanMap artisans={mapArtisans} />
-          <Link href="/map" className="mt-4 inline-block">
-            Khám phá tất cả xưởng trên bản đồ
-          </Link>
-        </section>
-
-        <section
-          className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center bg-[#fff9f6]/55"
-          id="news"
-        >
-          <SectionHeading>Tin tức</SectionHeading>
-          <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
-            {!news.length && (
-              <p role="status" className="col-span-full">
-                Chưa có tin tức.
-              </p>
-            )}
-            {news.map((item, index) => (
-              <article
-                className={`grid overflow-hidden rounded-xl border-[3px] border-clay bg-[#fffaf8] text-left shadow-[0_2px_5px_#4a271f1f] ${index === 0 ? "items-center md:col-span-full md:grid-cols-[18rem_minmax(0,1fr)]" : "grid-rows-[auto_1fr]"}`}
-                key={item.id}
-              >
-                <Photo
-                  src={item.imageUrl || "/images/gom_lang_nghe.jpeg"}
-                  alt={
-                    item.imageUrl ? item.title : "Không gian làm gốm Bát Tràng"
-                  }
-                  width={360}
-                  height={270}
-                  sizes={
-                    index === 0
-                      ? "(min-width: 768px) 288px, 90vw"
-                      : "(min-width: 1280px) 340px, (min-width: 768px) 30vw, 90vw"
-                  }
-                  className="aspect-[4/3] h-auto w-full p-1 rounded-xl object-cover"
-                />
-                <div className="flex h-full flex-col justify-center p-[0.8rem]">
-                  <h3 className="mt-[0.15rem] mb-[0.4rem] line-clamp-2 text-base text-[#34241f]">
-                    <Link href={`/news/${item.id}`}>{item.title}</Link>
-                  </h3>
-                  <p
-                    className={`mt-0 mb-3 text-[0.8rem] text-[#4f3e38] ${index === 0 ? "line-clamp-5" : "line-clamp-3"}`}
-                  >
-                    {item.content}
-                  </p>
-                  <Link
-                    href={`/news/${item.id}`}
-                    className={`inline-block self-start rounded bg-brand px-3 py-[0.4rem] text-xs text-[#fff8f5] no-underline ${index === 0 ? "" : "mt-auto"}`}
-                  >
-                    &gt;&gt; Xem thêm
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      </div>
+          {news.map((item, index) => (
+            <article
+              className={`grid overflow-hidden rounded-xl border-[3px] border-clay bg-[#fffaf8] text-left shadow-[0_2px_5px_#4a271f1f] ${index === 0 ? "items-center md:col-span-full md:grid-cols-[18rem_minmax(0,1fr)]" : "grid-rows-[auto_1fr]"}`}
+              key={item.id}
+            >
+              <Photo
+                src={item.imageUrl || "/images/gom_lang_nghe.jpeg"}
+                alt={
+                  item.imageUrl ? item.title : "Không gian làm gốm Bát Tràng"
+                }
+                width={360}
+                height={270}
+                sizes={
+                  index === 0
+                    ? "(min-width: 768px) 288px, 90vw"
+                    : "(min-width: 1280px) 340px, (min-width: 768px) 30vw, 90vw"
+                }
+                className="aspect-[4/3] h-auto w-full p-1 rounded-xl object-cover"
+              />
+              <div className="flex h-full flex-col justify-center p-[0.8rem]">
+                <h3 className="mt-[0.15rem] mb-[0.4rem] line-clamp-2 text-base text-[#34241f]">
+                  <Link href={`/news/${item.id}`}>{item.title}</Link>
+                </h3>
+                <p
+                  className={`mt-0 mb-3 text-[0.8rem] text-[#4f3e38] ${index === 0 ? "line-clamp-5" : "line-clamp-3"}`}
+                >
+                  {item.content}
+                </p>
+                <Link
+                  href={`/news/${item.id}`}
+                  className={`inline-block self-start rounded bg-brand px-3 py-[0.4rem] text-xs text-[#fff8f5] no-underline ${index === 0 ? "" : "mt-auto"}`}
+                >
+                  &gt;&gt; Xem thêm
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </HomeSection>
     </div>
+  );
+}
+
+// One band of the page over a faint ceramic pattern. The two tones take turns:
+// the pattern of one has the ground colour of the other.
+function HomeSection({
+  id,
+  pattern,
+  dark = false,
+  sides = false,
+  children,
+}: {
+  id?: string;
+  pattern: "sen" | "hoi-van" | "song-nuoc";
+  dark?: boolean;
+  // Half a pattern on each edge, where the content would hide a centred one.
+  sides?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className={`relative isolate overflow-hidden px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center ${dark ? "bg-peach text-[#fff3ed]" : "bg-[#fff3ed] text-peach"}`}
+    >
+      {/* Painted in the text colour of the section. */}
+      <div
+        aria-hidden="true"
+        className={`pattern pattern-${pattern} ${sides ? "pattern-sides" : ""}`}
+      />
+      <div className="text-[#70483c]">{children}</div>
+    </section>
   );
 }
 

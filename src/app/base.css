@@ -445,3 +445,41 @@ dialog h2 {
 .leaflet-bottom.leaflet-right {
   left: 3.5rem;
 }
+/* Faint pattern behind a section of the home page: the file gives the shape, the
+   text colour the paint. Without mask support there is no paint at all. */
+.pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.pattern-sen {
+  --pattern: url("/images/hoa-van/hoa-van-sen.svg");
+}
+.pattern-hoi-van {
+  --pattern: url("/images/hoa-van/hoa-van-hoi-van.svg");
+}
+.pattern-song-nuoc {
+  --pattern: url("/images/hoa-van/hoa-van-song-nuoc.svg");
+}
+@supports (mask-image: url("x.svg")) or (-webkit-mask-image: url("x.svg")) {
+  .pattern {
+    background: currentColor;
+    -webkit-mask: var(--pattern) center / contain no-repeat;
+    mask: var(--pattern) center / contain no-repeat;
+  }
+  .pattern-sides {
+    --side-size: clamp(16rem, 60vw, 44rem);
+    --side: calc(var(--side-size) / 2);
+    -webkit-mask:
+      var(--pattern) left calc(var(--side) * -1) center / var(--side-size)
+        no-repeat,
+      var(--pattern) right calc(var(--side) * -1) center / var(--side-size)
+        no-repeat;
+    mask:
+      var(--pattern) left calc(var(--side) * -1) center / var(--side-size)
+        no-repeat,
+      var(--pattern) right calc(var(--side) * -1) center / var(--side-size)
+        no-repeat;
+  }
+}
