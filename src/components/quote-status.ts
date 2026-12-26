@@ -23,6 +23,11 @@ export function statusLabel(
     return q.state === "CANCELLED" ? "Yêu cầu đã hủy" : "Đã chốt xưởng khác";
   if (!buyer && isOrder(q) && bids.every((b) => b.cancelledAt))
     return "Phần của xưởng đã hủy";
+  if (
+    q.state === "DELIVERED" &&
+    bids.some((b) => b.holds.some((h) => h.status === "HELD" && h.disputedAt))
+  )
+    return "Có khiếu nại, chờ BQL xử lý";
   return orderLabel(
     q.state,
     q.paid,
