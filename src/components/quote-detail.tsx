@@ -455,7 +455,8 @@ export function QuoteDetail({
       {buyer && !isOpen(q) && q.recipients.length > shares.length && (
         <details className="my-3">
           <summary>
-            {q.recipients.length - shares.length} xưởng khác đã được mời
+            {q.recipients.length - shares.length}
+            {shares.length > 0 ? " xưởng khác" : " xưởng"} đã được mời
           </summary>
           <ul>
             {q.recipients
