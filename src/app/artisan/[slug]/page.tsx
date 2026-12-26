@@ -21,8 +21,9 @@ import { catalogQuery, PAGE_SIZE } from "@/validations/catalog";
 
 const heading = "border-t border-brand/60 pt-5 text-center text-2xl text-brand";
 function ProductGrid({ products }: { products: ArtisanProduct[] }) {
+  // Two, three or five in a row; a row that is not full stands in the middle.
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+    <div className="flex flex-wrap justify-center gap-3 *:w-[calc((100%-0.75rem)/2)] md:*:w-[calc((100%-1.5rem)/3)] lg:*:w-[calc((100%-3rem)/5)]">
       {products.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}
@@ -238,20 +239,23 @@ export default async function Artisan({
           )}
           <Form
             action={`${base}#products`}
-            className="mb-5 flex flex-row items-center-safe gap-3 w-full"
+            className="mb-5 flex max-w-none items-stretch justify-between gap-3"
             key={query.category}
           >
-            <label className="grow">
-              Danh mục
-              <select name="category" defaultValue={query.category}>
-                <option value="">Tất cả sản phẩm</option>
-                {categories.map((category) => (
-                  <option key={category}>{category}</option>
-                ))}
-              </select>
-            </label>
-            <div className="grow"></div>
-            <button type="submit">Lọc sản phẩm</button>
+            <select
+              name="category"
+              aria-label="Danh mục"
+              defaultValue={query.category}
+              className="min-w-0 max-w-sm"
+            >
+              <option value="">Tất cả sản phẩm</option>
+              {categories.map((category) => (
+                <option key={category}>{category}</option>
+              ))}
+            </select>
+            <button type="submit" className="shrink-0 whitespace-nowrap">
+              Lọc sản phẩm
+            </button>
           </Form>
           {catalog.length ? (
             <ProductGrid products={catalog} />

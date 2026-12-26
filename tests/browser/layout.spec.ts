@@ -1,7 +1,13 @@
 // Layout rules that only a real browser can measure.
 import { expect, type Page } from "@playwright/test";
 import { test } from "./tiles";
-import { newAdmin, newUser, password } from "../edge/helpers";
+import {
+  listProduct,
+  newAdmin,
+  newUser,
+  password,
+  product,
+} from "../edge/helpers";
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
@@ -231,5 +237,50 @@ test("the product filters are one button on a phone, also without JavaScript", a
     await expect(search).toBeVisible();
     await expect(button).toBeHidden();
     await context.close();
+  }
+});
+
+test("the product part of a workshop page: one line of filters, no lopsided row", async ({
+  page,
+}) => {
+  const owner = await newUser("ARTISAN", "APPROVED");
+  for (let i = 0; i < 2; i++) await listProduct(owner.call, product());
+  for (const width of [1920, 1366, 768, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/artisan/" + owner.profile!.slug);
+    const part = page.locator("#products");
+    const select = await part.getByLabel("Danh mục").boundingBox();
+    const button = await part
+      .getByRole("button", { name: "Lọc sản phẩm" })
+      .boundingBox();
+    const form = await part.locator("form").boundingBox();
+    const cards = await part.locator("article").evaluateAll((els) =>
+      els.map((el) => {
+        const { left, right } = el.getBoundingClientRect();
+        return { left, right };
+      }),
+    );
+    const area = await part.boundingBox();
+    const where = `at ${width}px`;
+    expect(Math.abs(select!.y - button!.y), where).toBeLessThan(1);
+    expect(Math.abs(select!.height - button!.height), where).toBeLessThan(1);
+    // One line of text, and the button at the right edge of the products.
+    expect(button!.height, where).toBeLessThan(50);
+    expect(
+      Math.abs(button!.x + button!.width - area!.x - area!.width),
+      where,
+    ).toBeLessThan(1);
+    expect(form!.x, where).toBe(select!.x);
+    // As much room on the left of the two products as on their right.
+    const left = Math.min(...cards.map((c) => c.left)) - area!.x;
+    const right =
+      area!.x + area!.width - Math.max(...cards.map((c) => c.right));
+    expect(Math.abs(left - right), where).toBeLessThan(1);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+      where,
+    ).toBeLessThanOrEqual(0);
   }
 });
