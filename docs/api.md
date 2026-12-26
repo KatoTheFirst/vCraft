@@ -172,7 +172,7 @@ URL trong mã QR có dạng `{PUBLIC_APP_URL}/trace/{code}/{signature}`. `signat
 
 | Trang                              | Hiển thị                                                                                                                                                                |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/trace/{code}/{signature}` đúng   | Huy hiệu "Đã xác thực bởi BQL Làng nghề" và toàn bộ hành trình. Lô không tồn tại hoặc sản phẩm chưa công khai: 404 như trước                                            |
+| `/trace/{code}/{signature}` đúng   | Huy hiệu "Đã xác thực bởi BQL Làng nghề" và toàn bộ hành trình. Lô không tồn tại hoặc không còn công khai: trang "Tem hợp lệ, nhưng thông tin này không còn được công khai" (200, không có tên xưởng hay lý do)                                            |
 | `/trace/{code}/{signature}` sai    | "Tem không hợp lệ hoặc đã bị chỉnh sửa": không huy hiệu, không timeline, không liên kết sang trang chưa xác thực. Áp dụng khi sửa mã lô, sửa/cắt chữ ký, đổi hoa/thường |
 | `/trace/{code}` (tem in trước B.3) | Hành trình như cũ kèm nhãn trung tính "Tem chưa có chữ ký xác thực", không huy hiệu                                                                                     |
 

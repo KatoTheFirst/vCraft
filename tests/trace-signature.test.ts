@@ -15,7 +15,7 @@ test(
   "signed QR URLs show the badge; altered ones warn without the timeline",
   { skip },
   async () => {
-    const { call } = await newUser("ARTISAN", "APPROVED");
+    const { call, profile } = await newUser("ARTISAN", "APPROVED");
     const step = "Vuốt gốm ký số";
     async function batch(published = true) {
       const pid = (await listProduct(call, product({ published }))).json.data
@@ -88,9 +88,14 @@ test(
         !old.text.includes(BADGE) &&
         old.text.includes(step),
     );
-    // A valid signature for a batch that is not public keeps the old 404.
+    // A genuine stamp of a batch that is not public says only that much.
     const hidden = await batch(false);
-    assert.equal((await anon(hidden.path)).status, 404);
+    const gone = await anon(hidden.path);
+    assert.equal(gone.status, 200);
+    assert.ok(gone.text.includes("không còn được công khai trên vCraft"));
+    assert.ok(!gone.text.includes(BADGE) && !gone.text.includes(step));
+    assert.ok(!gone.text.includes(profile!.name), "no workshop name");
+    assert.equal((await anon(`/trace/${hidden.code}`)).status, 404);
     // The public API contract is unchanged.
     const api = await anon(`/api/v1/batches/${a.code}`);
     assert.equal(api.status, 200);

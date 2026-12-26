@@ -1,7 +1,6 @@
-import { notFound } from "next/navigation";
 import { publicBatch } from "@/services/catalog";
 import { verifyTrace } from "@/services/qr";
-import { InvalidStamp, TraceView } from "@/components/trace-view";
+import { HiddenBatch, InvalidStamp, TraceView } from "@/components/trace-view";
 import { batchCode } from "@/validations/production";
 export const metadata = { title: "Truy xuất nguồn gốc" };
 // B.3 landing page for signed QR stamps.
@@ -15,6 +14,6 @@ export default async function SignedTrace({
   if (!verifyTrace(code, signature)) return <InvalidStamp />;
   const parsed = batchCode.safeParse(code);
   const batch = parsed.success ? await publicBatch(parsed.data) : null;
-  if (!batch) notFound();
+  if (!batch) return <HiddenBatch />;
   return <TraceView batch={batch} verification="verified" />;
 }

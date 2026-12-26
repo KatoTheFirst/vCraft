@@ -106,6 +106,23 @@ function StampStatus({
     </div>
   );
 }
+// A genuine stamp whose batch is no longer public. It names no workshop and
+// gives no reason.
+export function HiddenBatch() {
+  return (
+    <article className="trace">
+      <div className="stamp neutral">
+        <h1>
+          Tem hợp lệ, nhưng thông tin này không còn được công khai trên vCraft
+        </h1>
+        <p>
+          <Link href="/">Về trang chủ</Link> ·{" "}
+          <Link href="/products">Xem sản phẩm của các xưởng</Link>
+        </p>
+      </div>
+    </article>
+  );
+}
 // Shown instead of the batch when the signature does not match. No timeline
 // and no link to the unsigned page: a tampered stamp must not borrow the
 // look of a genuine one.
