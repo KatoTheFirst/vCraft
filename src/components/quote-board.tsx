@@ -158,7 +158,7 @@ export function QuoteBoard({
               {/* On a phone the status goes under the title (B46). */}
               <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
                 <span className="shrink-0 font-bold">{q.code}</span>
-                <span className="min-w-0 flex-1 font-semibold break-words sm:line-clamp-2">
+                <span className="min-w-0 flex-1 font-semibold break-words line-clamp-3 sm:line-clamp-2">
                   {q.description}
                 </span>
                 <span className="self-start rounded-full border border-clay/40 bg-white px-3 py-1 text-xs sm:shrink-0 sm:self-center sm:whitespace-nowrap">

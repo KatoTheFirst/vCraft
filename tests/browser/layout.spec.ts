@@ -2,6 +2,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./tiles";
 import {
+  days,
   listProduct,
   newAdmin,
   newUser,
@@ -151,6 +152,27 @@ test("on a phone the header, footer and arrows are big enough to tap", async ({
       .map(([name, box]) => `${name}: ${box.height}`),
   );
   expect(low).toEqual([]);
+});
+
+test("a long request does not fill the phone screen in the list", async ({
+  page,
+}) => {
+  const buyer = await newUser("BUYER");
+  await buyer.call("/api/v1/quotes", {
+    method: "POST",
+    json: {
+      category: "Trà cụ",
+      description: "Mô tả rất dài cho đơn đặt hàng gốm sứ. ".repeat(20),
+      quantity: 10,
+      budget: null,
+      deadline: days(30),
+    },
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await signIn(page, buyer.email);
+  await page.goto("/dashboard/buyer/quotes");
+  const title = page.getByText(/Mô tả rất dài/).first();
+  expect((await title.boundingBox())!.height).toBeLessThan(90);
 });
 
 test("A11: the account menu opens and closes by keyboard and signs out", async ({
