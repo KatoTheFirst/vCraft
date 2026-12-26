@@ -61,7 +61,8 @@ export function ShareMoney({
           {h.settleReason && <> · {h.settleReason}</>}
           {h.status === "HELD" && h.disputedAt && (
             <strong className="block">
-              Người mua báo chưa nhận được hàng: {h.disputeNote}
+              {buyer ? "Bạn đã báo" : "Người mua báo"} chưa nhận được hàng:{" "}
+              {h.disputeNote}
               {/[.!?…]$/.test(h.disputeNote ?? "") ? "" : "."} Chờ Ban quản lý
               xử lý.
             </strong>
