@@ -61,13 +61,13 @@ Module sản phẩm và chào giá gọi workshopId(true) ngay trên server trư
 
 Mọi endpoint ghi yêu cầu cookie của nghệ nhân có xưởng đã duyệt (APPROVED), body JSON và kiểm tra Origin như trên. Quyền sở hữu sản phẩm/lô/mốc được kiểm tra trong cùng transaction với thao tác ghi. Sản phẩm, lô hoặc mốc của xưởng khác trả 404 như bản ghi không tồn tại.
 
-| Phương thức và URL                   | Đầu vào                                                              | Kết quả                                                  |
-| ------------------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------- |
-| POST /api/v1/products                | name, category, price (VND, số nguyên ≥ 0), story, images, published | 201, id, name, category, price, story, images, published |
-| PUT /api/v1/products/{id}            | Như POST, gửi đủ các trường                                          | 200, sản phẩm sau khi lưu                                |
-| POST /api/v1/products/{id}/batches   | quantity (1–1.000.000)                                               | 201, code, quantity, qrIssuedAt. Mã lô do server sinh    |
-| POST /api/v1/batches/{code}/logs     | occurredAt (ISO 8601 có múi giờ, không ở tương lai), title, images   | 201, id, occurredAt, title, images                       |
-| PUT /api/v1/batches/{code}/logs/{id} | Như POST                                                             | 200, mốc sau khi lưu                                     |
+| Phương thức và URL                   | Đầu vào                                                                                                | Kết quả                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| POST /api/v1/products                | name, category, price (VND, số nguyên ≥ 0), story, images, published                                   | 201, id, name, category, price, story, images, published |
+| PUT /api/v1/products/{id}            | Như POST, gửi đủ các trường; thêm `version` = `updatedAt` đã thấy (nếu gửi mà sản phẩm đã đổi thì 409) | 200, sản phẩm sau khi lưu                                |
+| POST /api/v1/products/{id}/batches   | quantity (1–1.000.000)                                                                                 | 201, code, quantity, qrIssuedAt. Mã lô do server sinh    |
+| POST /api/v1/batches/{code}/logs     | occurredAt (ISO 8601 có múi giờ, không ở tương lai), title, images                                     | 201, id, occurredAt, title, images                       |
+| PUT /api/v1/batches/{code}/logs/{id} | Như POST; thêm `seen` = {occurredAt, title, images} đã thấy (nếu gửi mà mốc đã đổi thì 409)            | 200, mốc sau khi lưu                                     |
 
 Giới hạn: name 2–120 ký tự, category 1–60, story tối đa 5000, title 2–120. images của sản phẩm tối đa 24 URL, của mốc tối đa 12; URL trùng được gộp. Mỗi URL phải có dạng `/media/{id}/web` lấy từ POST /api/v1/uploads của chính xưởng, với purpose `product` cho sản phẩm và `production-log` cho mốc; sai trả 400.
 
@@ -162,7 +162,7 @@ Ba mức xử lý:
 | SUSPENDED                          | Không                                                                         | Đứng yên                                                   | 404                                                       |
 | BANNED                             | Không                                                                         | Đứng yên (hủy và hoàn tiền thuộc bước giữ tiền trung gian) | 404                                                       |
 
-Xưởng SUSPENDED/BANNED/REJECTED không tạo hay sửa sản phẩm, lô, mốc, không chào giá; trang `/artisan/{slug}`, `/products/{id}`, `/trace/{code}` và ảnh công khai của xưởng trả 404. Mỗi lần đổi trạng thái thêm một dòng vào `WorkshopStatusChange` (từ, sang, lý do, admin, thời điểm); bảng chỉ cho thêm (trigger chặn UPDATE/DELETE) và hiện ở trang chi tiết xưởng.
+Xưởng SUSPENDED/BANNED/REJECTED không tạo hay sửa sản phẩm, lô, mốc, không chào giá; trang `/artisan/{slug}`, `/products/{id}`, `/trace/{code}` và ảnh công khai của xưởng trả 404. Tem có chữ ký `/trace/{code}/{signature}` hiện trang "Tem hợp lệ, nhưng thông tin này không còn được công khai". Mỗi lần đổi trạng thái thêm một dòng vào `WorkshopStatusChange` (từ, sang, lý do, admin, thời điểm); bảng chỉ cho thêm (trigger chặn UPDATE/DELETE) và hiện ở trang chi tiết xưởng.
 
 Admin xem được ảnh đã gắn vào `images` hoặc `certificates` của mọi hồ sơ xưởng, kể cả xưởng chưa duyệt, qua `GET /media/{id}/{variant}`, để kiểm tra chứng nhận trước khi duyệt. Ảnh chưa gắn vào hồ sơ vẫn chỉ chủ xưởng xem được. Quy tắc cho người dùng khác giữ nguyên.
 

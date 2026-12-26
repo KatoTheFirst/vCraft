@@ -7,7 +7,7 @@ const render = (published: boolean) =>
   renderToStaticMarkup(createElement(DraftQrWarning, { published }));
 test("QR block warns that a draft product's trace page is not public yet", () => {
   const html = render(false);
-  assert.match(html, /quét mã QR sẽ báo không tìm thấy trang/);
+  assert.match(html, /quét mã QR chỉ thấy báo tem hợp lệ/);
   assert.match(html, /Nháp/);
   assert.match(html, /Công khai trên trang triển lãm/);
 });

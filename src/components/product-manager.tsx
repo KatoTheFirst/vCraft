@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -32,6 +32,9 @@ function useSend() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Stays busy until the page shows what was saved, so the next save is not
+  // taken for one from an older tab.
+  const [pending, refresh] = useTransition();
   async function send(url: string, method: string, body: unknown) {
     setBusy(true);
     setMessage("");
@@ -44,7 +47,7 @@ function useSend() {
       const result = await r.json();
       if (!r.ok) throw new Error(result.message);
       setMessage(result.message);
-      router.refresh();
+      refresh(() => router.refresh());
       return true;
     } catch (err) {
       setMessage(errorText(err, "Không thể lưu."));
@@ -53,7 +56,7 @@ function useSend() {
       setBusy(false);
     }
   }
-  return { busy, message, send };
+  return { busy: busy || pending, message, send };
 }
 function submit(handler: (form: HTMLFormElement) => Promise<unknown>) {
   return (e: FormEvent<HTMLFormElement>) => {
@@ -105,6 +108,7 @@ function ProductForm({ product }: { product?: Product }) {
             story: f.get("story"),
             published: f.has("published"),
             images,
+            version: product?.updatedAt,
           },
         );
         if (ok && !product) {
@@ -239,13 +243,14 @@ function BatchForm({ productId }: { productId: string }) {
     </ValidForm>
   );
 }
-// The QR can be printed for a draft, but /trace answers 404 until it is public.
+// The QR can be printed for a draft, but its page shows nothing until it is public.
 export function DraftQrWarning({ published }: { published: boolean }) {
   if (published) return null;
   return (
     <p className="mt-2 mb-0 basis-full border-l-4 border-[#b5651d] bg-[#fff4e5] px-3 py-2 text-[#5a3a12]">
-      Sản phẩm đang ở chế độ Nháp: quét mã QR sẽ báo không tìm thấy trang cho
-      đến khi bạn bật &quot;Công khai trên trang triển lãm&quot;.
+      Sản phẩm đang ở chế độ Nháp: quét mã QR chỉ thấy báo tem hợp lệ nhưng chưa
+      có thông tin, cho đến khi bạn bật &quot;Công khai trên trang triển
+      lãm&quot;.
     </p>
   );
 }
@@ -316,6 +321,11 @@ function LogForm({ code, log }: { code: string; log?: Log }) {
             occurredAt: fromInput(f.get("occurredAt")),
             title: f.get("title"),
             images,
+            seen: log && {
+              occurredAt: log.occurredAt,
+              title: log.title,
+              images: log.images,
+            },
           },
         );
         if (ok && !log) {

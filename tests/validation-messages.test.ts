@@ -48,7 +48,7 @@ const shapes = (s: Loose): Record<string, unknown>[] =>
 test("every message of every schema is one a person understands", () => {
   const messages = new Map<string, string>();
   let schemas = 0;
-  for (const module of [
+  for (const schemaFile of [
     account,
     auth,
     catalog,
@@ -57,7 +57,7 @@ test("every message of every schema is one a person understands", () => {
     production,
     quotation,
   ])
-    for (const [name, schema] of Object.entries(module)) {
+    for (const [name, schema] of Object.entries(schemaFile)) {
       if (!(schema instanceof z.ZodType)) continue;
       schemas++;
       const inputs: unknown[] = [...bad];

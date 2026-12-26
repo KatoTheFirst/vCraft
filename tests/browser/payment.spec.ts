@@ -75,6 +75,17 @@ test("a paid order says what was paid and what happens next", async ({
   await expect(paid).toBeVisible();
   await expect(link).toHaveCount(0);
 
+  // Back to the payment page, then a reload: nothing can be paid a second time.
+  await page.goBack();
+  await page.reload();
+  await expect(
+    page.getByText("không còn khoản nào cần thanh toán"),
+  ).toBeVisible();
+  expect(
+    await prisma().paymentHold.count({ where: { bid: { requestId: id } } }),
+  ).toBe(1);
+  await page.goForward();
+
   // Only while the order waits: production has its own step in the bar.
   await act(shop.call, { action: "start" });
   await page.reload();

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
+import { z } from "zod";
 import { Problem } from "@/lib/endpoint";
 import * as rules from "@/validations/production";
 import { assertOwnMedia } from "./attachments";
@@ -24,6 +25,8 @@ const productFields = {
   story: true,
   images: true,
   published: true,
+  // Sent back as `version` by the form: a save from an older tab is refused.
+  updatedAt: true,
 } satisfies Prisma.ProductSelect;
 const logFields = {
   id: true,
@@ -41,6 +44,21 @@ const batchFields = {
 export const NEEDS_LOG =
   "Chưa thể công khai: sản phẩm cần có ít nhất một lô kèm một mốc nhật ký có ảnh. Hãy lưu ở chế độ Nháp, tạo lô, thêm mốc có ảnh, rồi bật công khai.";
 const missing = () => new Problem(404, "Không tìm thấy dữ liệu.");
+const stale = () =>
+  new Problem(
+    409,
+    "Nội dung này vừa được sửa ở nơi khác. Tải lại trang rồi sửa tiếp.",
+  );
+// What the sender last saw, beside the fields themselves. Optional: a caller
+// that leaves it out saves as before.
+const productSeen = z.iso.datetime().optional();
+const logSeen = z
+  .object({
+    occurredAt: z.iso.datetime({ offset: true }),
+    title: z.string(),
+    images: z.array(z.string()),
+  })
+  .optional();
 // Decimal is not a plain value; VND prices fit safely in a JS number.
 const plain = <T extends { price: Prisma.Decimal }>(p: T) => ({
   ...p,
@@ -116,7 +134,9 @@ export async function updateProduct(
   id: string,
   raw: unknown,
 ) {
-  const data = rules.product.parse(raw);
+  const { version, ...body } = (raw ?? {}) as Record<string, unknown>;
+  const seen = productSeen.parse(version);
+  const data = rules.product.parse(body);
   return client.$transaction(async (tx) => {
     const before = await ownedProduct(tx, artisanId, id);
     // Images already on the product (sample data uses static files) may stay.
@@ -132,6 +152,20 @@ export async function updateProduct(
         select: { id: true },
       });
       if (!proof) throw new Problem(409, NEEDS_LOG);
+    }
+    // One conditional write, so two tabs saving at once cannot both pass.
+    if (seen) {
+      const { count } = await tx.product.updateMany({
+        where: { id, updatedAt: new Date(seen) },
+        data,
+      });
+      if (!count) throw stale();
+      return plain(
+        await tx.product.findUniqueOrThrow({
+          where: { id },
+          select: productFields,
+        }),
+      );
     }
     return plain(
       await tx.product.update({ where: { id }, data, select: productFields }),
@@ -188,7 +222,9 @@ export async function updateLog(
   id: string,
   raw: unknown,
 ) {
-  const data = rules.productionLog.parse(raw);
+  const { seen, ...body } = (raw ?? {}) as Record<string, unknown>;
+  const last = logSeen.parse(seen);
+  const data = rules.productionLog.parse(body);
   return client.$transaction(async (tx) => {
     const batch = await ownedBatch(tx, artisanId, code);
     const log = await tx.productionLog.findFirst({
@@ -203,6 +239,23 @@ export async function updateLog(
       "production-log",
       data.images.filter((url) => !log.images.includes(url)),
     );
+    // A step has no version column: it must still read as the sender saw it.
+    if (last) {
+      const { count } = await tx.productionLog.updateMany({
+        where: {
+          id,
+          title: last.title,
+          occurredAt: new Date(last.occurredAt),
+          images: { equals: last.images },
+        },
+        data,
+      });
+      if (!count) throw stale();
+      return tx.productionLog.findUniqueOrThrow({
+        where: { id },
+        select: logFields,
+      });
+    }
     return tx.productionLog.update({
       where: { id },
       data,
