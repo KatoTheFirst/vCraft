@@ -1,7 +1,7 @@
 // Field-by-field messages for forms. The rules are the server's own Zod schemas
 // (src/validations); the server still validates every request again.
-import { z } from "zod";
-z.config(z.locales.vi());
+import type { z } from "zod";
+import "./zod-vi";
 export type FieldErrors = Record<string, string>;
 // `names` maps a schema key to the input's name when they differ.
 export function schemaErrors(
