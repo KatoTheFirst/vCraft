@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { NoImage } from "./no-image";
 import { Photo } from "./photo";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { EmblaCarouselType } from "embla-carousel";
 import Autoplay from "embla-carousel-autoplay";
 import { CarouselArrows } from "./carousel-controls";
@@ -74,8 +74,15 @@ export function FeaturedProductsCarousel({
       className="featured-products-carousel mx-auto mt-8 relative max-w-6xl min-w-0 px-9"
     >
       <EmblaCarousel
-        slides={products.map((product) => (
-          <ProductCard key={product.id} product={product} />
+        slides={products.map((product, i) => (
+          <div
+            key={product.id}
+            className="rise"
+            // The row loops: the last products stand left of the first one.
+            style={{ "--i": Math.min(i, products.length - i) } as CSSProperties}
+          >
+            <ProductCard product={product} />
+          </div>
         ))}
         // dragFree: the row glides with the finger and stops where it is let go.
         options={{ align: "center", loop: true, dragFree: true }}

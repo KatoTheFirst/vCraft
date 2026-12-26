@@ -483,3 +483,18 @@ dialog h2 {
         no-repeat;
   }
 }
+/* Sections come in as the reader reaches them (components/reveal.tsx). Only on
+   a screen, and only for people who did not ask for less motion. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-reveal] .rise {
+    transition:
+      opacity 450ms ease-out,
+      translate 450ms ease-out;
+    transition-delay: calc(var(--i, 0) * 80ms);
+  }
+  [data-reveal="wait"] .rise {
+    opacity: 0;
+    translate: 0 16px;
+    transition: none;
+  }
+}

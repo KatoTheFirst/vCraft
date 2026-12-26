@@ -4,7 +4,8 @@ import { FeaturedProductsCarousel } from "@/components/featured-products-carouse
 import Image from "next/image";
 import { Photo } from "@/components/photo";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Reveal } from "@/components/reveal";
 import { landingContent } from "@/services/home";
 
 export default async function Home() {
@@ -40,7 +41,7 @@ export default async function Home() {
 
       <HomeSection pattern="sen">
         <SectionHeading>Về chúng tôi</SectionHeading>
-        <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
+        <p className="rise mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
           Làng gốm Bát Tràng là nơi những đôi tay thủ công gìn giữ đất, lửa và
           câu chuyện văn hóa Việt qua nhiều thế hệ.
         </p>
@@ -49,13 +50,13 @@ export default async function Home() {
           alt="Các sản phẩm gốm Bát Tràng"
           width={560}
           height={420}
-          className="mx-auto block h-auto w-full max-w-md object-cover"
+          className="rise mx-auto block h-auto w-full max-w-md object-cover"
         />
       </HomeSection>
 
       <HomeSection id="products" pattern="hoi-van" dark>
         <SectionHeading>Sản phẩm tiêu biểu</SectionHeading>
-        <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
+        <p className="rise mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
           Những sản phẩm được tuyển chọn từ các xưởng đang hoạt động trong làng
           nghề.
         </p>
@@ -68,10 +69,12 @@ export default async function Home() {
 
       <HomeSection pattern="song-nuoc" sides>
         <SectionHeading>Bản đồ làng nghề</SectionHeading>
-        <ArtisanMap artisans={mapArtisans} />
-        <Link href="/map" className="mt-4 inline-block">
-          Khám phá tất cả xưởng trên bản đồ
-        </Link>
+        <div className="rise">
+          <ArtisanMap artisans={mapArtisans} />
+          <Link href="/map" className="mt-4 inline-block">
+            Khám phá tất cả xưởng trên bản đồ
+          </Link>
+        </div>
       </HomeSection>
 
       <HomeSection id="news" pattern="sen" dark sides>
@@ -84,7 +87,8 @@ export default async function Home() {
           )}
           {news.map((item, index) => (
             <article
-              className={`grid overflow-hidden rounded-xl border-[3px] border-clay bg-[#fffaf8] text-left shadow-[0_2px_5px_#4a271f1f] ${index === 0 ? "items-center md:col-span-full md:grid-cols-[18rem_minmax(0,1fr)]" : "grid-rows-[auto_1fr]"}`}
+              style={{ "--i": index } as CSSProperties}
+              className={`rise grid overflow-hidden rounded-xl border-[3px] border-clay bg-[#fffaf8] text-left shadow-[0_2px_5px_#4a271f1f] ${index === 0 ? "items-center md:col-span-full md:grid-cols-[18rem_minmax(0,1fr)]" : "grid-rows-[auto_1fr]"}`}
               key={item.id}
             >
               <Photo
@@ -121,6 +125,7 @@ export default async function Home() {
           ))}
         </div>
       </HomeSection>
+      <Reveal />
     </div>
   );
 }
@@ -144,6 +149,7 @@ function HomeSection({
   return (
     <section
       id={id}
+      data-reveal=""
       className={`relative isolate overflow-hidden px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center ${dark ? "bg-peach text-[#fff3ed]" : "bg-[#fff3ed] text-peach"}`}
     >
       {/* Painted in the text colour of the section. */}
@@ -158,7 +164,7 @@ function HomeSection({
 
 function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mx-auto mt-0 mb-[1.4rem] max-w-3xl border-b-2 border-[#b77e6d] pb-[0.65rem] font-serif text-[clamp(1.15rem,2.5vw,1.65rem)] text-[#805044] uppercase">
+    <h2 className="rise mx-auto mt-0 mb-[1.4rem] max-w-3xl border-b-2 border-[#b77e6d] pb-[0.65rem] font-serif text-[clamp(1.15rem,2.5vw,1.65rem)] text-[#805044] uppercase">
       {children}
     </h2>
   );
