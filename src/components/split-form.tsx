@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { FieldError, ValidForm } from "./valid-form";
 import { Money } from "./money";
+import { PendingButton } from "./pending-button";
 import { formatDate } from "@/lib/format";
 import {
   suggestSplit,
@@ -149,9 +150,12 @@ export function SplitForm({
             )}
           </p>
         </div>
-        <button disabled={left !== 0 || !offers.every(valid)}>
+        <PendingButton
+          pendingLabel="Đang gửi…"
+          disabled={left !== 0 || !offers.every(valid)}
+        >
           Đặt theo cách chia này
-        </button>
+        </PendingButton>
       </ValidForm>
     </section>
   );

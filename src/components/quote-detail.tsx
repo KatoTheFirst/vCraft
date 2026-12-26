@@ -9,6 +9,7 @@ import { BidForm } from "./bid-form";
 import { ConfirmButton } from "./confirm-button";
 import { Fact, Facts } from "./facts";
 import { Money, MoneyNote } from "./money";
+import { PendingButton } from "./pending-button";
 import { OrderMoney, OrderTimeline, ShareMoney } from "./order-money";
 import { QuoteDraftForm, type DraftData } from "./quote-draft-form";
 import { SplitForm, type Allocation } from "./split-form";
@@ -150,15 +151,23 @@ function Share({
 function WorkshopStep({ q, run }: { q: Quote; run: QuoteActions["run"] }) {
   if (q.state === "BUYER_ACCEPTED")
     return q.paid ? (
-      <button onClick={() => run({ action: "start" })}>Bắt đầu sản xuất</button>
+      <PendingButton
+        pendingLabel="Đang lưu…"
+        onClick={() => run({ action: "start" })}
+      >
+        Bắt đầu sản xuất
+      </PendingButton>
     ) : (
       <p>Chờ người mua thanh toán rồi mới bắt đầu sản xuất.</p>
     );
   if (q.state === "IN_PRODUCTION")
     return (
-      <button onClick={() => run({ action: "deliver" })}>
+      <PendingButton
+        pendingLabel="Đang lưu…"
+        onClick={() => run({ action: "deliver" })}
+      >
         Xác nhận đã giao hàng
-      </button>
+      </PendingButton>
     );
   return null;
 }
@@ -227,14 +236,15 @@ function Offers({ q, run }: { q: Quote; run: QuoteActions["run"] }) {
               </div>
               {choosing && (
                 <div className="text-sm">
-                  <button
+                  <PendingButton
+                    pendingLabel="Đang lưu…"
                     className="secondary"
                     disabled={!!reason}
                     aria-describedby={reason ? "why-" + bid.id : undefined}
                     onClick={() => run({ action: "accept", bidId: bid.id })}
                   >
                     Chọn xưởng
-                  </button>
+                  </PendingButton>
                   {reason && (
                     <p id={"why-" + bid.id} className="my-1">
                       {reason}
@@ -299,6 +309,7 @@ export function QuoteDetail({
   const cancel = buyer && isOpen(q) && (
     <ConfirmButton
       label="Hủy yêu cầu"
+      pendingLabel="Đang hủy…"
       title={`Hủy yêu cầu ${q.code}?`}
       confirm="Hủy yêu cầu"
       className="secondary"
@@ -317,6 +328,7 @@ export function QuoteDetail({
       <div className="mb-3">
         <ConfirmButton
           label="Hủy đơn"
+          pendingLabel="Đang hủy…"
           title={`Hủy đơn ${q.code}?`}
           confirm="Hủy đơn"
           className="secondary"
@@ -358,9 +370,13 @@ export function QuoteDetail({
             Xưởng đã chọn hiện không làm được đơn này. Bạn có thể chọn lại xưởng
             khác trong số các chào giá.
           </p>
-          <button type="button" onClick={() => run({ action: "reselect" })}>
+          <PendingButton
+            type="button"
+            pendingLabel="Đang lưu…"
+            onClick={() => run({ action: "reselect" })}
+          >
             Chọn lại xưởng
-          </button>
+          </PendingButton>
         </>
       )}
       {buyer && q.state === "DRAFT_REQUEST" ? (
@@ -368,6 +384,7 @@ export function QuoteDetail({
           <QuoteDraftForm q={q} onSave={saveDraft} />
           <ConfirmButton
             label="Xóa bản nháp"
+            pendingLabel="Đang xóa…"
             title={`Xóa bản nháp ${q.code}?`}
             confirm="Xóa bản nháp"
             className="secondary mb-3"
@@ -409,13 +426,14 @@ export function QuoteDetail({
               Xem yêu cầu {q.replacement.code} cho phần thiếu
             </Link>
           ) : (
-            <button
+            <PendingButton
               type="button"
+              pendingLabel="Đang tạo…"
               className="secondary"
               onClick={() => run({ action: "replace" })}
             >
               Tạo yêu cầu mới cho phần thiếu
-            </button>
+            </PendingButton>
           )}
         </p>
       )}

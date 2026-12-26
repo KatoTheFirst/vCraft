@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DateInput } from "./date-input";
 import { FieldError, ValidForm } from "./valid-form";
 import { MoneyInput } from "./money-input";
+import { PendingButton } from "./pending-button";
 import { dateValue, endOfDay } from "./quote-draft-form";
 import { schemaErrors } from "@/lib/form-errors";
 import { moneyValue } from "@/lib/money-input";
@@ -70,7 +71,9 @@ export function BidForm({
         />
         <FieldError name="date" />
       </label>
-      <button>{own ? "Gửi lại chào giá" : "Gửi chào giá"}</button>
+      <PendingButton pendingLabel="Đang gửi…">
+        {own ? "Gửi lại chào giá" : "Gửi chào giá"}
+      </PendingButton>
     </ValidForm>
   );
 }

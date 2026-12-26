@@ -104,7 +104,7 @@ export function PaymentForm({
             </p>
           )}
         </div>
-        <button className="w-full">
+        <button className="w-full" aria-busy={busy || undefined}>
           {busy ? (
             "Đang ghi nhận…"
           ) : (

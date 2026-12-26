@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Money } from "./money";
+import { PendingButton, PendingProvider } from "./pending-button";
 import { ValidForm } from "./valid-form";
 
 export function SettleHold({
@@ -59,86 +60,97 @@ export function SettleHold({
     }
   }
   return (
-    <ValidForm
-      onSubmit={(e) => {
-        e.preventDefault();
-        const button = (e.nativeEvent as SubmitEvent)
-          .submitter as HTMLButtonElement;
-        const data = new FormData(e.currentTarget);
-        setAsked({
-          action: button.value,
-          reason: String(data.get("reason")),
-          seen,
-        });
-        dialog.current?.showModal();
-      }}
-    >
-      <fieldset disabled={busy}>
-        <label>
-          Lý do (người mua và xưởng đều đọc được)
-          <textarea name="reason" required minLength={5} maxLength={1000} />
-        </label>
-        <div className="flex flex-wrap gap-x-8 gap-y-4">
-          {release && (
-            <button name="action" value="release">
-              Giải ngân cho xưởng
-            </button>
-          )}
-          {refund && (
-            <button name="action" value="refund" className="secondary">
-              Hoàn tiền cho người mua
-            </button>
-          )}
-        </div>
-      </fieldset>
-      <dialog ref={dialog} aria-label={title} className="m-auto p-5">
-        <h2 className="text-xl">{title}</h2>
-        <p>
-          <strong>
-            <Money value={amount} />
-          </strong>{" "}
-          (mô phỏng){" "}
-          {asked?.action === "refund"
-            ? `sẽ được hoàn cho người mua ${buyer}.`
-            : `sẽ được giải ngân cho xưởng ${workshop}.`}{" "}
-          Không hoàn tác được.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              dialog.current?.close();
-              if (asked) void send(asked);
-            }}
-          >
+    <PendingProvider busy={busy}>
+      <ValidForm
+        onSubmit={(e) => {
+          e.preventDefault();
+          const button = (e.nativeEvent as SubmitEvent)
+            .submitter as HTMLButtonElement;
+          const data = new FormData(e.currentTarget);
+          setAsked({
+            action: button.value,
+            reason: String(data.get("reason")),
+            seen,
+          });
+          dialog.current?.showModal();
+        }}
+      >
+        <fieldset disabled={busy}>
+          <label>
+            Lý do (người mua và xưởng đều đọc được)
+            <textarea name="reason" required minLength={5} maxLength={1000} />
+          </label>
+          <div className="flex flex-wrap gap-x-8 gap-y-4">
+            {release && (
+              <PendingButton
+                name="action"
+                value="release"
+                pendingLabel="Đang giải ngân…"
+              >
+                Giải ngân cho xưởng
+              </PendingButton>
+            )}
+            {refund && (
+              <PendingButton
+                name="action"
+                value="refund"
+                className="secondary"
+                pendingLabel="Đang hoàn tiền…"
+              >
+                Hoàn tiền cho người mua
+              </PendingButton>
+            )}
+          </div>
+        </fieldset>
+        <dialog ref={dialog} aria-label={title} className="m-auto p-5">
+          <h2 className="text-xl">{title}</h2>
+          <p>
+            <strong>
+              <Money value={amount} />
+            </strong>{" "}
+            (mô phỏng){" "}
             {asked?.action === "refund"
-              ? "Xác nhận hoàn tiền"
-              : "Xác nhận giải ngân"}
-          </button>
+              ? `sẽ được hoàn cho người mua ${buyer}.`
+              : `sẽ được giải ngân cho xưởng ${workshop}.`}{" "}
+            Không hoàn tác được.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                dialog.current?.close();
+                if (asked) void send(asked);
+              }}
+            >
+              {asked?.action === "refund"
+                ? "Xác nhận hoàn tiền"
+                : "Xác nhận giải ngân"}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              autoFocus
+              onClick={() => dialog.current?.close()}
+            >
+              Quay lại
+            </button>
+          </div>
+        </dialog>
+        <p role="status">{message}</p>
+        {stale && (
           <button
             type="button"
             className="secondary"
-            autoFocus
-            onClick={() => dialog.current?.close()}
+            onClick={() => {
+              setMessage("");
+              setStale(false);
+              router.refresh();
+            }}
           >
-            Quay lại
+            Tải lại
           </button>
-        </div>
-      </dialog>
-      <p role="status">{message}</p>
-      {stale && (
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            setMessage("");
-            setStale(false);
-            router.refresh();
-          }}
-        >
-          Tải lại
-        </button>
-      )}
-    </ValidForm>
+        )}
+      </ValidForm>
+    </PendingProvider>
   );
 }

@@ -6,6 +6,7 @@ import { ADMIN_RELEASE_AFTER_DAYS } from "@/lib/quote-states";
 import { useState } from "react";
 import { ValidForm } from "./valid-form";
 import { ConfirmButton } from "./confirm-button";
+import { PendingButton } from "./pending-button";
 import { Fact, Facts } from "./facts";
 import { Money } from "./money";
 import type { Bid, Quote } from "./quote-status";
@@ -85,6 +86,7 @@ export function ShareMoney({
               </p>
               <ConfirmButton
                 label="Đã nhận hàng"
+                pendingLabel="Đang gửi…"
                 title="Xác nhận đã nhận hàng?"
                 confirm="Tôi đã nhận đủ hàng"
                 onConfirm={onConfirm}
@@ -122,7 +124,9 @@ export function ShareMoney({
                     maxLength={1000}
                   />
                 </label>
-                <button>Gửi báo chưa nhận hàng</button>
+                <PendingButton pendingLabel="Đang gửi…">
+                  Gửi báo chưa nhận hàng
+                </PendingButton>
               </ValidForm>
             </details>
           )}

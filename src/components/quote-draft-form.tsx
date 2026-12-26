@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DateInput } from "./date-input";
 import { FieldError, ValidForm } from "./valid-form";
 import { MoneyInput } from "./money-input";
+import { PendingButton } from "./pending-button";
 import { schemaErrors } from "@/lib/form-errors";
 import { moneyValue } from "@/lib/money-input";
 import { categories } from "@/lib/product-categories";
@@ -160,10 +161,16 @@ export function QuoteDraftForm({
       </label>
       <DeadlineField initial={q && dateValue(q.deadline)} />
       <div className="flex flex-wrap gap-3">
-        <button value="send">Gửi yêu cầu</button>
-        <button value="draft" className="secondary">
+        <PendingButton value="send" pendingLabel="Đang gửi…">
+          Gửi yêu cầu
+        </PendingButton>
+        <PendingButton
+          value="draft"
+          className="secondary"
+          pendingLabel="Đang lưu…"
+        >
           Lưu nháp
-        </button>
+        </PendingButton>
       </div>
     </ValidForm>
   );

@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { errorText } from "@/lib/form-errors";
+import { PendingProvider } from "./pending-button";
 import { QuoteDetail } from "./quote-detail";
 import {
   QuoteDraftForm,
@@ -113,84 +114,86 @@ export function QuoteBoard({
       return r;
     });
   return (
-    // On a phone the frame goes, so the orders get its room.
-    <fieldset
-      disabled={busy || pending}
-      data-quotes
-      className="max-sm:border-0! max-sm:p-0!"
-    >
-      <legend className="max-sm:sr-only">
-        {buyer ? "Mua sỉ" : "Chào giá và tiến độ"}
-      </legend>
-      {buyer && !openId && (
-        <>
-          <details open={!!prefill}>
-            <summary>Tạo yêu cầu mua sỉ</summary>
-            <QuoteDraftForm
-              key={saves}
-              prefill={prefill ?? undefined}
-              onSave={saveDraft}
-            />
-          </details>
-        </>
-      )}
-      {buyer && <p role="status">{messages.new}</p>}
-      {!items.length && (
-        <p>
-          {buyer
-            ? "Bạn chưa có yêu cầu trên trang này."
-            : "Chưa có yêu cầu trên trang này."}
-        </p>
-      )}
-      {items.map((q) => (
-        <article
-          key={q.id}
-          className="my-2 rounded-xl border border-clay/30 bg-peach/20 px-4 max-sm:px-3"
-        >
-          <h2 className="m-0! text-base!">
-            <button
-              type="button"
-              aria-expanded={expanded === q.id}
-              aria-controls={`quote-${q.id}`}
-              onClick={() => setExpanded(expanded === q.id ? null : q.id)}
-              className="flex w-full items-center gap-3 bg-transparent! px-0! py-3! text-left text-brand!"
-            >
-              {/* On a phone the status goes under the title (B46). */}
-              <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-                <span className="shrink-0 font-bold">{q.code}</span>
-                <span className="min-w-0 flex-1 font-semibold break-words line-clamp-3 sm:line-clamp-2">
-                  {q.description}
-                </span>
-                <span className="self-start rounded-full border border-clay/40 bg-white px-3 py-1 text-xs sm:shrink-0 sm:self-center sm:whitespace-nowrap">
-                  {statusLabel(q, buyer)}
-                </span>
-              </span>
-              <ChevronDown
-                size={18}
-                aria-hidden="true"
-                className={`shrink-0 transition-transform ${expanded === q.id ? "rotate-180" : ""}`}
+    <PendingProvider busy={busy || pending}>
+      {/* On a phone the frame goes, so the orders get its room. */}
+      <fieldset
+        disabled={busy || pending}
+        data-quotes
+        className="max-sm:border-0! max-sm:p-0!"
+      >
+        <legend className="max-sm:sr-only">
+          {buyer ? "Mua sỉ" : "Chào giá và tiến độ"}
+        </legend>
+        {buyer && !openId && (
+          <>
+            <details open={!!prefill}>
+              <summary>Tạo yêu cầu mua sỉ</summary>
+              <QuoteDraftForm
+                key={saves}
+                prefill={prefill ?? undefined}
+                onSave={saveDraft}
               />
-            </button>
-          </h2>
-          <div
-            id={`quote-${q.id}`}
-            hidden={expanded !== q.id}
-            className="border-t border-clay/30 pt-3 pb-5"
+            </details>
+          </>
+        )}
+        {buyer && <p role="status">{messages.new}</p>}
+        {!items.length && (
+          <p>
+            {buyer
+              ? "Bạn chưa có yêu cầu trên trang này."
+              : "Chưa có yêu cầu trên trang này."}
+          </p>
+        )}
+        {items.map((q) => (
+          <article
+            key={q.id}
+            className="my-2 rounded-xl border border-clay/30 bg-peach/20 px-4 max-sm:px-3"
           >
-            <QuoteDetail
-              q={q}
-              buyer={buyer}
-              takesOrders={takesOrders}
-              message={messages[q.id]}
-              actions={{
-                run: (data) => run(q, data),
-                saveDraft: (data, send) => saveDraft(data, send, q),
-                deleteDraft: () => deleteDraft(q),
-              }}
-            />
-          </div>
-        </article>
-      ))}
-    </fieldset>
+            <h2 className="m-0! text-base!">
+              <button
+                type="button"
+                aria-expanded={expanded === q.id}
+                aria-controls={`quote-${q.id}`}
+                onClick={() => setExpanded(expanded === q.id ? null : q.id)}
+                className="flex w-full items-center gap-3 bg-transparent! px-0! py-3! text-left text-brand!"
+              >
+                {/* On a phone the status goes under the title (B46). */}
+                <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="shrink-0 font-bold">{q.code}</span>
+                  <span className="min-w-0 flex-1 font-semibold break-words line-clamp-3 sm:line-clamp-2">
+                    {q.description}
+                  </span>
+                  <span className="self-start rounded-full border border-clay/40 bg-white px-3 py-1 text-xs sm:shrink-0 sm:self-center sm:whitespace-nowrap">
+                    {statusLabel(q, buyer)}
+                  </span>
+                </span>
+                <ChevronDown
+                  size={18}
+                  aria-hidden="true"
+                  className={`shrink-0 transition-transform ${expanded === q.id ? "rotate-180" : ""}`}
+                />
+              </button>
+            </h2>
+            <div
+              id={`quote-${q.id}`}
+              hidden={expanded !== q.id}
+              className="border-t border-clay/30 pt-3 pb-5"
+            >
+              <QuoteDetail
+                q={q}
+                buyer={buyer}
+                takesOrders={takesOrders}
+                message={messages[q.id]}
+                actions={{
+                  run: (data) => run(q, data),
+                  saveDraft: (data, send) => saveDraft(data, send, q),
+                  deleteDraft: () => deleteDraft(q),
+                }}
+              />
+            </div>
+          </article>
+        ))}
+      </fieldset>
+    </PendingProvider>
   );
 }
