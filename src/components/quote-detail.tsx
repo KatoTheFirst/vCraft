@@ -304,6 +304,13 @@ export function QuoteDetail({
 }) {
   const shares = q.recipients.filter((r) => (r.bid?.acceptedQuantity ?? 0) > 0);
   const missing = missingQuantity(q);
+  // A share still being made by a workshop that is not stopped.
+  const making = shares.some(
+    ({ paused, bid }) =>
+      !paused &&
+      !bid!.cancelledAt &&
+      bid!.deliveredQuantity < bid!.acceptedQuantity,
+  );
   // Paid for shares that still count; money given back is not part of it.
   const held = shares
     .flatMap((r) => r.bid!.holds)
@@ -365,7 +372,7 @@ export function QuoteDetail({
       {buyer && q.state === "BUYER_ACCEPTED" && !q.paid && !q.canReselect && (
         <p className="font-semibold">Chờ bạn thanh toán để xưởng bắt đầu.</p>
       )}
-      {buyer && q.state === "IN_PRODUCTION" && (
+      {buyer && q.state === "IN_PRODUCTION" && making && (
         <p className="font-semibold">Chờ xưởng làm và giao hàng.</p>
       )}
       {buyer && q.state === "BUYER_ACCEPTED" && q.paid && !q.canReselect && (

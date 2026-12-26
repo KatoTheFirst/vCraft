@@ -33,7 +33,17 @@ test(
 
     q = await ok(await patch(buyer.call, q, { action: "pay" }));
     q = await ok(await patch(artisan.call, q, { action: "start" }));
-    assert.ok((await theirs(q.id)).includes("Chờ xưởng làm và giao hàng."));
+    const MAKING = "Chờ xưởng làm và giao hàng.";
+    assert.ok((await theirs(q.id)).includes(MAKING));
+    // Stopped for checks: the buyer is not told the workshop is working.
+    const level = (approval: "SUSPENDED" | "APPROVED") =>
+      prisma().artisanProfile.update({
+        where: { id: artisan.profile!.id },
+        data: { approval },
+      });
+    await level("SUSPENDED");
+    assert.ok(!(await theirs(q.id)).includes(MAKING));
+    await level("APPROVED");
     const LATE = "Đã quá ngày hẹn. Người mua đang chờ xưởng giao hàng.";
     assert.ok(!(await shop(q.id)).includes(LATE));
     await prisma().quoteBid.update({
@@ -55,6 +65,12 @@ test(
       assert.ok(page.includes("Có khiếu nại, chờ BQL xử lý"));
       assert.ok(!page.includes("Đã giao, chờ xác nhận"));
     }
+
+    assert.ok(
+      (await text(buyer.call, "/dashboard/buyer/orders")).includes(
+        "Có khiếu nại, chờ BQL xử lý",
+      ),
+    );
 
     // Chosen, then cancelled unpaid: nobody is left to be "another" workshop.
     let c = await ok(
