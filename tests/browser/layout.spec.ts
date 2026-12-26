@@ -309,6 +309,9 @@ test("the product part of a workshop page: one line of filters, no lopsided row"
   for (const width of [1920, 1366, 768, 390]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/artisan/" + owner.profile!.slug);
+    // The boxes below are read one by one: the page must have stopped moving.
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
     const part = page.locator("#products");
     const select = await part.getByLabel("Danh mục").boundingBox();
     const button = await part
