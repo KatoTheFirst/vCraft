@@ -115,3 +115,66 @@ test("an admin deletes the open article and lands on /news", async ({
   ).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(0);
 });
+
+test("the news on the home page: 4:3 photos, short titles, one line of buttons", async ({
+  page,
+}) => {
+  const admin = await newAdmin();
+  const long = "Tiêu đề rất dài để thử xuống dòng ".repeat(4).trim();
+  const made = await Promise.all(
+    [0, 1, 2, 3].map((n) =>
+      admin.call("/api/v1/admin/news", {
+        method: "POST",
+        json: {
+          title: n % 2 ? long : "Tin ngắn " + n,
+          content: "Nội dung dài. ".repeat(n * 20 + 1),
+          category: "NOTICE",
+          imageUrl: null,
+          status: "publish",
+        },
+      }),
+    ),
+  );
+  const cards = page.locator("#news article");
+  for (const width of [1366, 768, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(cards).toHaveCount(4);
+    const all = await cards.evaluateAll((els) =>
+      els.map((el) => {
+        const lines = (s: string) => {
+          const e = el.querySelector(s)!;
+          return Math.round(
+            e.getBoundingClientRect().height /
+              parseFloat(getComputedStyle(e).lineHeight),
+          );
+        };
+        const img = el.querySelector("img")!.getBoundingClientRect();
+        return {
+          height: el.getBoundingClientRect().height,
+          button: el.querySelector("div > a")!.getBoundingClientRect().bottom,
+          ratio: img.width / img.height,
+          photo: img.width,
+          title: lines("h3"),
+          text: lines("p"),
+        };
+      }),
+    );
+    for (const c of all) {
+      expect(Math.abs(c.ratio - 4 / 3), "" + width).toBeLessThan(0.02);
+      expect(c.title).toBeLessThanOrEqual(2);
+    }
+    expect(all[0].text).toBeLessThanOrEqual(5);
+    const small = all.slice(1);
+    for (const c of small) expect(c.text).toBeLessThanOrEqual(3);
+    if (width < 768) continue;
+    expect(all[0].photo).toBeLessThanOrEqual(288);
+    for (const c of small) {
+      expect(Math.abs(c.height - small[0].height)).toBeLessThan(1);
+      expect(Math.abs(c.button - small[0].button)).toBeLessThan(1);
+    }
+  }
+  await prisma().communityNews.deleteMany({
+    where: { id: { in: made.map((r) => r.json.data.id as string) } },
+  });
+});

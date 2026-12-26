@@ -91,35 +91,35 @@ export default async function Home() {
             )}
             {news.map((item, index) => (
               <article
-                className={
-                  index === 0
-                    ? "overflow-hidden rounded-xl border-[3px] border-clay bg-[#fffaf8] text-left shadow-[0_2px_5px_#4a271f1f] [&_h3]:mt-[0.15rem] [&_h3]:mb-[0.4rem] [&_h3]:text-base [&_h3]:text-[#34241f] [&_p]:mt-0 [&_p]:mb-3 [&_p]:text-[0.8rem] [&_p]:text-[#4f3e38] [&>div]:p-[0.8rem] col-span-full grid grid-cols-1 items-center md:grid-cols-[minmax(12rem,1fr)_1.35fr]"
-                    : "overflow-hidden rounded-xl border-[3px] border-clay bg-[#fffaf8] text-left shadow-[0_2px_5px_#4a271f1f] [&_h3]:mt-[0.15rem] [&_h3]:mb-[0.4rem] [&_h3]:text-base [&_h3]:text-[#34241f] [&_p]:mt-0 [&_p]:mb-3 [&_p]:text-[0.8rem] [&_p]:text-[#4f3e38] [&>div]:p-[0.8rem]"
-                }
+                className={`grid overflow-hidden rounded-xl border-[3px] border-clay bg-[#fffaf8] text-left shadow-[0_2px_5px_#4a271f1f] ${index === 0 ? "items-center md:col-span-full md:grid-cols-[18rem_minmax(0,1fr)]" : "grid-rows-[auto_1fr]"}`}
                 key={item.id}
               >
-                <figure className="m-0 p-1">
-                  <Photo
-                    src={item.imageUrl || "/images/gom_lang_nghe.jpeg"}
-                    alt={
-                      item.imageUrl
-                        ? item.title
-                        : "Không gian làm gốm Bát Tràng"
-                    }
-                    width={360}
-                    height={220}
-                    sizes="(min-width: 768px) 360px, 90vw"
-                    className="block h-44 w-full rounded-lg object-cover md:h-32"
-                  />
-                </figure>
-                <div>
-                  <h3>
+                <Photo
+                  src={item.imageUrl || "/images/gom_lang_nghe.jpeg"}
+                  alt={
+                    item.imageUrl ? item.title : "Không gian làm gốm Bát Tràng"
+                  }
+                  width={360}
+                  height={270}
+                  sizes={
+                    index === 0
+                      ? "(min-width: 768px) 288px, 90vw"
+                      : "(min-width: 768px) 30vw, 90vw"
+                  }
+                  className="aspect-[4/3] h-auto w-full p-1 rounded-xl object-cover"
+                />
+                <div className="flex h-full flex-col justify-center p-[0.8rem]">
+                  <h3 className="mt-[0.15rem] mb-[0.4rem] line-clamp-2 text-base text-[#34241f]">
                     <Link href={`/news/${item.id}`}>{item.title}</Link>
                   </h3>
-                  <p>{item.content}</p>
+                  <p
+                    className={`mt-0 mb-3 text-[0.8rem] text-[#4f3e38] ${index === 0 ? "line-clamp-5" : "line-clamp-3"}`}
+                  >
+                    {item.content}
+                  </p>
                   <Link
                     href={`/news/${item.id}`}
-                    className="inline-block rounded px-3 py-[0.4rem] bg-brand text-[#fff8f5] text-xs no-underline"
+                    className={`inline-block self-start rounded bg-brand px-3 py-[0.4rem] text-xs text-[#fff8f5] no-underline ${index === 0 ? "" : "mt-auto"}`}
                   >
                     &gt;&gt; Xem thêm
                   </Link>

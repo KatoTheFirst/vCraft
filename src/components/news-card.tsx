@@ -25,15 +25,15 @@ export function NewsCard({
       src={article.imageUrl || "/images/gom_lang_nghe.jpeg"}
       alt={article.imageUrl ? article.title : "Ảnh minh họa gốm Bát Tràng"}
       width={700}
-      height={420}
+      height={525}
       sizes={
         featured
           ? "(min-width: 1024px) 680px, 90vw"
           : row
             ? "128px"
-            : "(min-width: 1024px) 320px, 90vw"
+            : "(min-width: 640px) 320px, 90vw"
       }
-      className={`rounded-lg object-cover ${featured ? "h-64 w-full md:h-80 lg:h-auto lg:min-h-80 lg:flex-1" : row ? "h-24 w-32 shrink-0" : "h-36 w-full"}`}
+      className={`rounded-lg object-cover ${featured ? "h-64 w-full md:h-80 lg:h-auto lg:min-h-80 lg:flex-1" : row ? "h-24 w-32 shrink-0" : "aspect-[4/3] h-auto w-full"}`}
     />
   );
   const pin = article.pinned && (
@@ -53,7 +53,7 @@ export function NewsCard({
           {photo}
           <span className="min-w-0">
             {pin}
-            <h2 className="mt-0 mb-1 line-clamp-3 text-base leading-snug">
+            <h2 className="mt-0 mb-1 line-clamp-2 text-base leading-snug">
               {article.title}
             </h2>
             <span className="text-sm font-semibold">Đọc tiếp →</span>
@@ -70,7 +70,15 @@ export function NewsCard({
       >
         {photo}
         {pin}
-        <h2 className={featured ? "text-2xl" : "text-lg"}>{article.title}</h2>
+        <h2
+          className={
+            featured
+              ? "text-2xl"
+              : "mt-3 mb-0 line-clamp-2 text-lg leading-snug"
+          }
+        >
+          {article.title}
+        </h2>
         <p className="line-clamp-3 text-sm font-normal text-ink">
           {article.content}
         </p>
