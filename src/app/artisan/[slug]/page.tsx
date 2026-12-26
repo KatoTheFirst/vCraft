@@ -70,7 +70,7 @@ export default async function Artisan({
           className="object-cover"
         />
       </div>
-      <div className="mx-auto max-w-[64rem] bg-peach px-4 pb-10 md:px-8">
+      <div className="mx-auto max-w-[calc(var(--container-page)-6rem)] bg-peach px-4 pb-10 md:px-8">
         <header className="relative flex flex-col gap-4 pb-8 sm:flex-row sm:items-end sm:gap-7">
           <Image
             src="/images/gom_lang_nghe.jpeg"
@@ -106,7 +106,7 @@ export default async function Artisan({
               }
               width={1000}
               height={500}
-              sizes="(min-width: 1024px) 960px, 95vw"
+              sizes="(min-width: 1280px) 1120px, 95vw"
               className="max-h-[28rem] w-full object-cover"
             />
             <div className="p-5 md:px-12">
@@ -169,7 +169,7 @@ export default async function Artisan({
                           alt={`Chứng nhận ${i + 1} — xem ảnh đầy đủ`}
                           width={900}
                           height={660}
-                          sizes="(min-width: 1024px) 660px, 70vw"
+                          sizes="(min-width: 1280px) 770px, 70vw"
                           className="h-auto w-full rounded-lg object-contain"
                         />
                       </a>

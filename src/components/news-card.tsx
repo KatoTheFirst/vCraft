@@ -28,7 +28,7 @@ export function NewsCard({
       height={525}
       sizes={
         featured
-          ? "(min-width: 1024px) 680px, 90vw"
+          ? "(min-width: 1280px) 730px, 90vw"
           : row
             ? "128px"
             : "(min-width: 640px) 320px, 90vw"

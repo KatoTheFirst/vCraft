@@ -32,13 +32,13 @@ export default async function Home() {
           aria-hidden="true"
           className="absolute inset-0 z-0 bg-linear-to-r from-[#24130f]/80 via-[#24130f]/50 to-[#24130f]/10 max-md:bg-linear-to-b max-md:from-[#24130f]/70 max-md:to-[#24130f]/30"
         />
-        <div className="relative z-1 mx-auto flex h-full min-h-[inherit] max-w-280 flex-col justify-center px-[clamp(1.25rem,7vw,4rem)] py-[clamp(6rem,18vw,12rem)] font-serif italic uppercase [text-shadow:0_2px_4px_#24130f] [&_p]:m-0 [&_h1]:m-0 [&_h1]:mt-[0.2rem] [&_p]:max-w-108 [&_h1]:max-w-108 [&_p]:text-[clamp(1.4rem,7vw,2.1rem)] [&_h1]:text-[clamp(1.4rem,7vw,2.1rem)] md:[&_p]:text-[clamp(1.75rem,5vw,3.2rem)] md:[&_h1]:text-[clamp(1.75rem,5vw,3.2rem)] [&_p]:leading-[1.05] [&_h1]:leading-[1.05]">
+        <div className="relative z-1 mx-auto flex h-full min-h-[inherit] max-w-page flex-col justify-center px-[clamp(1.25rem,7vw,4rem)] py-[clamp(6rem,18vw,12rem)] font-serif italic uppercase [text-shadow:0_2px_4px_#24130f] [&_p]:m-0 [&_h1]:m-0 [&_h1]:mt-[0.2rem] [&_p]:max-w-108 [&_h1]:max-w-108 [&_p]:text-[clamp(1.4rem,7vw,2.1rem)] [&_h1]:text-[clamp(1.4rem,7vw,2.1rem)] md:[&_p]:text-[clamp(1.75rem,5vw,3.2rem)] md:[&_h1]:text-[clamp(1.75rem,5vw,3.2rem)] [&_p]:leading-[1.05] [&_h1]:leading-[1.05]">
           <p>Làng nghề truyền thống</p>
           <h1>- Nét đẹp văn hóa Việt Nam</h1>
         </div>
       </section>
 
-      <div className="mx-auto max-w-248">
+      <div>
         <section className="px-[clamp(1rem,5vw,4rem)] py-[clamp(2.5rem,6vw,5rem)] text-center">
           <SectionHeading>Về chúng tôi</SectionHeading>
           <p className="mx-auto mt-0 mb-[1.6rem] max-w-152 text-[0.95rem] text-[#4b3933] italic">
@@ -83,7 +83,7 @@ export default async function Home() {
           id="news"
         >
           <SectionHeading>Tin tức</SectionHeading>
-          <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-3">
             {!news.length && (
               <p role="status" className="col-span-full">
                 Chưa có tin tức.
@@ -104,7 +104,7 @@ export default async function Home() {
                   sizes={
                     index === 0
                       ? "(min-width: 768px) 288px, 90vw"
-                      : "(min-width: 768px) 30vw, 90vw"
+                      : "(min-width: 1280px) 340px, (min-width: 768px) 30vw, 90vw"
                   }
                   className="aspect-[4/3] h-auto w-full p-1 rounded-xl object-cover"
                 />

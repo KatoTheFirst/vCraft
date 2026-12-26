@@ -10,6 +10,8 @@
   --color-action: #713c2b;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
   --font-serif: "Lora", Georgia, serif;
+  /* How wide the header, the pages and the footer may get: max-w-page. */
+  --container-page: 80rem;
 }
 
 /* Shared element defaults; page and component layouts use utilities. */
@@ -351,7 +353,6 @@ dialog h2 {
 /* EMBLA */
 
 .embla {
-  max-width: 70rem;
   margin: auto;
 
   --slide-height: 19rem;
@@ -392,6 +393,12 @@ dialog h2 {
 @media (min-width: 1024px) {
   .featured-products-carousel .embla__slide {
     flex-basis: 28%;
+  }
+}
+
+@media (min-width: 1280px) {
+  .featured-products-carousel .embla__slide {
+    flex-basis: 22%;
   }
 }
 

@@ -19,7 +19,7 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 bg-brand group-has-[[data-login-page]]/site:hidden max-lg:group-has-[[data-dashboard]]/site:static">
       <nav
-        className="mx-auto flex max-w-[70rem] flex-wrap items-center gap-4 px-[clamp(1rem,4vw,3rem)] py-3 text-white [&_a]:font-bold [&_a]:text-white [&_a]:no-underline"
+        className="mx-auto flex max-w-page flex-wrap items-center gap-4 px-[clamp(1rem,4vw,3rem)] py-3 text-white [&_a]:font-bold [&_a]:text-white [&_a]:no-underline"
         aria-label="Điều hướng chính"
       >
         <Link href="/" className="mr-auto text-2xl">
@@ -76,7 +76,7 @@ export async function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="bg-brand text-white group-has-[[data-login-page]]/site:hidden [&_a]:text-white">
-      <div className="mx-auto grid max-w-[70rem] gap-6 px-[clamp(1rem,4vw,3rem)] py-8 text-sm sm:grid-cols-[1.4fr_1fr_1fr] group-has-[[data-dashboard]]/site:py-4">
+      <div className="mx-auto grid max-w-page gap-6 px-[clamp(1rem,4vw,3rem)] py-8 text-sm sm:grid-cols-[1.4fr_1fr_1fr] group-has-[[data-dashboard]]/site:py-4">
         <div>
           <strong className="text-lg">vCraft</strong>
           <p className="my-2 text-pretty">
