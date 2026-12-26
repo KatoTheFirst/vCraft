@@ -217,6 +217,9 @@ function Offers({ q, run }: { q: Quote; run: QuoteActions["run"] }) {
           Mới nhận được {covered}/{need}, đang chờ thêm chào giá.
         </p>
       )}
+      {choosing && covered >= need && (
+        <p className="font-semibold">Chờ bạn chọn xưởng.</p>
+      )}
       <ul className="m-0 list-none p-0">
         {answered.map((r) => {
           const bid = r.bid!;
@@ -359,6 +362,12 @@ export function QuoteDetail({
         </p>
       )}
       {drop}
+      {buyer && q.state === "BUYER_ACCEPTED" && !q.paid && !q.canReselect && (
+        <p className="font-semibold">Chờ bạn thanh toán để xưởng bắt đầu.</p>
+      )}
+      {buyer && q.state === "IN_PRODUCTION" && (
+        <p className="font-semibold">Chờ xưởng làm và giao hàng.</p>
+      )}
       {buyer && q.state === "BUYER_ACCEPTED" && q.paid && !q.canReselect && (
         <p role="status" className="font-semibold">
           Đã thanh toán <Money value={held} />. Chờ xưởng bắt đầu sản xuất.
@@ -401,6 +410,11 @@ export function QuoteDetail({
         (takesOrders ? (
           <section>
             <h3>Chào giá của xưởng</h3>
+            {q.recipients[0]?.bid && (
+              <p className="font-semibold">
+                Đã gửi chào giá. Đang chờ người mua chọn xưởng.
+              </p>
+            )}
             <BidForm q={q} onBid={(data) => run(data)} />
           </section>
         ) : (

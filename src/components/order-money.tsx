@@ -75,6 +75,11 @@ export function ShareMoney({
             : `Tự giải ngân ${inDays(waiting.autoReleaseAt, now)} nếu khách không phản hồi.`}
         </p>
       )}
+      {!buyer && waiting && late && !paused && (
+        <p className="font-semibold">
+          Đã quá ngày hẹn. Người mua đang chờ xưởng giao hàng.
+        </p>
+      )}
       {buyer && waiting && (delivered || late) && (
         <>
           {delivered && !paused ? (
