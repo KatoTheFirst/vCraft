@@ -36,6 +36,78 @@ test("A16: no chart label touches its bar, on a phone and on a desktop", async (
   }
 });
 
+test("the search forms of the admin pages stand on one line", async ({
+  page,
+}) => {
+  await signIn(page, (await newAdmin()).email);
+  for (const path of ["/admin/orders", "/admin/workshops?view=registered"])
+    for (const width of [1366, 1024, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      const where = `${path} at ${width}px`;
+      const form = page.locator("main form:has(input[type=search])");
+      const boxes = await form.evaluate((el) =>
+        [
+          ...el.querySelectorAll("input:not([type=hidden]), select, button"),
+        ].map((c) => {
+          const { x, y, width, height } = c.getBoundingClientRect();
+          const name = c.getAttribute("name") ?? "submit";
+          // The label starts where its field starts, one line of text above.
+          const label = c.closest("label")?.getBoundingClientRect();
+          return {
+            name,
+            x,
+            y,
+            width,
+            height,
+            left: label?.x ?? x,
+            above: label ? y - label.y : null,
+          };
+        }),
+      );
+      const heights = boxes.map((b) => b.height);
+      expect(Math.max(...heights) - Math.min(...heights), where).toBeLessThan(
+        1,
+      );
+      for (const b of boxes) {
+        expect(Math.abs(b.x - b.left), where + " " + b.name).toBeLessThan(1);
+        expect(b.above ?? 0, where + " " + b.name).toBeLessThan(30);
+      }
+      // Whatever shares a row shares its top and bottom.
+      for (const a of boxes)
+        for (const b of boxes)
+          if (a.y < b.y + b.height && b.y < a.y + a.height)
+            expect(Math.abs(a.y - b.y), where).toBeLessThan(1);
+      // On a computer the button stands next to a field.
+      const button = boxes.find((b) => b.name === "submit")!;
+      if (width >= 1024)
+        expect(
+          boxes.some((b) => b !== button && Math.abs(b.y - button.y) < 1),
+          where,
+        ).toBe(true);
+      const min = boxes.find((b) => b.name === "min");
+      const max = boxes.find((b) => b.name === "max");
+      if (min && max) {
+        expect(Math.abs(min.y - max.y), where).toBeLessThan(1);
+        expect(max.x, where).toBeGreaterThan(min.x + min.width);
+      }
+      const bottom = await form.evaluate(
+        (el) => el.getBoundingClientRect().bottom,
+      );
+      const next = await form.evaluate(
+        (el) => el.nextElementSibling!.getBoundingClientRect().top,
+      );
+      expect(next - bottom, where).toBeGreaterThanOrEqual(16);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        ),
+        where,
+      ).toBeLessThanOrEqual(0);
+    }
+});
+
 test("A11: the account menu opens and closes by keyboard and signs out", async ({
   page,
 }) => {

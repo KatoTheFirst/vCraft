@@ -65,7 +65,7 @@ export default async function Workshops({
       <Form
         action="/admin/workshops"
         key={"filters:" + link(result.page)}
-        className="mb-5 flex max-w-none flex-wrap items-end gap-3 rounded-xl bg-peach/40 p-4"
+        className="filters rounded-xl bg-peach/40 p-4"
         role="search"
       >
         <input
@@ -74,7 +74,7 @@ export default async function Workshops({
           value={registered ? "registered" : "pending"}
         />
         {registered && (
-          <label className="m-0 min-w-40 flex-1">
+          <label>
             Trạng thái
             <select name="status" defaultValue={result.status}>
               <option value="ALL">Tất cả đã đăng ký</option>
@@ -88,7 +88,7 @@ export default async function Workshops({
             </select>
           </label>
         )}
-        <label className="m-0 min-w-40 flex-1">
+        <label>
           Tên xưởng hoặc email
           <input
             name="q"

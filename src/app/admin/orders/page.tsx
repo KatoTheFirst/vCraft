@@ -188,13 +188,9 @@ export default async function AdminOrders({
         {ADMIN_RELEASE_AFTER_DAYS} ngày sau khi giao.
       </p>
       <MoneyNote />
-      <Form
-        action=""
-        key={href(query)}
-        className="flex max-w-none flex-wrap items-end gap-3"
-      >
+      <Form action="" key={href(query)} className="filters mt-5">
         {filter && <input type="hidden" name="filter" value={filter} />}
-        <label className="min-w-52 grow">
+        <label className="basis-72!">
           Mã đơn, tên xưởng hoặc tên khách
           <input name="q" type="search" maxLength={100} defaultValue={q} />
         </label>
@@ -209,14 +205,16 @@ export default async function AdminOrders({
             ))}
           </select>
         </label>
-        <label className="w-28">
-          Số lượng từ
-          <input name="min" type="number" min={1} defaultValue={min} />
-        </label>
-        <label className="w-28">
-          đến
-          <input name="max" type="number" min={1} defaultValue={max} />
-        </label>
+        <div className="pair">
+          <label>
+            Số lượng từ
+            <input name="min" type="number" min={1} defaultValue={min} />
+          </label>
+          <label>
+            đến
+            <input name="max" type="number" min={1} defaultValue={max} />
+          </label>
+        </div>
         <button>Tìm đơn</button>
         {(q || state || min || max) && <Link href={href({ filter })}>Xóa</Link>}
       </Form>
