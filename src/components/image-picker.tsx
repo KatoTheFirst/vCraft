@@ -118,7 +118,8 @@ export function ImagePicker({
               type="button"
               aria-label={`Gỡ ảnh ${i + 1}`}
               onClick={() => onChange(urls.filter((u) => u !== url))}
-              className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white text-black"
+              // `!`: the dashboard's 44px button height would squash it.
+              className="absolute right-1 top-1 flex size-9 min-h-0! items-center justify-center rounded-full! bg-white p-0! text-black"
             >
               ×
             </button>

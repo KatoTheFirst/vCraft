@@ -49,6 +49,11 @@ test("pictures go one by one, big ones shrunk, a bad one costs only itself", asy
   await expect(page.getByText(/Đã tải 2\/3 ảnh\. hong\.png:/)).toBeVisible();
   await expect(page.getByRole("img", { name: /^Ảnh xưởng \d/ })).toHaveCount(2);
   expect(sizes).toHaveLength(3);
+  // The remove button stays a circle: the dashboard's button height is not its.
+  const box = await page
+    .getByRole("button", { name: "Gỡ ảnh 1" })
+    .boundingBox();
+  expect(box!.width).toBe(box!.height);
 
   // A host that rejects the body answers 413 with a page, not JSON.
   await page.route("**/api/v1/uploads", (route) =>
