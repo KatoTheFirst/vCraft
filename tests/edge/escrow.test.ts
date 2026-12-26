@@ -408,6 +408,9 @@ test(
     assert.equal((await setLevel(admin, a.id, "BANNED")).status, 200);
     let now = await money(split.q.id);
     assert.equal(now.state, "BUYER_ACCEPTED");
+    // The order goes on without A: it is no longer one A has in hand.
+    const lost = await workshopStats(prisma(), a.id);
+    assert.equal(lost.orders.find((o) => o.key === "BUYER_ACCEPTED")!.value, 0);
     assert.equal(now.sum.REFUNDED, BigInt(250000));
     assert.equal(now.sum.HELD, BigInt(250000));
     assert.equal((await money(d.id)).sum.HELD, BigInt(500000), "delivered");
@@ -446,6 +449,19 @@ test(
     // A's cancelled share of that delivered order is not a delivery of A's.
     const stats = await workshopStats(prisma(), a.id);
     assert.equal(stats.orders.find((o) => o.key === "DELIVERED")!.value, 1);
+
+    // Nor is it an order A has in hand, at any stage short of "cancelled".
+    assert.deepEqual(
+      stats.orders.map((o) => [o.key, o.value]),
+      [
+        ["BUYER_ACCEPTED", 0],
+        ["IN_PRODUCTION", 0],
+        ["DELIVERED", 1],
+        ["CANCELLED", 0],
+      ],
+    );
+    const mid = await workshopStats(prisma(), b.id);
+    assert.equal(mid.orders.find((o) => o.key === "BUYER_ACCEPTED")!.value, 0);
 
     // The delivered share of the banned workshop waits for the buyer.
     await ok(

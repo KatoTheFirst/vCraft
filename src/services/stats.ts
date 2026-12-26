@@ -103,13 +103,10 @@ export async function workshopStats(db: PrismaClient, artisanId: string) {
       by: ["state"],
       where: {
         OR: [
+          { state: "CANCELLED", recipients: chosen },
+          // Elsewhere a cancelled share is no work of this workshop any more.
           {
-            state: { in: orderStates.filter((s) => s !== "DELIVERED") },
-            recipients: chosen,
-          },
-          // A cancelled share was never delivered by this workshop.
-          {
-            state: "DELIVERED",
+            state: { in: orderStates.filter((s) => s !== "CANCELLED") },
             recipients: { some: { artisanId, bid: { is: activeShare } } },
           },
         ],
