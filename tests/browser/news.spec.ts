@@ -178,3 +178,30 @@ test("the news on the home page: 4:3 photos, short titles, one line of buttons",
     where: { id: { in: made.map((r) => r.json.data.id as string) } },
   });
 });
+
+test("an open card menu covers the next card's button, not the other way", async ({
+  page,
+}) => {
+  const admin = await newAdmin();
+  for (let i = 0; i < 3; i++) await publish(admin);
+  await signIn(page, admin.email);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/news");
+  // The thin cards beside the featured one are the ones close enough.
+  await page
+    .getByRole("complementary", { name: "Các tin gần đây" })
+    .getByRole("button", { name: /^Sửa hoặc xóa bài/ })
+    .first()
+    .click();
+  // The whole item, not just its middle: the next ⋮ sat on one side of it.
+  const covered = await page
+    .getByRole("button", { name: "Xóa", exact: true })
+    .evaluate((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      for (let x = left + 2; x < right; x += 4)
+        for (let y = top + 2; y < bottom; y += 4)
+          if (!el.contains(document.elementFromPoint(x, y))) return true;
+      return false;
+    });
+  expect(covered).toBe(false);
+});

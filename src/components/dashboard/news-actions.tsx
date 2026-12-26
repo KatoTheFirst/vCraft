@@ -14,7 +14,11 @@ export function NewsCardMenu({ article }: { article: DeletableNews }) {
   const { root, button, open, toggle, close } = useMenu();
   const [asking, setAsking] = useState(false);
   return (
-    <div ref={root} className="absolute top-4 right-4 z-10">
+    <div
+      ref={root}
+      // The open menu has to paint over the next card's button.
+      className={"absolute top-4 right-4 " + (open ? "z-20" : "z-10")}
+    >
       <button
         ref={button}
         type="button"
