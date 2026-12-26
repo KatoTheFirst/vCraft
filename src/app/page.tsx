@@ -36,6 +36,19 @@ export default async function Home() {
         <div className="relative z-1 mx-auto flex h-full min-h-[inherit] max-w-page flex-col justify-center px-[clamp(1.25rem,7vw,4rem)] py-[clamp(6rem,18vw,12rem)] font-serif italic uppercase [text-shadow:0_2px_4px_#24130f] [&_p]:m-0 [&_h1]:m-0 [&_h1]:mt-[0.2rem] [&_p]:max-w-108 [&_h1]:max-w-108 [&_p]:text-[clamp(1.4rem,7vw,2.1rem)] [&_h1]:text-[clamp(1.4rem,7vw,2.1rem)] md:[&_p]:text-[clamp(1.75rem,5vw,3.2rem)] md:[&_h1]:text-[clamp(1.75rem,5vw,3.2rem)] [&_p]:leading-[1.05] [&_h1]:leading-[1.05]">
           <p>Làng nghề truyền thống</p>
           <h1>- Nét đẹp văn hóa Việt Nam</h1>
+          {/* A div, so the title rules for p above do not reach the sentence. */}
+          <div className="mt-4 max-w-108 font-sans text-base normal-case not-italic">
+            Tìm xưởng gốm Bát Tràng, đặt hàng số lượng lớn và quét QR để xem sản
+            phẩm được làm ra thế nào.
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3 font-sans text-base font-semibold normal-case not-italic [text-shadow:none] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-lg [&_a]:border-2 [&_a]:border-[#fff3ed] [&_a]:px-4 [&_a]:no-underline [&_a:focus-visible]:outline-[#ffd2ac]!">
+            <Link href="/products" className="bg-[#fff3ed] text-[#70483c]">
+              Xem sản phẩm
+            </Link>
+            <Link href="/map" className="bg-[#24130f]/40 text-[#fff3ed]">
+              Tìm xưởng trên bản đồ
+            </Link>
+          </div>
         </div>
       </section>
 

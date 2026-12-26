@@ -118,3 +118,27 @@ test("the patterns are decoration only", async ({ page, request }) => {
     ).toBeLessThanOrEqual(0);
   }
 });
+
+test("the first screen says what the site is for and leads on", async ({
+  page,
+}) => {
+  const hero = page.getByRole("region", { name: "Giới thiệu Bát Tràng" });
+  for (const width of [360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(hero).toContainText("đặt hàng số lượng lớn và quét QR");
+    for (const [name, href] of [
+      ["Xem sản phẩm", "/products"],
+      ["Tìm xưởng trên bản đồ", "/map"],
+    ]) {
+      const link = hero.getByRole("link", { name });
+      await expect(link).toHaveAttribute("href", href);
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  }
+});
