@@ -248,6 +248,93 @@ test(
 );
 
 test(
+  "the admin list says what a delivered order waits for",
+  { skip, timeout: 240_000 },
+  async () => {
+    // Arrange: delivered yesterday, paid the day before; nobody has answered.
+    const admin = (await newAdmin()).call;
+    const a = await seller();
+    const buyer = (await newUser("BUYER")).call;
+    const o = await order(buyer, [a]);
+    let q = await ok(patch(buyer, o.q, { action: "pay" }));
+    const { number } = await prisma().quoteRequest.findUniqueOrThrow({
+      where: { id: q.id },
+    });
+    const list = async () =>
+      (await admin("/admin/orders?q=" + number)).text.replace(/<!-- -->/g, "");
+    const level = (approval: "SUSPENDED" | "BANNED" | "APPROVED") =>
+      prisma().artisanProfile.update({
+        where: { id: a.id },
+        data: { approval },
+      });
+    const COMPLAINT = "Có khiếu nại, chờ BQL xử lý";
+    const LOCKED = "Tạm dừng vì xưởng đang bị khóa";
+    const WAITING = "Chờ khách xác nhận. Tự giải ngân ngày";
+    const BUTTON = "Hoàn tiền cho người mua";
+    const shows = async (texts: string[], step: string) => {
+      const page = await list();
+      assert.deepEqual(
+        [COMPLAINT, LOCKED, WAITING, BUTTON].filter((t) => page.includes(t)),
+        texts,
+        step,
+      );
+      return page;
+    };
+
+    await shows([], "paid, not delivered");
+    q = await ok(patch(a.call, q, { action: "start" }));
+    await ok(patch(a.call, q, { action: "deliver" }));
+    // 20:00 UTC is already the next day in Viet Nam.
+    const deliveredAt = new Date(Date.now() - 864e5);
+    deliveredAt.setUTCHours(20, 0, 0, 0);
+    await prisma().quoteBid.update({
+      where: { id: o.bidOf(a) },
+      data: { deliveredAt },
+    });
+    await prisma().paymentHold.update({
+      where: { id: await o.holdOf(a) },
+      data: { heldAt: new Date(+deliveredAt - 864e5) },
+    });
+    // Seven days later, written dd/mm/yyyy on the Vietnamese calendar.
+    const [y, m, d] = new Date(+deliveredAt + (7 * 24 + 7) * 36e5)
+      .toISOString()
+      .slice(0, 10)
+      .split("-");
+    const page = await shows([WAITING], "delivered");
+    assert.ok(
+      page.includes(`${WAITING} ${d}/${m}/${y} nếu khách không phản hồi`),
+    );
+    assert.ok(page.includes("Đã giao, chờ xác nhận"));
+
+    await level("SUSPENDED");
+    await shows([LOCKED], "locked");
+    await level("BANNED");
+    await shows([BUTTON], "banned");
+    await level("APPROVED");
+
+    await ok(
+      patch(buyer, await fresh(buyer, q.id), {
+        action: "complain",
+        bidId: o.bidOf(a),
+        note: "Chưa thấy hàng tới",
+      }),
+    );
+    await shows([COMPLAINT, BUTTON], "complaint");
+    await level("SUSPENDED");
+    await shows([COMPLAINT, LOCKED], "complaint, locked");
+    await level("APPROVED");
+    // Only the words change: the order is still stored as delivered.
+    assert.equal((await money(q.id)).state, "DELIVERED");
+    assert.equal(
+      (await settle(admin, await o.holdOf(a), "release")).status,
+      200,
+    );
+    const done = await shows([], "settled");
+    assert.ok(done.includes("Hoàn tất"));
+  },
+);
+
+test(
   "A13: seven days of silence release the money when anyone opens an order page",
   {
     skip,

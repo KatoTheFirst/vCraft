@@ -6,11 +6,15 @@ import { Money, MoneyNote } from "@/components/money";
 import { statusLabel } from "@/components/review-format";
 import { SettleHold } from "@/components/settle-hold";
 import { db } from "@/lib/db";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatFullDate } from "@/lib/format";
 import { orderLabel, quoteStateLabels, sentStates } from "@/lib/quote-states";
 import { canFulfil } from "@/lib/workshop-access";
 import { adminOrders, invitableWorkshops } from "@/services/admin-orders";
-import { ADMIN_RELEASE_AFTER_DAYS, afterReleases } from "@/services/escrow";
+import {
+  ADMIN_RELEASE_AFTER_DAYS,
+  afterReleases,
+  autoReleaseAt,
+} from "@/services/escrow";
 import { adminOrderQuery, type AdminOrderQuery } from "@/validations/quotation";
 import { requireAdmin } from "../guard";
 type Order = Awaited<ReturnType<typeof adminOrders>>["items"][number];
@@ -45,6 +49,10 @@ function label(o: Order) {
     bids.some((b) => b.cancelledAt),
   );
 }
+const disputed = (o: Order) =>
+  o.recipients.some(({ bid }) =>
+    bid.holds.some((h) => h.status === "HELD" && h.disputedAt),
+  );
 const holdName = {
   HELD: "Tiền đang giữ",
   RELEASED: "Tiền đã giải ngân",
@@ -53,14 +61,26 @@ const holdName = {
 function Holds({ share: { artisan, bid } }: { share: Share }) {
   const delivered = bid.deliveredQuantity === bid.acceptedQuantity;
   return bid.holds.map((h) => {
+    const held = h.status === "HELD";
+    const locked = artisan.approval === "SUSPENDED";
     // An undisputed delivery settles by itself; the admin decides the rest.
     const decide =
-      h.status === "HELD" &&
-      artisan.approval !== "SUSPENDED" &&
-      (artisan.approval === "BANNED" || !!h.disputedAt);
+      held && !locked && (artisan.approval === "BANNED" || !!h.disputedAt);
     return (
       <div key={h.id}>
         {h.disputedAt && <p>Khiếu nại: {h.disputeNote}</p>}
+        {held && locked && <p>Tạm dừng vì xưởng đang bị khóa</p>}
+        {held &&
+          !h.disputedAt &&
+          delivered &&
+          bid.deliveredAt &&
+          canFulfil(artisan.approval) && (
+            <p>
+              Chờ khách xác nhận. Tự giải ngân ngày{" "}
+              {formatFullDate(autoReleaseAt(h.heldAt, bid.deliveredAt))} nếu
+              khách không phản hồi
+            </p>
+          )}
         {decide && (
           <SettleHold
             id={h.id}
@@ -83,7 +103,11 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
     <li className="card">
       <p className="m-0 flex flex-wrap items-center gap-3">
         <strong>{o.code}</strong>
-        <span className="badge">{label(o)}</span>
+        {disputed(o) ? (
+          <span className="badge pending">Có khiếu nại, chờ BQL xử lý</span>
+        ) : (
+          <span className="badge">{label(o)}</span>
+        )}
       </p>
       <h2 className="mt-2 line-clamp-2 break-words">{o.description}</h2>
       <Rows>

@@ -20,6 +20,9 @@ export const activeShare = {
 // Delivered and paid before this moment, no complaint: the money is released.
 export const overdueBefore = (now = new Date()) =>
   new Date(now.getTime() - ADMIN_RELEASE_AFTER_DAYS * 864e5);
+// The later of the two: a late payment of an old delivery still gets its days.
+export const autoReleaseAt = (heldAt: Date, deliveredAt: Date) =>
+  new Date(Math.max(+heldAt, +deliveredAt) + ADMIN_RELEASE_AFTER_DAYS * 864e5);
 
 // Lock order, everywhere: workshop rows first (by id), then order rows (by id).
 // A moderation change locks its workshop row, so it cannot slip in between the

@@ -11,6 +11,14 @@ export function parseOrderCode(text: string) {
 }
 export const formatDate = (value: Date | string) =>
   new Date(value).toLocaleDateString("vi-VN", { timeZone: VN });
+// Always dd/mm/yyyy.
+export const formatFullDate = (value: Date | string) =>
+  new Date(value).toLocaleDateString("vi-VN", {
+    timeZone: VN,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 export const formatDateTime = (value: Date | string) =>
   new Date(value).toLocaleString("vi-VN", { timeZone: VN });
 // People type "0912 345 678" or "0912.345.678"; only the digits are stored.

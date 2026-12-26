@@ -55,16 +55,18 @@ export function SettleHold({
           Lý do (người mua và xưởng đều đọc được)
           <textarea name="reason" required minLength={5} maxLength={1000} />
         </label>
-        {release && (
-          <button name="action" value="release">
-            Giải ngân cho xưởng
-          </button>
-        )}{" "}
-        {refund && (
-          <button name="action" value="refund" className="secondary">
-            Hoàn tiền cho người mua
-          </button>
-        )}
+        <div className="flex flex-wrap gap-x-8 gap-y-4">
+          {release && (
+            <button name="action" value="release">
+              Giải ngân cho xưởng
+            </button>
+          )}
+          {refund && (
+            <button name="action" value="refund" className="secondary">
+              Hoàn tiền cho người mua
+            </button>
+          )}
+        </div>
       </fieldset>
       <p role="status">{message}</p>
       {stale && (

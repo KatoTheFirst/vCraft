@@ -17,7 +17,7 @@ import {
 import { category } from "../validations/production";
 import { command, draft } from "../validations/quotation";
 import { openStates, orderStates } from "../lib/quote-states";
-import { ADMIN_RELEASE_AFTER_DAYS, activeShare, lockWorkshops } from "./escrow";
+import { activeShare, autoReleaseAt, lockWorkshops } from "./escrow";
 type Actor = {
   id: string;
   role: Role;
@@ -223,10 +223,7 @@ export async function listQuotes(
               !h.disputedAt &&
               bid.deliveredAt &&
               canFulfil(artisan.approval)
-                ? new Date(
-                    Math.max(+h.heldAt, +bid.deliveredAt) +
-                      ADMIN_RELEASE_AFTER_DAYS * 864e5,
-                  ).toISOString()
+                ? autoReleaseAt(h.heldAt, bid.deliveredAt).toISOString()
                 : null,
             disputedAt: h.disputedAt?.toISOString() ?? null,
             settledAt: h.settledAt?.toISOString() ?? null,
