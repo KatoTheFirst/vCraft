@@ -152,6 +152,17 @@
   outline: 3px solid #b5651d;
   outline-offset: 2px;
 }
+/* The usual ring is nearly invisible on brown; the white account panel keeps it. */
+:is(header, footer) :focus-visible {
+  outline-color: #ffd2ac;
+}
+header .bg-white :focus-visible {
+  outline-color: #b5651d;
+}
+/* A clamped title would cut off a ring drawn around its link. */
+:is(.line-clamp-2, .line-clamp-3) a:focus-visible {
+  outline-offset: -3px;
+}
 button.danger {
   background: #9b2c1f;
 }

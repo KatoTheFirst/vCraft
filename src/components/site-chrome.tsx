@@ -28,10 +28,10 @@ export async function SiteHeader() {
         <Form
           action="/products"
           role="search"
-          className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#b5651d]"
+          className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#ffd2ac]"
         >
           <SuggestInput
-            className="min-w-0 flex-1 rounded-full! border-0! bg-transparent! text-ink! focus:outline-none!"
+            className="min-w-0 flex-1 rounded-full! border-0! bg-transparent! text-ink! placeholder:text-[#6b5d52] focus:outline-none!"
             type="search"
             name="q"
             maxLength={120}
