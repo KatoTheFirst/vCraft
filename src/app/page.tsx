@@ -15,7 +15,7 @@ export default async function Home() {
   ]);
 
   return (
-    <div className="overflow-hidden bg-peach text-[#70483c]">
+    <div data-home-page className="overflow-hidden bg-peach text-[#70483c]">
       <section
         className="relative min-h-80 overflow-hidden text-white md:min-h-[clamp(19rem,48vw,32rem)]"
         aria-label="Giới thiệu Bát Tràng"
@@ -33,7 +33,7 @@ export default async function Home() {
           aria-hidden="true"
           className="absolute inset-0 z-0 bg-linear-to-r from-[#24130f]/80 via-[#24130f]/50 to-[#24130f]/10 max-md:bg-linear-to-b max-md:from-[#24130f]/70 max-md:to-[#24130f]/30"
         />
-        <div className="relative z-1 mx-auto flex h-full min-h-[inherit] max-w-page flex-col justify-center px-[clamp(1.25rem,7vw,4rem)] py-[clamp(6rem,18vw,12rem)] font-serif italic uppercase [text-shadow:0_2px_4px_#24130f] [&_p]:m-0 [&_h1]:m-0 [&_h1]:mt-[0.2rem] [&_p]:max-w-108 [&_h1]:max-w-108 [&_p]:text-[clamp(1.4rem,7vw,2.1rem)] [&_h1]:text-[clamp(1.4rem,7vw,2.1rem)] md:[&_p]:text-[clamp(1.75rem,5vw,3.2rem)] md:[&_h1]:text-[clamp(1.75rem,5vw,3.2rem)] [&_p]:leading-[1.05] [&_h1]:leading-[1.05]">
+        <div className="relative z-1 mx-auto flex h-full min-h-[inherit] max-w-page flex-col justify-center px-[clamp(1rem,4vw,3rem)] py-[clamp(6rem,18vw,12rem)] font-serif italic uppercase [text-shadow:0_2px_4px_#24130f] [&_p]:m-0 [&_h1]:m-0 [&_h1]:mt-[0.2rem] [&_p]:max-w-108 [&_h1]:max-w-108 [&_p]:text-[clamp(1.4rem,7vw,2.1rem)] [&_h1]:text-[clamp(1.4rem,7vw,2.1rem)] md:[&_p]:text-[clamp(1.75rem,5vw,3.2rem)] md:[&_h1]:text-[clamp(1.75rem,5vw,3.2rem)] [&_p]:leading-[1.05] [&_h1]:leading-[1.05]">
           <p>Làng nghề truyền thống</p>
           <h1>- Nét đẹp văn hóa Việt Nam</h1>
           {/* A div, so the title rules for p above do not reach the sentence. */}
@@ -170,7 +170,7 @@ function HomeSection({
         aria-hidden="true"
         className={`pattern pattern-${pattern} ${sides ? "pattern-sides" : ""}`}
       />
-      <div className="text-[#70483c]">{children}</div>
+      <div className="mx-auto max-w-[66rem] text-[#70483c]">{children}</div>
     </section>
   );
 }
