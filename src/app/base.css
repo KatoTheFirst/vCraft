@@ -398,18 +398,53 @@ dialog h2 {
   min-width: 0;
 }
 
-/* Cards keep one size: a wider screen shows more of them. */
+/* Whole cards only, with an arrow in the free margin at each side. */
+.featured-products-carousel {
+  --cards: 1;
+
+  padding-inline: 3rem;
+}
+
 .featured-products-carousel .embla__slide {
-  flex: 0 0 14.5rem;
+  flex: 0 0 calc(100% / var(--cards));
   padding-inline: 0.5rem;
 }
 
-/* Ten cards fill 120rem; on a wider screen the row fades out at both ends. */
-@media (min-width: 121rem) {
-  .featured-products-carousel .embla__viewport {
-    --fade: transparent, #000 8rem, #000 calc(100% - 8rem), transparent;
-    -webkit-mask-image: linear-gradient(to right, var(--fade));
-    mask-image: linear-gradient(to right, var(--fade));
+@media (min-width: 40rem) {
+  .featured-products-carousel {
+    --cards: 2;
+
+    padding-inline: 4rem;
+  }
+}
+
+@media (min-width: 46rem) {
+  .featured-products-carousel {
+    --cards: 3;
+  }
+}
+
+@media (min-width: 64rem) {
+  .featured-products-carousel {
+    --cards: 4;
+  }
+}
+
+@media (min-width: 80rem) {
+  .featured-products-carousel {
+    --cards: 5;
+  }
+}
+
+@media (min-width: 90rem) {
+  .featured-products-carousel {
+    --cards: 6;
+  }
+}
+
+@media (min-width: 110rem) {
+  .featured-products-carousel {
+    --cards: 7;
   }
 }
 

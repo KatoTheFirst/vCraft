@@ -13,19 +13,19 @@ type Product = { id: string; name: string; category: string; images: string[] };
 function ProductCard({ product }: { product: Product }) {
   return (
     <article className="flex h-112 w-full flex-col items-center rounded-xl border-4 border-clay bg-[#fffaf8] text-center shadow-md shadow-brand">
-      <div className="shrink-0 p-1">
+      <div className="w-full shrink-0 p-1">
         {product.images[0] ? (
           <Photo
             src={product.images[0]}
             alt={product.name}
             width={260}
             height={260}
-            sizes="192px"
+            sizes="256px"
             draggable={false}
-            className="h-60 w-48 rounded-lg object-cover"
+            className="h-60 w-full rounded-lg object-cover"
           />
         ) : (
-          <NoImage className="h-60 w-48" />
+          <NoImage className="h-60 w-full" />
         )}
       </div>
       <div className="flex min-h-0 w-full flex-1 flex-col p-3">
@@ -71,7 +71,7 @@ export function FeaturedProductsCarousel({
     <section
       aria-label="Sản phẩm tiêu biểu"
       aria-roledescription="băng chuyền"
-      className="featured-products-carousel relative left-1/2 mt-8 w-screen max-w-[120rem] -translate-x-1/2 [&>button]:top-34 [&>button]:first-of-type:left-[clamp(0.75rem,2vw,2rem)] [&>button]:last-of-type:right-[clamp(0.75rem,2vw,2rem)]"
+      className="featured-products-carousel relative left-1/2 mt-8 w-screen max-w-[120rem] -translate-x-1/2 [&>button]:px-2! [&>button]:py-4! [&>button]:first-of-type:left-2! [&>button]:last-of-type:right-2!"
     >
       <EmblaCarousel
         slides={products.map((product, i) => (
@@ -84,8 +84,8 @@ export function FeaturedProductsCarousel({
             <ProductCard product={product} />
           </div>
         ))}
-        // dragFree: the row glides with the finger and stops where it is let go.
-        options={{ align: "center", loop: true, dragFree: true }}
+        // Always stops on whole cards, so that no card is cut at the sides.
+        options={{ align: "start", loop: true }}
         plugins={plugins}
         onApi={setApi}
       />
