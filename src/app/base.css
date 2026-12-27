@@ -398,27 +398,18 @@ dialog h2 {
   min-width: 0;
 }
 
-/* Keep neighboring products visible while Embla centers the selected slide. */
+/* Cards keep one size: a wider screen shows more of them. */
 .featured-products-carousel .embla__slide {
-  flex: 0 0 80%;
+  flex: 0 0 14.5rem;
   padding-inline: 0.5rem;
 }
 
-@media (min-width: 640px) {
-  .featured-products-carousel .embla__slide {
-    flex-basis: 33.33333%;
-  }
-}
-
-@media (min-width: 1024px) {
-  .featured-products-carousel .embla__slide {
-    flex-basis: 28%;
-  }
-}
-
-@media (min-width: 1280px) {
-  .featured-products-carousel .embla__slide {
-    flex-basis: 22%;
+/* Ten cards fill 120rem; on a wider screen the row fades out at both ends. */
+@media (min-width: 121rem) {
+  .featured-products-carousel .embla__viewport {
+    --fade: transparent, #000 8rem, #000 calc(100% - 8rem), transparent;
+    -webkit-mask-image: linear-gradient(to right, var(--fade));
+    mask-image: linear-gradient(to right, var(--fade));
   }
 }
 

@@ -71,7 +71,7 @@ export function FeaturedProductsCarousel({
     <section
       aria-label="Sản phẩm tiêu biểu"
       aria-roledescription="băng chuyền"
-      className="featured-products-carousel mx-auto mt-8 relative max-w-6xl min-w-0 px-9"
+      className="featured-products-carousel relative left-1/2 mt-8 w-screen max-w-[120rem] -translate-x-1/2 [&>button]:top-34 [&>button]:first-of-type:left-[clamp(0.75rem,2vw,2rem)] [&>button]:last-of-type:right-[clamp(0.75rem,2vw,2rem)]"
     >
       <EmblaCarousel
         slides={products.map((product, i) => (
