@@ -175,6 +175,8 @@ model QuoteRequest {
   buyer          User             @relation(fields: [buyerId], references: [id])
   description    String
   quantity       Int
+  // READY or CUSTOM (src/lib/order-limits.ts); null on older requests.
+  orderType      String?
   deadline       DateTime         @db.Timestamptz(3)
   state          QuoteState       @default(DRAFT_REQUEST)
   version        Int              @default(0)

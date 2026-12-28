@@ -122,12 +122,17 @@ test("amounts of nine digits stay on one line at 375 and 390 px", async ({
       json: {
         category: "Trà cụ",
         description: "Đơn " + tag,
-        quantity: 2,
+        // At the wholesale minimum; set to 2 in the database just below.
+        quantity: 10,
         budget: PRICE,
         deadline: days(30),
       },
     })
   ).json.data;
+  await prisma().quoteRequest.update({
+    where: { id: order.id },
+    data: { quantity: 2 },
+  });
   const act = async (call: Client, json: Record<string, unknown>) => {
     const { version } = await prisma().quoteRequest.findUniqueOrThrow({
       where: { id: order.id },

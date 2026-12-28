@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   client,
+  createRequest,
   days,
   newAdmin,
   newUser,
@@ -109,15 +110,12 @@ test(
     const buyer = await newUser("BUYER", "PENDING", payload("buyer"));
     assert.equal(
       (
-        await buyer.call("/api/v1/quotes", {
-          method: "POST",
-          json: {
-            category: "Bình hoa",
-            description: payload("qdesc"),
-            quantity: 3,
-            budget: null,
-            deadline: days(20),
-          },
+        await createRequest(buyer.call, {
+          category: "Bình hoa",
+          description: payload("qdesc"),
+          quantity: 3,
+          budget: null,
+          deadline: days(20),
         })
       ).status,
       201,

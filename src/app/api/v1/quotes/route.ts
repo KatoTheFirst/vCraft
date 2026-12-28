@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { currentUser } from "@/services/auth";
 import { afterReleases } from "@/services/escrow";
 import { createQuote, listQuotes } from "@/services/quotations";
+import { checkWholesaleMinimum } from "@/services/wholesale-minimum";
 import { pageNumber } from "@/validations/quotation";
 export function GET(req: Request) {
   return endpoint(req, async () => {
@@ -20,11 +21,10 @@ export function GET(req: Request) {
   });
 }
 export function POST(req: Request) {
-  return endpoint(req, async () =>
-    json(
-      201,
-      "Đã lưu bản nháp.",
-      await createQuote(db, await currentUser(), await input(req)),
-    ),
-  );
+  return endpoint(req, async () => {
+    const user = await currentUser();
+    const body = await input(req);
+    await checkWholesaleMinimum(db, user, body);
+    return json(201, "Đã lưu bản nháp.", await createQuote(db, user, body));
+  });
 }

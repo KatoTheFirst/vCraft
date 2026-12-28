@@ -98,6 +98,8 @@ export async function listQuotes(
       description: true,
       category: true,
       quantity: true,
+      orderType: true,
+      replacesId: true,
       budget: true,
       deadline: true,
       state: true,
@@ -152,8 +154,10 @@ export async function listQuotes(
     : [];
   return {
     hasNext: rows.length > 10,
-    items: rows.slice(0, 10).map((r) => ({
+    items: rows.slice(0, 10).map(({ replacesId, ...r }) => ({
       ...r,
+      // Asks for the cancelled part of another order: no wholesale minimum.
+      isReplacement: !!replacesId,
       code: orderCode(r.number),
       createdAt: r.createdAt.toISOString(),
       replacement:
@@ -411,6 +415,7 @@ export async function changeQuote(
             description: cmd.description,
             category: cmd.category,
             quantity: cmd.quantity,
+            orderType: cmd.orderType,
             budget: cmd.budget,
             deadline: cmd.deadline,
             // Left out: keep whom the draft is meant for.
@@ -662,6 +667,7 @@ export async function changeQuote(
             replacesId: id,
             category: q.category,
             description: q.description,
+            orderType: q.orderType,
             quantity,
             deadline: q.deadline > soon ? q.deadline : soon,
           },

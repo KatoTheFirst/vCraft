@@ -2,7 +2,14 @@
 // only the buyer of an accepted order can pay, once, and races are safe.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newAdmin, newUser, prisma, quoteWorld, skip } from "./helpers";
+import {
+  newAdmin,
+  newUser,
+  prisma,
+  createRequest,
+  quoteWorld,
+  skip,
+} from "./helpers";
 const CATEGORY = "Gốm trang trí";
 const paidRow = (id: string) =>
   prisma().quoteRequest.findUniqueOrThrow({
@@ -169,15 +176,12 @@ test(
     const w = await quoteWorld(CATEGORY, { quantity: 5, unitPrice: 10_000 });
     for (let i = 0; i < 10; i++) {
       let q = (
-        await w.buyer.call("/api/v1/quotes", {
-          method: "POST",
-          json: {
-            category: CATEGORY,
-            description: "Đua " + i,
-            quantity: 5,
-            budget: null,
-            deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
-          },
+        await createRequest(w.buyer.call, {
+          category: CATEGORY,
+          description: "Đua " + i,
+          quantity: 5,
+          budget: null,
+          deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
         })
       ).json.data;
       q = (await w.patch(w.buyer.call, q, { action: "send" })).json.data;

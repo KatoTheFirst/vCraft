@@ -68,9 +68,11 @@ export function ValidForm({
   }
   function recheck(form: HTMLFormElement, name: string) {
     const shown = { ...errors };
-    const message = validate(form)[name];
-    if (message) shown[name] = message;
-    else delete shown[name];
+    const found = validate(form);
+    // Also the other messages on show: a rule may depend on this field.
+    for (const key of new Set([...Object.keys(shown), name]))
+      if (found[key]) shown[key] = found[key];
+      else delete shown[key];
     mark(form, shown);
   }
   return (
@@ -87,7 +89,12 @@ export function ValidForm({
         }}
         onInput={(e) => {
           onInput?.(e);
-          if (isField(e.target) && errors[e.target.name])
+          if (
+            isField(e.target) &&
+            (errors[e.target.name] ||
+              (e.target instanceof HTMLSelectElement &&
+                Object.keys(errors).length))
+          )
             recheck(e.currentTarget, e.target.name);
         }}
         onSubmit={(e) => {

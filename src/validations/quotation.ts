@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { category } from "./production";
 import { sentStates } from "@/lib/quote-states";
+import { orderTypes } from "@/lib/order-limits";
 const count = z.number().int().positive().max(2147483647);
 const date = z.iso.datetime({ offset: true }).transform((v) => new Date(v));
 const vnDay = (d: Date) => Math.floor((d.getTime() + 7 * 36e5) / 864e5);
@@ -18,6 +19,8 @@ export const draft = z
     ),
     // A25: the slug of the only workshop to ask; null asks every matching one.
     workshop: z.string().max(100).nullable().optional(),
+    // Its minimum quantity is checked by the routes (services/wholesale-minimum).
+    orderType: z.enum(orderTypes).nullable().optional(),
   })
   .strict();
 const version = z.number().int().nonnegative();

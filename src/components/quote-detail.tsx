@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { formatDate } from "@/lib/format";
+import { orderTypeLabels, type OrderType } from "@/lib/order-limits";
 import { BidForm } from "./bid-form";
 import { ConfirmButton } from "./confirm-button";
 import { Fact, Facts } from "./facts";
@@ -66,6 +67,11 @@ function OrderFacts({ q, buyer }: { q: Quote; buyer: boolean }) {
       <Facts>
         <Fact name="Phân loại">{q.category}</Fact>
         <Fact name="Số lượng">{q.quantity} sản phẩm</Fact>
+        {q.orderType && (
+          <Fact name="Loại đơn">
+            {orderTypeLabels[q.orderType as OrderType]}
+          </Fact>
+        )}
         <Fact name="Giao trước">{formatDate(q.deadline)}</Fact>
         <Fact name="Ngân sách">
           {q.budget ? <Money value={q.budget} /> : "Không nêu"}

@@ -9,6 +9,13 @@ import { schemaErrors } from "@/lib/form-errors";
 import { moneyValue } from "@/lib/money-input";
 import { categories } from "@/lib/product-categories";
 import { draft } from "@/validations/quotation";
+import {
+  belowMinimum,
+  minimumHint,
+  orderTypeLabels,
+  orderTypes,
+  type OrderType,
+} from "@/lib/order-limits";
 import type { Quote } from "./quote-status";
 type Workshop = { slug: string; name: string };
 // Coming from a product or a workshop page.
@@ -31,6 +38,7 @@ const draftData = (form: HTMLFormElement) => {
   return {
     category: f.get("category"),
     description: f.get("description"),
+    orderType: f.get("orderType") as OrderType,
     quantity: Number(f.get("quantity")),
     deadline: endOfDay(f.get("deadline")),
     budget: moneyValue(f.get("budget")),
@@ -102,9 +110,22 @@ export function QuoteDraftForm({
   const chosen = q?.category ?? prefill?.category;
   const known = (categories as readonly string[]).includes(chosen ?? "");
   const workshop = q ? q.onlyArtisan : prefill?.workshop;
+  const [type, setType] = useState(
+    (q?.orderType as OrderType | null | undefined) ?? "READY",
+  );
+  const replacement = !!q?.isReplacement;
   return (
     <ValidForm
-      check={(form) => schemaErrors(draft, draftData(form))}
+      check={(form) => {
+        const data = draftData(form);
+        const errors = schemaErrors(draft, data);
+        const low =
+          !replacement && data.quantity >= 1
+            ? belowMinimum(data.quantity, data.orderType)
+            : "";
+        if (low) errors.quantity = low;
+        return errors;
+      }}
       onSubmit={(e) => {
         const form = e.currentTarget;
         const { submitter } = e.nativeEvent as SubmitEvent;
@@ -143,6 +164,20 @@ export function QuoteDraftForm({
         <FieldError name="description" />
       </label>
       <label>
+        Loại đơn
+        <select
+          name="orderType"
+          value={type}
+          onChange={(e) => setType(e.target.value as OrderType)}
+        >
+          {orderTypes.map((t) => (
+            <option key={t} value={t}>
+              {orderTypeLabels[t]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
         Số lượng cần đặt
         <input
           name="quantity"
@@ -152,6 +187,11 @@ export function QuoteDraftForm({
           defaultValue={q?.quantity}
           required
         />
+        <small className="block">
+          {replacement
+            ? "Đặt lại phần bị thiếu: không áp dụng mức tối thiểu."
+            : minimumHint(type)}
+        </small>
         <FieldError name="quantity" />
       </label>
       <label>
