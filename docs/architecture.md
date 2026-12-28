@@ -13,14 +13,16 @@ flowchart LR
   Repo --> PG[(PostgreSQL)]
 ```
 
-| Thư mục          | Trách nhiệm                                                          |
-| ---------------- | -------------------------------------------------------------------- |
-| src/app          | Layout, clean URL, Server Components và HTTP controller trong api/v1 |
-| src/services     | Quy tắc hiển thị xưởng và lô cho cả trang và API                     |
-| src/repositories | CRUD qua đối tượng, nhận Prisma client hoặc transaction              |
-| src/lib          | Kết nối server-only dùng lại pool và định dạng HTTP chung            |
-| prisma           | Schema tập trung, migration có phiên bản, seed                       |
-| tests            | Kiểm thử hợp đồng và tích hợp                                        |
+| Thư mục                  | Trách nhiệm                                                          |
+| ------------------------ | -------------------------------------------------------------------- |
+| src/app                  | Layout, clean URL, Server Components và HTTP controller trong api/v1 |
+| src/frontend             | Component, hook và hàm chỉ chạy ở giao diện                          |
+| src/backend/services     | Quy tắc nghiệp vụ cho cả trang và API                                |
+| src/backend/repositories | CRUD qua đối tượng, nhận Prisma client hoặc transaction              |
+| src/backend/lib          | Kết nối server-only dùng lại pool, phân quyền, định dạng HTTP chung  |
+| src/shared               | Schema kiểm tra dữ liệu và hàm dùng ở cả hai phía                    |
+| prisma                   | Schema tập trung, migration có phiên bản, seed                       |
+| tests                    | Kiểm thử hợp đồng và tích hợp                                        |
 
 ## Quan hệ và ranh giới tích hợp
 
