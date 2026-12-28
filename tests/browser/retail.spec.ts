@@ -230,3 +230,22 @@ test("the just-ordered line goes once an order is cancelled", async ({
   await page.goto("/dashboard/buyer/retail-orders?placed=1");
   await expect(line).toHaveCount(0);
 });
+
+test("the minimum-quantity error replaces the hint, not repeats it", async ({
+  page,
+  context,
+}) => {
+  await fakeTiles(context);
+  const buyer = await newUser("BUYER");
+  await signedIn(page, buyer.email);
+  await page.goto("/dashboard/buyer/quotes");
+  await page.getByText("Tạo yêu cầu mua sỉ").click();
+  const same = page.getByText("Hàng có sẵn hoặc trộn mẫu: đặt từ 10 chiếc.");
+  await expect(same).toHaveCount(1);
+  const quantity = page.getByLabel("Số lượng cần đặt");
+  await quantity.fill("5");
+  await quantity.blur();
+  await expect(quantity).toHaveAttribute("aria-invalid", "true");
+  await expect(same).toHaveCount(1);
+  await expect(same).toHaveAttribute("role", "alert");
+});

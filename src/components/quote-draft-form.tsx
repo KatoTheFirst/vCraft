@@ -2,7 +2,7 @@
 // The buyer's request form: send it at once, or keep it as a draft.
 import { useState } from "react";
 import { DateInput } from "./date-input";
-import { FieldError, ValidForm } from "./valid-form";
+import { FieldError, useFieldError, ValidForm } from "./valid-form";
 import { MoneyInput } from "./money-input";
 import { PendingButton } from "./pending-button";
 import { schemaErrors } from "@/lib/form-errors";
@@ -98,6 +98,12 @@ function TargetField({
     </fieldset>
   );
 }
+// The hint steps aside when the error below already says the same thing.
+function QuantityHint({ text }: { text: string }) {
+  return useFieldError("quantity") === text ? null : (
+    <small className="block">{text}</small>
+  );
+}
 export function QuoteDraftForm({
   q,
   prefill,
@@ -187,11 +193,13 @@ export function QuoteDraftForm({
           defaultValue={q?.quantity}
           required
         />
-        <small className="block">
-          {replacement
-            ? "Đặt lại phần bị thiếu: không áp dụng mức tối thiểu."
-            : minimumHint(type)}
-        </small>
+        <QuantityHint
+          text={
+            replacement
+              ? "Đặt lại phần bị thiếu: không áp dụng mức tối thiểu."
+              : minimumHint(type)
+          }
+        />
         <FieldError name="quantity" />
       </label>
       <label>

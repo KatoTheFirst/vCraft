@@ -13,6 +13,7 @@ const Errors = createContext<{ errors: FieldErrors; prefix: string }>({
   errors: {},
   prefix: "",
 });
+export const useFieldError = (name: string) => useContext(Errors).errors[name];
 export function FieldError({ name }: { name: string }) {
   const { errors, prefix } = useContext(Errors);
   return errors[name] ? (
