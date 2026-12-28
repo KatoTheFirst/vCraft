@@ -7,6 +7,7 @@ import { statusLabel } from "@/components/review-format";
 import { SettleHold } from "@/components/settle-hold";
 import { db } from "@/lib/db";
 import { formatDate, formatFullDate } from "@/lib/format";
+import { orderTypeLabels, type OrderType } from "@/lib/order-limits";
 import { orderLabel, quoteStateLabels, sentStates } from "@/lib/quote-states";
 import { canFulfil } from "@/lib/workshop-access";
 import { adminOrders, invitableWorkshops } from "@/services/admin-orders";
@@ -121,6 +122,9 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
       <h2 className="mt-2 line-clamp-2 break-words">{o.description}</h2>
       <Rows>
         <Row name="Phân loại">{o.category}</Row>
+        {o.orderType && (
+          <Row name="Loại đơn">{orderTypeLabels[o.orderType as OrderType]}</Row>
+        )}
         <Row name="Số lượng">{o.quantity} sản phẩm</Row>
         <Row name="Giao trước">{formatDate(o.deadline)}</Row>
         <Row name="Khách">{o.buyer.name}</Row>

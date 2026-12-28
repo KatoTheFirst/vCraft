@@ -77,6 +77,7 @@ export async function adminOrders(
       number: true,
       description: true,
       category: true,
+      orderType: true,
       quantity: true,
       deadline: true,
       state: true,
