@@ -204,7 +204,7 @@ test("the just-ordered line goes once an order is cancelled", async ({
   };
   await place();
   await signedIn(page, buyer.email);
-  const line = page.getByText("Đã đặt hàng. Mỗi xưởng là một đơn riêng.");
+  const line = page.getByText("Đã đặt hàng.", { exact: true });
   const cancel = async () => {
     await page.getByRole("button", { name: "Hủy đơn" }).first().click();
     await page
@@ -248,4 +248,44 @@ test("the minimum-quantity error replaces the hint, not repeats it", async ({
   await expect(quantity).toHaveAttribute("aria-invalid", "true");
   await expect(same).toHaveCount(1);
   await expect(same).toHaveAttribute("role", "alert");
+});
+
+test("the number of orders is said only for two workshops or more", async ({
+  page,
+  context,
+}) => {
+  await fakeTiles(context);
+  const ids: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const artisan = await newUser("ARTISAN", "APPROVED");
+    ids.push((await listProduct(artisan.call, product())).json.data.id);
+  }
+  const buyer = await newUser("BUYER");
+  const { id } = await prisma().user.findUniqueOrThrow({
+    where: { email: buyer.email },
+  });
+  await signedIn(page, buyer.email);
+  const fillCart = async (products: string[]) => {
+    await page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [
+        "vcraft-cart:" + id,
+        JSON.stringify(products.map((pid) => ({ id: pid, quantity: 1 }))),
+      ],
+    );
+    await page.goto("/cart");
+    await page.getByRole("button", { name: "Đặt hàng" }).click();
+  };
+  const split = page.getByText(/đơn, mỗi xưởng một đơn/);
+  await fillCart([ids[0]]);
+  await expect(page.getByText("Trả tiền khi nhận hàng")).toBeVisible();
+  await expect(split).toHaveCount(0);
+  await fillCart(ids);
+  await expect(split).toContainText("Sẽ tạo 2 đơn, mỗi xưởng một đơn.");
+  await page
+    .getByLabel("Địa chỉ nhận hàng")
+    .fill("Số 1 đường Gốm, Bát Tràng, Hà Nội");
+  await page.getByRole("button", { name: "Xác nhận đặt hàng" }).click();
+  await page.waitForURL(/placed=2/);
+  await expect(split).toHaveText("Đã đặt 2 đơn, mỗi xưởng một đơn.");
 });

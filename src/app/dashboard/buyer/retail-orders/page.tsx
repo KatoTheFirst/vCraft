@@ -23,7 +23,9 @@ export default async function BuyerRetailOrders({
       <h1>Đơn mua lẻ</h1>
       {justPlaced && (
         <p role="status" className="warning font-semibold">
-          Đã đặt hàng. Mỗi xưởng là một đơn riêng.
+          {placed > 1
+            ? `Đã đặt ${placed} đơn, mỗi xưởng một đơn.`
+            : "Đã đặt hàng."}
         </p>
       )}
       {!items.length && (

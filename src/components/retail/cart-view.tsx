@@ -135,6 +135,12 @@ export function CartView({
   const ticked = (id: string) => ticks[id] ?? (buy ? id === buy : true);
   const chosen = buyable.filter((r) => ticked(r.line.id));
   const pieces = chosen.reduce((sum, r) => sum + r.line.quantity, 0);
+  // One order per workshop among the ticked lines.
+  const orders = new Set(
+    chosen.map((r) =>
+      r.product.name === undefined ? "" : r.product.workshop.slug,
+    ),
+  ).size;
   const lineTotal = (r: (typeof rows)[number]) =>
     r.product.name === undefined
       ? BigInt(0)
@@ -421,7 +427,8 @@ export function CartView({
                 <FieldError name="note" />
               </label>
               <p className="text-sm">
-                Trả tiền khi nhận hàng (mô phỏng). Mỗi xưởng là một đơn riêng.
+                Trả tiền khi nhận hàng (mô phỏng).
+                {orders > 1 && ` Sẽ tạo ${orders} đơn, mỗi xưởng một đơn.`}
               </p>
               <p className="font-semibold">
                 Đặt {pieces} món, tổng <Money value={total} />
