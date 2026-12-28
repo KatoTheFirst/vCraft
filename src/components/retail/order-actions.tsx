@@ -35,7 +35,16 @@ export function RetailActions({
       });
       const result = await r.json();
       setMessage(result.message);
-      if (r.ok || r.status === 409) refresh(() => router.refresh());
+      if (r.ok || r.status === 409)
+        refresh(() => {
+          // The "just ordered" line belongs to the address; drop it from there.
+          const url = new URL(location.href);
+          if (url.searchParams.has("placed")) {
+            url.searchParams.delete("placed");
+            router.replace(url.pathname + url.search, { scroll: false });
+          }
+          router.refresh();
+        });
     } catch (error) {
       setMessage(errorText(error, "Không thể lưu."));
     } finally {

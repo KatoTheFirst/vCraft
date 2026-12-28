@@ -12,10 +12,16 @@ export default async function BuyerRetailOrders({
   const raw = await searchParams;
   const page = pageNumber.catch(1).parse(raw.page);
   const { items, hasNext } = await listRetailOrders(db, user, page);
+  // Coming back to an old ?placed= address: say it only while it is still true.
+  const placed = Number(raw.placed);
+  const justPlaced =
+    page === 1 &&
+    placed >= 1 &&
+    items.slice(0, placed).every((order) => order.state === "PLACED");
   return (
     <section>
       <h1>Đơn mua lẻ</h1>
-      {typeof raw.placed === "string" && (
+      {justPlaced && (
         <p role="status" className="warning font-semibold">
           Đã đặt hàng. Mỗi xưởng là một đơn riêng.
         </p>

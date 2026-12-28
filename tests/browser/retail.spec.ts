@@ -176,3 +176,57 @@ test("broken storage counts as an empty cart", async ({ page, context }) => {
   await expect(page.getByText("Đã chọn 1 món")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("the just-ordered line goes once an order is cancelled", async ({
+  page,
+  context,
+}) => {
+  await fakeTiles(context);
+  const artisan = await newUser("ARTISAN", "APPROVED");
+  const listed = await listProduct(artisan.call, product());
+  const buyer = await newUser("BUYER");
+  const place = async () => {
+    const r = await buyer.call("/api/v1/retail-orders", {
+      method: "POST",
+      json: {
+        key: randomUUID(),
+        recipientName: "Người nhận thử",
+        phone: "0912345678",
+        address: "Số 1 đường Gốm, Bát Tràng, Hà Nội",
+        note: "",
+        items: [
+          { productId: listed.json.data.id, quantity: 1, price: "100000" },
+        ],
+      },
+    });
+    expect(r.status).toBe(201);
+    return r.json.data[0].id as string;
+  };
+  await place();
+  await signedIn(page, buyer.email);
+  const line = page.getByText("Đã đặt hàng. Mỗi xưởng là một đơn riêng.");
+  const cancel = async () => {
+    await page.getByRole("button", { name: "Hủy đơn" }).first().click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Hủy đơn" })
+      .click();
+    await expect(page.locator("li.card").first()).toContainText("Đã hủy");
+  };
+  await page.goto("/dashboard/buyer/retail-orders?placed=1");
+  await expect(line).toBeVisible();
+  await cancel();
+  await expect(line).toHaveCount(0);
+  await expect(page).not.toHaveURL(/placed/);
+  await page.reload();
+  await expect(line).toHaveCount(0);
+
+  // Cancelled on the detail page, then back to the old address.
+  const second = await place();
+  await page.goto("/dashboard/buyer/retail-orders?placed=1");
+  await expect(line).toBeVisible();
+  await page.goto("/dashboard/buyer/retail-orders/" + second);
+  await cancel();
+  await page.goto("/dashboard/buyer/retail-orders?placed=1");
+  await expect(line).toHaveCount(0);
+});
