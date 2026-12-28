@@ -118,6 +118,39 @@ test("guest cart survives signing in, then the order runs to received", async ({
   expect(errors).toEqual([]);
 });
 
+test("a guest's Mua ngay keeps its quantity after signing in", async ({
+  page,
+  context,
+}) => {
+  await fakeTiles(context);
+  const artisan = await newUser("ARTISAN", "APPROVED");
+  const listed = await listProduct(artisan.call, product());
+  const buyer = await newUser("BUYER");
+  const pid = listed.json.data.id as string;
+  const { id } = await prisma().user.findUniqueOrThrow({
+    where: { email: buyer.email },
+  });
+  await page.goto("/products/" + pid);
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    ["vcraft-cart:" + id, JSON.stringify([{ id: pid, quantity: 8 }])],
+  );
+  const now = page.getByRole("button", { name: "Mua ngay" });
+  await expect(now).toBeEnabled();
+  await page.getByLabel(/^Số lượng: /).fill("2");
+  await now.click();
+  await page.waitForURL(/\/cart\?buy=/);
+  await page.getByRole("button", { name: "Đặt hàng" }).click();
+  await page.waitForURL(/\/login/);
+  const button = page.getByRole("button", { name: "Đăng nhập" });
+  await expect(button).toBeEnabled();
+  await page.getByLabel("Email").fill(buyer.email);
+  await page.getByLabel("Mật khẩu").fill(password);
+  await button.click();
+  await page.waitForURL(/\/cart\?buy=/);
+  await expect(page.getByLabel(/^Số lượng: /)).toHaveValue("2");
+});
+
 test("broken storage counts as an empty cart", async ({ page, context }) => {
   await fakeTiles(context);
   const artisan = await newUser("ARTISAN", "APPROVED");

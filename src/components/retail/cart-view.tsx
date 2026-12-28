@@ -94,10 +94,16 @@ export function CartView({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const form = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const orderButton = useRef<HTMLButtonElement>(null);
+  const closed = useRef(false);
   useEffect(() => {
     if (ordering) {
       form.current?.scrollIntoView({ block: "start" });
       form.current?.querySelector("input")?.focus({ preventScroll: true });
+    } else if (closed.current) {
+      closed.current = false;
+      orderButton.current?.focus();
     }
   }, [ordering]);
 
@@ -201,6 +207,7 @@ export function CartView({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...values,
+          buyerId: userId,
           key: checkoutCode(userId, picked),
           items: chosen.map((c) => ({
             productId: c.line.id,
@@ -211,8 +218,15 @@ export function CartView({
       });
       const body = await r.json();
       if (!r.ok) {
-        // A price or a product changed: show what it is now.
-        if (r.status === 409) reload();
+        // A price, a product, the account or an earlier order: show what it
+        // is now. The next press is a new attempt.
+        if (r.status === 409) {
+          try {
+            localStorage.removeItem("vcraft-checkout:" + userId);
+          } catch {}
+          reload();
+          router.refresh();
+        }
         setMessage(body.message);
         setBusy(false);
         return;
@@ -231,7 +245,9 @@ export function CartView({
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1>Giỏ hàng</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        Giỏ hàng
+      </h1>
       <p className="text-sm">
         Mua lẻ, thanh toán khi nhận hàng (mô phỏng). Mọi giá đều là mô phỏng.
       </p>
@@ -293,7 +309,12 @@ export function CartView({
                     <div className={product.available ? "" : "opacity-60"}>
                       <p className="m-0 font-semibold break-words">
                         {product.name !== undefined ? (
-                          <Link href={"/products/" + line.id}>{name}</Link>
+                          <Link
+                            href={"/products/" + line.id}
+                            className="inline-block py-2"
+                          >
+                            {name}
+                          </Link>
                         ) : (
                           name
                         )}
@@ -304,33 +325,37 @@ export function CartView({
                         </p>
                       )}
                     </div>
-                    {product.available ? (
-                      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <Stepper
-                          value={line.quantity}
-                          onChange={(n) => change(line.id, n)}
-                          label={name}
-                          disabled={busy}
-                        />
-                        <strong className="ml-auto">
-                          <Money value={lineTotal(row)} />
-                        </strong>
-                      </div>
-                    ) : (
-                      <p className="m-0 text-sm font-semibold">
-                        Hiện không mua được
-                      </p>
-                    )}
                   </div>
                   <button
                     type="button"
                     className="grid size-10 place-items-center rounded-lg! bg-transparent! p-0! text-ink!"
                     aria-label={`Xóa ${name} khỏi giỏ`}
                     disabled={busy}
-                    onClick={() => remove([line.id])}
+                    onClick={() => {
+                      // The button goes with its line; keep the keyboard here.
+                      heading.current?.focus();
+                      remove([line.id]);
+                    }}
                   >
                     <Trash2 size={18} aria-hidden="true" />
                   </button>
+                  {product.available ? (
+                    <div className="col-span-3 col-start-2 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 sm:col-span-2 sm:col-start-3">
+                      <Stepper
+                        value={line.quantity}
+                        onChange={(n) => change(line.id, n)}
+                        label={name}
+                        disabled={busy}
+                      />
+                      <strong className="ml-auto">
+                        <Money value={lineTotal(row)} />
+                      </strong>
+                    </div>
+                  ) : (
+                    <p className="col-span-3 col-start-2 m-0 text-sm font-semibold sm:col-start-3">
+                      Hiện không mua được
+                    </p>
+                  )}
                 </li>
               );
             })}
@@ -398,6 +423,9 @@ export function CartView({
               <p className="text-sm">
                 Trả tiền khi nhận hàng (mô phỏng). Mỗi xưởng là một đơn riêng.
               </p>
+              <p className="font-semibold">
+                Đặt {pieces} món, tổng <Money value={total} />
+              </p>
               <p role="alert" className="font-semibold empty:m-0">
                 {message}
               </p>
@@ -411,7 +439,10 @@ export function CartView({
                 <button
                   type="button"
                   className="secondary"
-                  onClick={() => setOrdering(false)}
+                  onClick={() => {
+                    closed.current = true;
+                    setOrdering(false);
+                  }}
                 >
                   Đóng
                 </button>
@@ -420,24 +451,30 @@ export function CartView({
           </PendingProvider>
         </div>
       )}
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-clay bg-white px-3 py-2 shadow-[0_-4px_12px_#0000001a]">
-        {tickBox("Chọn tất cả", rows, true)}
-        <p className="m-0 ml-auto text-right text-sm">
-          Đã chọn {pieces} món
-          <br />
-          <strong className="text-lg">
-            <Money value={total} />
-          </strong>
-        </p>
-        <button
-          type="button"
-          className="min-h-12 rounded-lg! px-6! font-bold max-[360px]:w-full"
-          disabled={!chosen.length || busy || ordering}
-          onClick={start}
+      {!ordering && rows.length > 0 && (
+        <div
+          data-cart-bar
+          className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-clay bg-white px-3 py-2 shadow-[0_-4px_12px_#0000001a]"
         >
-          Đặt hàng
-        </button>
-      </div>
+          {tickBox("Chọn tất cả", rows, true)}
+          <p className="m-0 ml-auto text-right text-sm">
+            Đã chọn {pieces} món
+            <br />
+            <strong className="text-lg">
+              <Money value={total} />
+            </strong>
+          </p>
+          <button
+            ref={orderButton}
+            type="button"
+            className="min-h-12 rounded-lg! px-6! font-bold max-[360px]:w-full"
+            disabled={!chosen.length || busy}
+            onClick={start}
+          >
+            Đặt hàng
+          </button>
+        </div>
+      )}
     </div>
   );
 }

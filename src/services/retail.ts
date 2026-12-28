@@ -4,6 +4,7 @@ import {
   type PrismaClient,
   type Role,
 } from "@prisma/client";
+import type { z } from "zod";
 import { Problem } from "../lib/endpoint";
 import { authorize } from "../lib/policy";
 import { CART_MAX, retailCode, type CartProduct } from "../lib/retail";
@@ -91,6 +92,34 @@ function shape({ number, artisan, items, createdAt, ...order }: Row) {
 }
 export type RetailOrderView = ReturnType<typeof shape>;
 
+// The answer to a checkout code used before. Only the very same order, still
+// alive, is a repeat; anything else must not read as "ordered".
+function repeated(done: RetailOrderView[], cmd: z.infer<typeof checkout>) {
+  const sent = cmd.items.map((i) => i.productId + "x" + i.quantity);
+  const made = done.flatMap((o) =>
+    o.items.map((i) => i.productId + "x" + i.quantity),
+  );
+  const codes = done.map((o) => o.code).join(", ");
+  if (done.some((o) => o.state === "CANCELLED"))
+    throw conflict(
+      `Đơn của lần đặt trước (${codes}) đã hủy. Bấm xác nhận lần nữa để đặt đơn mới.`,
+    );
+  const same =
+    sent.sort().join() === made.sort().join() &&
+    done.every(
+      (o) =>
+        o.recipientName === cmd.recipientName &&
+        o.phone === cmd.phone &&
+        o.address === cmd.address &&
+        (o.note ?? "") === cmd.note,
+    );
+  if (!same)
+    throw conflict(
+      `Lần đặt trước đã tạo đơn ${codes} với thông tin cũ. Xem ở Đơn mua lẻ; bấm xác nhận lần nữa nếu muốn đặt thêm.`,
+    );
+  return done;
+}
+
 // One order per workshop, all in one transaction. The same checkout code from
 // the same buyer gives back what it already made.
 export async function placeRetailOrder(
@@ -100,6 +129,9 @@ export async function placeRetailOrder(
 ) {
   const buyer = authorize(user, "BUYER");
   const cmd = checkout.parse(raw);
+  // The form was filled for one account; another tab may have signed in since.
+  if (cmd.buyerId !== undefined && cmd.buyerId !== buyer.id)
+    throw conflict("Tài khoản đang đăng nhập đã đổi. Hãy xem lại giỏ hàng.");
   const already = async (db: Pick<PrismaClient, "retailOrder">) =>
     (
       await db.retailOrder.findMany({
@@ -114,7 +146,7 @@ export async function placeRetailOrder(
       // then finds the orders of the first.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${buyer.id + cmd.key}))`;
       const done = await already(tx);
-      if (done.length) return done;
+      if (done.length) return repeated(done, cmd);
       const ids = cmd.items.map((i) => i.productId);
       const owners = await tx.product.findMany({
         where: { id: { in: ids } },
@@ -175,7 +207,7 @@ export async function placeRetailOrder(
       error.code === "P2002"
     ) {
       const made = await already(client);
-      if (made.length) return made;
+      if (made.length) return repeated(made, cmd);
       throw conflict("Không đặt được hàng. Hãy tải lại trang.");
     }
     throw error;

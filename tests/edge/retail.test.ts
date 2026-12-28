@@ -144,6 +144,36 @@ test(
 );
 
 test(
+  "a used checkout code answers only the very same, living order",
+  { skip },
+  async () => {
+    const s = await shop();
+    const buyer = await newUser("BUYER");
+    const body = form([line(s)]);
+    const first = await place(buyer.call, body);
+    assert.equal(first.status, 201, first.text);
+    const moved = { ...body, address: "Số 9 phố Khác, Gia Lâm, Hà Nội" };
+    const r = await place(buyer.call, moved);
+    assert.equal(r.status, 409, r.text);
+    await act(buyer.call, first.json.data[0].id, "cancel");
+    assert.equal((await place(buyer.call, body)).status, 409, "cancelled");
+    assert.equal(await count(s.pid), 1);
+    // Filled for another account than the one signed in now.
+    const wrong = await place(buyer.call, {
+      ...form([line(s)]),
+      buyerId: "nguoi-khac",
+    });
+    assert.equal(wrong.status, 409, wrong.text);
+    // Invisible names and half characters are refused, not a crash.
+    for (const recipientName of ["\u200b\u200b", "Ab\udc00"])
+      assert.equal(
+        (await place(buyer.call, { ...form([line(s)]), recipientName })).status,
+        400,
+      );
+  },
+);
+
+test(
   "only the customer and the workshop of an order may see or move it",
   { skip },
   async () => {

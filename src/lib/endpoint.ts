@@ -74,7 +74,11 @@ export async function input(req: Request) {
   let data: unknown;
   try {
     data = JSON.parse(bytes.toString("utf8"), (k, v) => {
-      if (k.includes(NUL) || (typeof v === "string" && v.includes(NUL)))
+      // Nor half of a surrogate pair.
+      if (
+        k.includes(NUL) ||
+        (typeof v === "string" && (v.includes(NUL) || /\p{Cs}/u.test(v)))
+      )
         nul = true;
       return v;
     });

@@ -67,7 +67,25 @@ export function addToCart(
   const next = found
     ? lines.map((l) => (l.id === id ? { id, quantity: total } : l))
     : [...lines, { id, quantity: total }];
-  return { ok: writeCart(owner, next), total, capped: wanted > total };
+  const ok = writeCart(owner, next);
+  // A guest's "Mua ngay" means that many, also after signing in.
+  if (ok && replace && !owner) rememberBuy(id);
+  return { ok, total, capped: wanted > total };
+}
+const BUY = "vcraft-buy";
+function rememberBuy(id: string) {
+  try {
+    sessionStorage.setItem(BUY, id);
+  } catch {}
+}
+function takeBuy() {
+  try {
+    const id = sessionStorage.getItem(BUY);
+    sessionStorage.removeItem(BUY);
+    return id;
+  } catch {
+    return null;
+  }
 }
 // After signing in, what was picked as a guest joins the account's cart.
 export function mergeGuestCart(userId: string) {
@@ -75,7 +93,12 @@ export function mergeGuestCart(userId: string) {
   if (!guest.length) return;
   // Emptied first, so two tabs cannot both add it.
   if (!writeCart(null, [])) return;
-  for (const line of guest) addToCart(userId, line.id, line.quantity);
+  const buy = takeBuy();
+  const left = guest.filter(
+    (l) => !addToCart(userId, l.id, l.quantity, l.id === buy).ok,
+  );
+  // A full cart: what did not fit stays with the guest.
+  if (left.length) writeCart(null, left);
 }
 function subscribe(changed: () => void) {
   window.addEventListener(CHANGED, changed);

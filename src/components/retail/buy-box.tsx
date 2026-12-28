@@ -61,7 +61,7 @@ export function BuyBox({
       <div className="mt-3 grid gap-2 min-[360px]:grid-cols-2">
         <button
           type="button"
-          className="secondary min-h-12 rounded-lg! font-bold"
+          className="secondary min-h-12 rounded-lg! px-2! font-bold whitespace-nowrap"
           disabled={!ready}
           onClick={() => add(false)}
         >
@@ -69,7 +69,7 @@ export function BuyBox({
         </button>
         <button
           type="button"
-          className="min-h-12 rounded-lg! font-bold"
+          className="min-h-12 rounded-lg! px-2! font-bold whitespace-nowrap"
           disabled={!ready}
           onClick={() => add(true)}
         >

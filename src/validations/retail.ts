@@ -5,18 +5,26 @@ import { CART_MAX } from "@/lib/retail";
 
 export const productId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 export const delivery = z.object({
-  recipientName: z.string().trim().min(2, "Ghi tên người nhận.").max(100),
+  recipientName: z
+    .string()
+    .trim()
+    .min(2, "Ghi tên người nhận.")
+    .max(100)
+    // Not only invisible characters.
+    .regex(/\p{L}/u, "Ghi tên người nhận."),
   phone: registration.shape.phone,
   address: z
     .string()
     .trim()
     .min(10, "Ghi địa chỉ đầy đủ: số nhà, đường, xã, tỉnh.")
-    .max(300, "Địa chỉ tối đa 300 ký tự."),
+    .max(300, "Địa chỉ tối đa 300 ký tự.")
+    .regex(/\p{L}/u, "Ghi địa chỉ đầy đủ: số nhà, đường, xã, tỉnh."),
   note: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự."),
 });
 export const checkout = delivery
   .extend({
     key: z.string().regex(/^[A-Za-z0-9-]{16,64}$/),
+    buyerId: productId.optional(),
     items: z
       .array(
         z

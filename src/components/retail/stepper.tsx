@@ -17,20 +17,24 @@ export function Stepper({
   // Only while the field is emptied to type a new number.
   const [empty, setEmpty] = useState(false);
   const button =
-    "grid size-10 place-items-center rounded-none! bg-white! p-0! text-ink! disabled:cursor-default disabled:opacity-35";
+    "grid size-10 shrink-0 place-items-center rounded-none! bg-white! p-0! text-ink! focus-visible:-outline-offset-3! aria-disabled:cursor-default aria-disabled:opacity-35";
+  // At a limit the button stays focusable, so the keyboard is not thrown away.
+  const least = value <= 1;
+  const most = value >= RETAIL_MAX;
   return (
     <div className="inline-flex overflow-hidden rounded-lg border border-[#938678] bg-white">
       <button
         type="button"
         className={button}
         aria-label={"Bớt một: " + label}
-        disabled={disabled || value <= 1}
-        onClick={() => onChange(value - 1)}
+        disabled={disabled}
+        aria-disabled={least || undefined}
+        onClick={() => !least && onChange(value - 1)}
       >
         <Minus size={16} aria-hidden="true" />
       </button>
       <input
-        className="h-10 w-12! rounded-none! border-y-0! p-0! text-center"
+        className="h-10 w-12! shrink-0 rounded-none! border-y-0! p-0! text-center focus-visible:-outline-offset-3!"
         inputMode="numeric"
         aria-label={"Số lượng: " + label}
         disabled={disabled}
@@ -48,8 +52,9 @@ export function Stepper({
         type="button"
         className={button}
         aria-label={"Thêm một: " + label}
-        disabled={disabled || value >= RETAIL_MAX}
-        onClick={() => onChange(value + 1)}
+        disabled={disabled}
+        aria-disabled={most || undefined}
+        onClick={() => !most && onChange(value + 1)}
       >
         <Plus size={16} aria-hidden="true" />
       </button>

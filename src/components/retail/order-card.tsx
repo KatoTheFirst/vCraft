@@ -25,7 +25,7 @@ export function RetailOrderCard({
       {buyer && (
         <p className="mt-2 mb-0 break-words">
           <Link
-            className="inline-block py-1 font-semibold"
+            className="inline-block py-2 font-semibold"
             href={"/artisan/" + order.workshop.slug}
           >
             {order.workshop.name}

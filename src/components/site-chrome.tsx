@@ -20,7 +20,7 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 bg-brand group-has-[[data-login-page]]/site:hidden max-lg:group-has-[[data-dashboard]]/site:static">
       <nav
-        className="mx-auto flex max-w-page flex-wrap items-center gap-4 px-[clamp(1rem,4vw,3rem)] py-3 text-white [&_a]:font-bold [&_a]:text-white [&_a]:no-underline [&>a]:-my-2 [&>a]:py-2"
+        className="mx-auto flex max-w-page flex-wrap items-center gap-4 max-[360px]:gap-x-2 px-[clamp(1rem,4vw,3rem)] py-3 text-white [&_a]:font-bold [&_a]:text-white [&_a]:no-underline [&>a]:-my-2 [&>a]:py-2"
         aria-label="Điều hướng chính"
       >
         <Link href="/" className="mr-auto text-2xl">
@@ -29,7 +29,7 @@ export async function SiteHeader() {
         <Form
           action="/products"
           role="search"
-          className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 md:order-none md:w-auto md:flex-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#ffd2ac]"
+          className="order-3 flex w-full items-center rounded-full bg-[#eee6ef] px-3 lg:order-none lg:w-auto lg:flex-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#ffd2ac]"
         >
           <SuggestInput
             className="min-w-0 flex-1 rounded-full! border-0! bg-transparent! text-ink! placeholder:text-[#6b5d52] focus:outline-none!"
