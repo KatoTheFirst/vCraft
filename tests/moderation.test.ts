@@ -32,7 +32,12 @@ function fakeDb(row: { approval: Approval; version: number; role?: Role }) {
     // A ban looks for orders to cancel; this workshop has none.
     $queryRaw: async () => [],
     workshopStatusChange: { create: async () => ({}) },
-    retailOrder: { updateMany: async () => ({ count: 0 }) },
+    retailOrder: {
+      updateMany: async () => ({ count: 0 }),
+      groupBy: async () => [
+        { artisanId: "w1", state: "PLACED", _count: { _all: 3 } },
+      ],
+    },
     quoteBid: {
       fields: { acceptedQuantity: "acceptedQuantity" },
       findMany: async () => [],
@@ -242,6 +247,8 @@ test("open wholesale orders are counted once per page, read-only", async () => {
   });
   const detail = await workshopForReview(client, admin, "w1");
   assert.equal(detail.openOrders, 2);
+  assert.equal(detail.retailPlaced, 3);
+  assert.equal(detail.retailShipping, 0);
   assert.equal(groupCalls.length, 1);
   assert.deepEqual(groupCalls[0], {
     by: ["artisanId"],

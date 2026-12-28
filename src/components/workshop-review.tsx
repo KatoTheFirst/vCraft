@@ -66,6 +66,26 @@ export function OpenOrdersWarning({ count }: { count: number }) {
     </p>
   );
 }
+// What locking or banning does to the retail orders the workshop still has.
+export function RetailOrdersWarning({
+  to,
+  placed,
+  shipping,
+}: {
+  to: Approval;
+  placed: number;
+  shipping: number;
+}) {
+  if (to !== "SUSPENDED" && to !== "BANNED") return null;
+  if (!placed && !shipping) return <p>Không có đơn mua lẻ dở dang.</p>;
+  return (
+    <p className="warning">
+      {to === "BANNED"
+        ? `Đơn mua lẻ: ${placed} đơn chưa gửi sẽ tự hủy; ${shipping} đơn đang giao vẫn giữ, người mua vẫn xác nhận nhận hàng được.`
+        : `Đơn mua lẻ: không đơn nào tự hủy. ${placed} đơn chưa gửi đứng yên, xưởng không gửi hay từ chối được cho tới khi mở khóa (người mua vẫn hủy được); ${shipping} đơn đang giao, người mua vẫn xác nhận nhận hàng được.`}
+    </p>
+  );
+}
 export function ReviewActions({
   workshop,
   onReviewed,
@@ -171,6 +191,11 @@ export function ReviewActions({
               <>
                 <OpenOrdersWarning count={workshop.openOrders} />
                 {!workshop.openOrders && <p>Không có đơn sỉ dở dang.</p>}
+                <RetailOrdersWarning
+                  to={pending.to}
+                  placed={workshop.retailPlaced}
+                  shipping={workshop.retailShipping}
+                />
               </>
             )}
           <label>

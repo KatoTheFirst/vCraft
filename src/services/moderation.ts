@@ -5,7 +5,7 @@ import { authorize } from "@/lib/policy";
 import { listQuery, review, transitions } from "@/validations/moderation";
 import { statusLabel } from "@/components/review-format";
 import { refundBanned } from "./escrow";
-type Client = Pick<PrismaClient, "artisanProfile" | "quoteBid">;
+type Client = Pick<PrismaClient, "artisanProfile" | "quoteBid" | "retailOrder">;
 type ReviewClient = Client &
   Pick<PrismaClient, "workshopStatusChange" | "$transaction">;
 type Viewer = {
@@ -55,7 +55,23 @@ async function withOpenOrders<T extends { id: string }>(
     _count: { _all: true },
   });
   const byId = new Map(counts.map((c) => [c.artisanId, c._count._all]));
-  return rows.map((r) => ({ ...r, openOrders: byId.get(r.id) ?? 0 }));
+  const retail = await client.retailOrder.groupBy({
+    by: ["artisanId", "state"],
+    where: {
+      artisanId: { in: rows.map((r) => r.id) },
+      state: { in: ["PLACED", "SHIPPING"] },
+    },
+    _count: { _all: true },
+  });
+  const retailOf = (id: string, state: "PLACED" | "SHIPPING") =>
+    retail.find((c) => c.artisanId === id && c.state === state)?._count._all ??
+    0;
+  return rows.map((r) => ({
+    ...r,
+    openOrders: byId.get(r.id) ?? 0,
+    retailPlaced: retailOf(r.id, "PLACED"),
+    retailShipping: retailOf(r.id, "SHIPPING"),
+  }));
 }
 export async function listWorkshops(
   client: Client,
