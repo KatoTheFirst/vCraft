@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
-import { listRetailOrders } from "@/services/retail";
-import { RetailOrderCard } from "@/components/retail/order-card";
+import { db } from "@/backend/lib/db";
+import { listRetailOrders } from "@/backend/services/retail";
+import { RetailOrderCard } from "@/frontend/components/retail/order-card";
 import { requireBuyer } from "../../guard";
 export const metadata = { title: "Chi tiết đơn mua lẻ" };
 export default async function BuyerRetailOrder({

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { db } from "@/lib/db";
-import { listQuotes } from "@/services/quotations";
-import { afterReleases } from "@/services/escrow";
-import { Money } from "@/components/money";
-import { PaymentForm } from "@/components/payment-form";
+import { db } from "@/backend/lib/db";
+import { listQuotes } from "@/backend/services/quotations";
+import { afterReleases } from "@/backend/services/escrow";
+import { Money } from "@/frontend/components/money";
+import { PaymentForm } from "@/frontend/components/payment-form";
 import { requireBuyer } from "../../../guard";
 export const metadata = { title: "Thanh toán mô phỏng" };
 export default async function PaymentPage({

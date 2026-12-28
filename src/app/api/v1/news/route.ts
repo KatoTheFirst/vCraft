@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { endpoint } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { publicNews } from "@/services/news";
+import { endpoint } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { publicNews } from "@/backend/services/news";
 const query = z
   .string()
   .trim()

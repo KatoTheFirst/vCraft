@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { db } from "@/backend/lib/db";
 import { requireBuyer } from "../guard";
-import { afterReleases } from "@/services/escrow";
-import { draftPrefill, listQuotes } from "@/services/quotations";
-import { pageNumber } from "@/validations/quotation";
-import { QuoteBoard } from "@/components/quote-board";
+import { afterReleases } from "@/backend/services/escrow";
+import { draftPrefill, listQuotes } from "@/backend/services/quotations";
+import { pageNumber } from "@/shared/validations/quotation";
+import { QuoteBoard } from "@/frontend/components/quote-board";
 export const metadata = { title: "Yêu cầu báo giá" };
 export default async function Quotes({
   searchParams,

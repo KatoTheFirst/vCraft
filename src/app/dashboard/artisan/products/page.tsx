@@ -1,8 +1,8 @@
-import { ProductManager } from "@/components/product-manager";
-import { ownProducts } from "@/services/production";
-import { db } from "@/lib/db";
+import { ProductManager } from "@/frontend/components/product-manager";
+import { ownProducts } from "@/backend/services/production";
+import { db } from "@/backend/lib/db";
 import { requireArtisan } from "../guard";
-import { canFulfil, canTakeOrders } from "@/lib/workshop-access";
+import { canFulfil, canTakeOrders } from "@/shared/lib/workshop-access";
 export const metadata = { title: "Sản phẩm & nhật ký" };
 export default async function ProductsPage() {
   const user = await requireArtisan();

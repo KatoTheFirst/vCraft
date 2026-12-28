@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
-import { destinations } from "@/lib/policy";
-import { currentUser } from "@/services/auth";
-import { CartView } from "@/components/retail/cart-view";
+import { db } from "@/backend/lib/db";
+import { destinations } from "@/backend/lib/policy";
+import { currentUser } from "@/backend/services/auth";
+import { CartView } from "@/frontend/components/retail/cart-view";
 export const metadata = { title: "Giỏ hàng" };
 export default async function CartPage({ searchParams }: PageProps<"/cart">) {
   const user = await currentUser();

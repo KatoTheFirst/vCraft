@@ -1,8 +1,8 @@
 // Run by tests/storage.test.ts with --conditions=react-server, because
 // services/media is server-only. Uploads two pictures and reports the outcome.
 import sharp from "sharp";
-import { ImageUploadService } from "../src/services/media";
-import { db } from "../src/lib/db";
+import { ImageUploadService } from "../src/backend/services/media";
+import { db } from "../src/backend/lib/db";
 
 async function main() {
   const png = await sharp({

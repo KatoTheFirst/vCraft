@@ -45,7 +45,7 @@ Login và register giới hạn 10 lượt mỗi email mỗi thao tác trong c�
 
 Upload nhận 1–6 JPEG, PNG hoặc WebP tĩnh, tối đa 5 MiB và 24 megapixel mỗi ảnh. WebP hiển thị tối đa 1600 px, thumbnail 320 px, giữ tỷ lệ. Purpose nhận workshop, certificate, product hoặc production-log. Lưu url vào đúng trường ảnh của đối tượng sở hữu. Ảnh chưa gắn chỉ chủ xưởng xem được. Công khai ảnh khi gắn vào hồ sơ đã duyệt hoặc sản phẩm/lô công khai thuộc đúng xưởng.
 
-Hạn mức upload theo xưởng (hằng số trong `src/services/media.ts`):
+Hạn mức upload theo xưởng (hằng số trong `src/backend/services/media.ts`):
 
 | Hằng số                      | Giá trị | Ý nghĩa                                                                   |
 | ---------------------------- | ------- | ------------------------------------------------------------------------- |

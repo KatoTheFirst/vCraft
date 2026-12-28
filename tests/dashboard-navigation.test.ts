@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   dashboardNavigation,
   isDashboardItemActive,
-} from "../src/lib/dashboard-navigation";
+} from "../src/frontend/lib/dashboard-navigation";
 
 test("dashboard sections have one active item, including nested review routes", () => {
   for (const [role, pathname, expected] of [

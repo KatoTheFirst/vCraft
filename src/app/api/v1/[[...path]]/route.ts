@@ -1,6 +1,10 @@
 import { z } from "zod";
-import { json, methodDenied, readResource } from "@/lib/http";
-import { publicArtisan, publicBatch, villages } from "@/services/catalog";
+import { json, methodDenied, readResource } from "@/backend/lib/http";
+import {
+  publicArtisan,
+  publicBatch,
+  villages,
+} from "@/backend/services/catalog";
 const slug = z
   .string()
   .max(100)

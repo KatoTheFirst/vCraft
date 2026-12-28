@@ -178,7 +178,7 @@ model QuoteRequest {
   buyer          User             @relation(fields: [buyerId], references: [id])
   description    String
   quantity       Int
-  // READY or CUSTOM (src/lib/order-limits.ts); null on older requests.
+  // READY or CUSTOM (src/shared/lib/order-limits.ts); null on older requests.
   orderType      String?
   deadline       DateTime         @db.Timestamptz(3)
   state          QuoteState       @default(DRAFT_REQUEST)
@@ -263,7 +263,7 @@ enum EscrowStatus {
   REFUNDED
 }
 
-// News bands on /news. Labels live in src/lib/news.ts.
+// News bands on /news. Labels live in src/shared/lib/news.ts.
 enum NewsCategory {
   NOTICE
   EVENT

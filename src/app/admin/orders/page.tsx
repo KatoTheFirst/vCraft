@@ -1,22 +1,32 @@
 import Form from "next/form";
 import Link from "next/link";
-import { InviteWorkshops } from "@/components/invite-workshops";
-import { Row, Rows } from "@/components/facts";
-import { Money, MoneyNote } from "@/components/money";
-import { statusLabel } from "@/components/review-format";
-import { SettleHold } from "@/components/settle-hold";
-import { db } from "@/lib/db";
-import { formatDate, formatFullDate } from "@/lib/format";
-import { orderTypeLabels, type OrderType } from "@/lib/order-limits";
-import { orderLabel, quoteStateLabels, sentStates } from "@/lib/quote-states";
-import { canFulfil } from "@/lib/workshop-access";
-import { adminOrders, invitableWorkshops } from "@/services/admin-orders";
+import { InviteWorkshops } from "@/frontend/components/invite-workshops";
+import { Row, Rows } from "@/frontend/components/facts";
+import { Money, MoneyNote } from "@/frontend/components/money";
+import { statusLabel } from "@/shared/lib/review-format";
+import { SettleHold } from "@/frontend/components/settle-hold";
+import { db } from "@/backend/lib/db";
+import { formatDate, formatFullDate } from "@/shared/lib/format";
+import { orderTypeLabels, type OrderType } from "@/shared/lib/order-limits";
+import {
+  orderLabel,
+  quoteStateLabels,
+  sentStates,
+} from "@/shared/lib/quote-states";
+import { canFulfil } from "@/shared/lib/workshop-access";
+import {
+  adminOrders,
+  invitableWorkshops,
+} from "@/backend/services/admin-orders";
 import {
   ADMIN_RELEASE_AFTER_DAYS,
   afterReleases,
   autoReleaseAt,
-} from "@/services/escrow";
-import { adminOrderQuery, type AdminOrderQuery } from "@/validations/quotation";
+} from "@/backend/services/escrow";
+import {
+  adminOrderQuery,
+  type AdminOrderQuery,
+} from "@/shared/validations/quotation";
 import { requireAdmin } from "../guard";
 type Order = Awaited<ReturnType<typeof adminOrders>>["items"][number];
 type Share = Order["recipients"][number];

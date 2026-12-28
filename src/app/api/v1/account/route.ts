@@ -1,8 +1,8 @@
-import { db } from "@/lib/db";
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { currentUser } from "@/services/auth";
-import { updateAccount } from "@/services/account";
+import { db } from "@/backend/lib/db";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { currentUser } from "@/backend/services/auth";
+import { updateAccount } from "@/backend/services/account";
 export function PATCH(req: Request) {
   return endpoint(req, async () =>
     json(

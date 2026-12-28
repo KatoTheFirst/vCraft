@@ -1,9 +1,12 @@
-import { db } from "@/lib/db";
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { publicChanged } from "@/lib/public-cache";
-import { currentUser } from "@/services/auth";
-import { reviewWorkshop, workshopForReview } from "@/services/moderation";
+import { db } from "@/backend/lib/db";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { publicChanged } from "@/backend/lib/public-cache";
+import { currentUser } from "@/backend/services/auth";
+import {
+  reviewWorkshop,
+  workshopForReview,
+} from "@/backend/services/moderation";
 type Context = RouteContext<"/api/v1/admin/workshops/[id]">;
 export function GET(req: Request, ctx: Context) {
   return endpoint(req, async () =>

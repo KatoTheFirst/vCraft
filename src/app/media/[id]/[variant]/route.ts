@@ -1,5 +1,5 @@
-import { currentUser } from "@/services/auth";
-import { mediaBytes } from "@/services/media";
+import { currentUser } from "@/backend/services/auth";
+import { mediaBytes } from "@/backend/services/media";
 // A stored image never changes, but it can be withdrawn (workshop suspended,
 // product unpublished), so a shared cache may keep it for one hour only.
 const PUBLIC = "public, max-age=3600";

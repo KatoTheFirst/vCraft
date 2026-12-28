@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Approval, Role } from "@prisma/client";
-import { Problem } from "../src/lib/endpoint";
-import { review, transitions } from "../src/validations/moderation";
+import { Problem } from "../src/backend/lib/endpoint";
+import { review, transitions } from "../src/shared/validations/moderation";
 import {
   OPEN_ORDER_STATES,
   listWorkshops,
   reviewWorkshop,
   workshopForReview,
-} from "../src/services/moderation";
+} from "../src/backend/services/moderation";
 const status = (code: number) => (e: unknown) =>
   e instanceof Problem && e.code === code;
 const admin = { id: "admin-1", role: "ADMIN" as Role, profile: null };

@@ -1,9 +1,9 @@
-import { db } from "@/lib/db";
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { publicChanged } from "@/lib/public-cache";
-import { currentUser } from "@/services/auth";
-import { createNews, listAllNews } from "@/services/news-admin";
+import { db } from "@/backend/lib/db";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { publicChanged } from "@/backend/lib/public-cache";
+import { currentUser } from "@/backend/services/auth";
+import { createNews, listAllNews } from "@/backend/services/news-admin";
 export function GET(req: Request) {
   return endpoint(req, async () =>
     json(

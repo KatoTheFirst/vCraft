@@ -1,7 +1,7 @@
-import { db } from "@/lib/db";
-import { readAccount } from "@/services/account";
-import { BuyerAccountForm } from "@/components/buyer-account-form";
-import { LatestNews } from "@/components/latest-news";
+import { db } from "@/backend/lib/db";
+import { readAccount } from "@/backend/services/account";
+import { BuyerAccountForm } from "@/frontend/components/buyer-account-form";
+import { LatestNews } from "@/frontend/components/latest-news";
 import { requireBuyer } from "./guard";
 export const metadata = { title: "Quản lý tài khoản" };
 export default async function BuyerAccountPage() {

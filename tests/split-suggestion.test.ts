@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { suggestSplit, type Offer } from "../src/lib/split-suggestion";
-import { groupDigits, moneyValue } from "../src/lib/money-input";
-import { orderCode, parseOrderCode } from "../src/lib/format";
+import { suggestSplit, type Offer } from "../src/frontend/lib/split-suggestion";
+import { groupDigits, moneyValue } from "../src/frontend/lib/money-input";
+import { orderCode, parseOrderCode } from "../src/shared/lib/format";
 const offer = (
   id: string,
   capacity: number,

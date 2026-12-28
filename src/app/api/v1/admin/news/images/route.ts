@@ -1,14 +1,14 @@
-import { db } from "@/lib/db";
-import { endpoint, Problem } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { formFiles, multipart } from "@/lib/multipart";
-import { authorize } from "@/lib/policy";
-import { currentUser } from "@/services/auth";
+import { db } from "@/backend/lib/db";
+import { endpoint, Problem } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { formFiles, multipart } from "@/backend/lib/multipart";
+import { authorize } from "@/backend/lib/policy";
+import { currentUser } from "@/backend/services/auth";
 import {
   ImageUploadService,
   UPLOAD_REQUESTS_PER_15_MIN,
-} from "@/services/media";
-import { throttle } from "@/services/rate-limit";
+} from "@/backend/services/media";
+import { throttle } from "@/backend/services/rate-limit";
 // The cover picture of a news article: one image, owned by no workshop.
 export function POST(req: Request) {
   return endpoint(req, async () => {

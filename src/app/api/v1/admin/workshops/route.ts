@@ -1,8 +1,8 @@
-import { db } from "@/lib/db";
-import { endpoint } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { currentUser } from "@/services/auth";
-import { listWorkshops } from "@/services/moderation";
+import { db } from "@/backend/lib/db";
+import { endpoint } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { currentUser } from "@/backend/services/auth";
+import { listWorkshops } from "@/backend/services/moderation";
 export function GET(req: Request) {
   return endpoint(req, async () =>
     json(

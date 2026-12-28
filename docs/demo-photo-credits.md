@@ -13,4 +13,4 @@
 
 ## Danh sách
 
-Tác giả, ảnh gốc, giấy phép và ghi chú từng ảnh nằm ở một nơi duy nhất: [src/config/photo-credits.json](../src/config/photo-credits.json). Trang công khai `/credits` đọc cùng file đó. `file` là ảnh gốc trong `prisma/demo-assets/` hoặc đường dẫn bắt đầu bằng `public/`; `copies` là các bản cắt lại của ảnh đó trong `public/images/`. Khi thêm hoặc đổi ảnh, chỉ sửa file JSON; test `tests/photo-credits.test.ts` báo lỗi nếu có ảnh thiếu mục.
+Tác giả, ảnh gốc, giấy phép và ghi chú từng ảnh nằm ở một nơi duy nhất: [src/shared/config/photo-credits.json](../src/shared/config/photo-credits.json). Trang công khai `/credits` đọc cùng file đó. `file` là ảnh gốc trong `prisma/demo-assets/` hoặc đường dẫn bắt đầu bằng `public/`; `copies` là các bản cắt lại của ảnh đó trong `public/images/`. Khi thêm hoặc đổi ảnh, chỉ sửa file JSON; test `tests/photo-credits.test.ts` báo lỗi nếu có ảnh thiếu mục.

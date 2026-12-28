@@ -1,12 +1,12 @@
 // The board reads retail orders; nothing here changes one.
 import Link from "next/link";
-import { Row, Rows } from "@/components/facts";
-import { Money, MoneyNote } from "@/components/money";
-import { db } from "@/lib/db";
-import { formatDateTime } from "@/lib/format";
-import { retailStateLabels } from "@/lib/retail";
-import { adminRetailOrders } from "@/services/retail";
-import { adminRetailQuery } from "@/validations/retail";
+import { Row, Rows } from "@/frontend/components/facts";
+import { Money, MoneyNote } from "@/frontend/components/money";
+import { db } from "@/backend/lib/db";
+import { formatDateTime } from "@/shared/lib/format";
+import { retailStateLabels } from "@/shared/lib/retail";
+import { adminRetailOrders } from "@/backend/services/retail";
+import { adminRetailQuery } from "@/shared/validations/retail";
 import { requireAdmin } from "../guard";
 export const metadata = { title: "Đơn mua lẻ" };
 export default async function AdminRetailOrders({

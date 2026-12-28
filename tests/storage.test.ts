@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
-import { supabaseStorage, storage } from "../src/lib/storage";
+import { supabaseStorage, storage } from "../src/backend/lib/storage";
 import { dbReachable } from "./db-reachable";
 import { FAKE_KEY, fakeStorage } from "./fake-storage";
 

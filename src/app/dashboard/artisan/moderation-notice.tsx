@@ -1,5 +1,5 @@
-import { db } from "@/lib/db";
-import { statusLabel } from "@/components/review-format";
+import { db } from "@/backend/lib/db";
+import { statusLabel } from "@/shared/lib/review-format";
 import type { Approval } from "@prisma/client";
 
 const meaning: Partial<Record<Approval, string>> = {

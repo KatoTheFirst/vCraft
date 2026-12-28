@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
-import { accountInfo, accountPassword } from "../src/validations/account";
-import { updateAccount, updatePassword } from "../src/services/account";
+import {
+  accountInfo,
+  accountPassword,
+} from "../src/shared/validations/account";
+import { updateAccount, updatePassword } from "../src/backend/services/account";
 const buyer = {
   id: "buyer-1",
   name: "Buyer",

@@ -177,7 +177,7 @@ export const product = (extra: Record<string, unknown> = {}) => ({
   published: true,
   ...extra,
 });
-// The seven fixed product categories (src/lib/product-categories.ts).
+// The seven fixed product categories (src/shared/lib/product-categories.ts).
 export const CATEGORIES = [
   "Trà cụ",
   "Đồ bàn ăn",

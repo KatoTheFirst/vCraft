@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
-import { listRetailOrders } from "@/services/retail";
-import { pageNumber } from "@/validations/quotation";
-import { RetailOrderCard } from "@/components/retail/order-card";
-import { canFulfil } from "@/lib/workshop-access";
+import { db } from "@/backend/lib/db";
+import { listRetailOrders } from "@/backend/services/retail";
+import { pageNumber } from "@/shared/validations/quotation";
+import { RetailOrderCard } from "@/frontend/components/retail/order-card";
+import { canFulfil } from "@/shared/lib/workshop-access";
 import { requireArtisan } from "../guard";
 export const metadata = { title: "Đơn mua lẻ" };
 export default async function ArtisanRetailOrders({

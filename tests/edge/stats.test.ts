@@ -1,8 +1,8 @@
 // B.4 and the former shell screens: figures on the page come from the database.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { monthOf, recentMonths } from "../../src/lib/quote-states";
-import { returnPath } from "../../src/lib/return-path";
+import { monthOf, recentMonths } from "../../src/shared/lib/quote-states";
+import { returnPath } from "../../src/shared/lib/return-path";
 import {
   base,
   client,

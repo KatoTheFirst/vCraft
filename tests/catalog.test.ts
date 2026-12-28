@@ -5,13 +5,13 @@ import {
   catalogQuery,
   catalogUrl,
   PAGE_SIZE,
-} from "../src/validations/catalog";
+} from "../src/shared/validations/catalog";
 import {
   catalogWhere,
   inCategory,
   searchProducts,
   relatedProducts,
-} from "../src/repositories/products";
+} from "../src/backend/repositories/products";
 
 test("catalog accepts optional bounds and rejects invalid filters", () => {
   assert.equal(PAGE_SIZE, 40);
@@ -137,7 +137,8 @@ test("related sections exclude current product and enforce visibility and limits
 });
 
 test("artisan storefront scopes both lists and paginates only the filtered catalog", async () => {
-  const { artisanProducts } = await import("../src/repositories/products");
+  const { artisanProducts } =
+    await import("../src/backend/repositories/products");
   const calls: Prisma.ProductFindManyArgs[] = [];
   const tx = {
     product: {

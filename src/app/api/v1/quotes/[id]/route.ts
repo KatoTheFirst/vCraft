@@ -1,9 +1,9 @@
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { db } from "@/lib/db";
-import { currentUser } from "@/services/auth";
-import { changeQuote, deleteDraft } from "@/services/quotations";
-import { checkWholesaleMinimum } from "@/services/wholesale-minimum";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { db } from "@/backend/lib/db";
+import { currentUser } from "@/backend/services/auth";
+import { changeQuote, deleteDraft } from "@/backend/services/quotations";
+import { checkWholesaleMinimum } from "@/backend/services/wholesale-minimum";
 export function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },

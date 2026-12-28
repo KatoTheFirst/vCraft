@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { credentials, registration } from "../src/validations/auth";
+import { credentials, registration } from "../src/shared/validations/auth";
 const account = {
   name: "Nghệ nhân",
   email: "a@example.test",

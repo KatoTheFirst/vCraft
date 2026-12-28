@@ -1,8 +1,8 @@
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { db } from "@/lib/db";
-import { currentUser } from "@/services/auth";
-import { changeRetailOrder } from "@/services/retail";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { db } from "@/backend/lib/db";
+import { currentUser } from "@/backend/services/auth";
+import { changeRetailOrder } from "@/backend/services/retail";
 export function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },

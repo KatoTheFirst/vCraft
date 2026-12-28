@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { currentUser } from "@/services/auth";
-import { pageNumber } from "@/validations/quotation";
-import { canFulfil } from "@/lib/workshop-access";
+import { currentUser } from "@/backend/services/auth";
+import { pageNumber } from "@/shared/validations/quotation";
+import { canFulfil } from "@/shared/lib/workshop-access";
 export default async function Quotes({
   searchParams,
 }: {

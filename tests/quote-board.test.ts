@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 // A duplicated `const money` (two branches added it) made the module a
 // syntax error: `next build` and `tsc` failed on main.
 test("quote board module loads", async () => {
-  const mod = await import("../src/components/quote-board");
+  const mod = await import("../src/frontend/components/quote-board");
   assert.equal(typeof mod.QuoteBoard, "function");
 });
 // Same order, two viewers: the workshop that was not chosen must not read
 // "Đã chốt xưởng" (it did not win), and the buyer's label is unchanged.
 test("status label depends on whether the viewer's workshop was chosen", async () => {
-  const { statusLabel } = await import("../src/components/quote-status");
+  const { statusLabel } =
+    await import("../src/frontend/components/quote-status");
   const bid = (acceptedQuantity: number) => ({
     name: "X",
     bid: {
@@ -50,7 +51,7 @@ test("status label depends on whether the viewer's workshop was chosen", async (
 test("buyer may report a missing share once its promised date passed", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const { ShareMoney } = await import("../src/components/order-money");
+  const { ShareMoney } = await import("../src/frontend/components/order-money");
   const render = (completionDate: string, buyer: boolean) =>
     renderToStaticMarkup(
       createElement(ShareMoney, {
@@ -77,7 +78,7 @@ test("buyer may report a missing share once its promised date passed", async () 
 test("a complaint note that ends a sentence gets no second full stop", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const { ShareMoney } = await import("../src/components/order-money");
+  const { ShareMoney } = await import("../src/frontend/components/order-money");
   const render = (disputeNote: string) =>
     renderToStaticMarkup(
       createElement(ShareMoney, {
@@ -123,7 +124,7 @@ const share = (extra: object) =>
 
 test("B41: a delivered order with a refunded share is only partly complete", async () => {
   const { statusLabel, currentStep } =
-    await import("../src/components/quote-status");
+    await import("../src/frontend/components/quote-status");
   const order = (recipients: never[]) =>
     ({ state: "DELIVERED", paid: true, recipients }) as Parameters<
       typeof statusLabel
@@ -147,7 +148,8 @@ test("B41: a delivered order with a refunded share is only partly complete", asy
 test("B52: events of the same moment follow the order they must happen in", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const { OrderTimeline } = await import("../src/components/order-money");
+  const { OrderTimeline } =
+    await import("../src/frontend/components/order-money");
   const at = "2026-12-20T03:00:00.000Z";
   const q = {
     recipients: [

@@ -1,7 +1,7 @@
 // A29: the position is read from a pasted Google Maps link in the browser.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inArea, placeUrl, readMapsLink } from "../src/lib/bat-trang";
+import { inArea, placeUrl, readMapsLink } from "../src/shared/lib/bat-trang";
 const at = (latitude: number, longitude: number) => ({ latitude, longitude });
 test("full Google Maps links give the pin, not the centre of the view", () => {
   for (const [link, expected] of [

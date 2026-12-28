@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { currentUser } from "@/services/auth";
-import { destinations } from "@/lib/policy";
-import { canManage } from "@/lib/workshop-access";
+import { currentUser } from "@/backend/services/auth";
+import { destinations } from "@/backend/lib/policy";
+import { canManage } from "@/shared/lib/workshop-access";
 import type { Approval } from "@prisma/client";
 export async function requireArtisan() {
   const user = await currentUser();

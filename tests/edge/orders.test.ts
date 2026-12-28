@@ -14,7 +14,7 @@ import {
   type Client,
   listProduct,
 } from "./helpers";
-import { workshopStats } from "../../src/services/stats";
+import { workshopStats } from "../../src/backend/services/stats";
 const URL = "/api/v1/quotes";
 const tag = () => "đơn" + randomUUID().slice(0, 8);
 async function shop(category: string, name?: string) {

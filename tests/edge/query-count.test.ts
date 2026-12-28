@@ -6,10 +6,10 @@ import { PrismaClient } from "@prisma/client";
 import {
   artisanProducts,
   searchProducts,
-} from "../../src/repositories/products";
-import { publicProduct } from "../../src/services/visibility";
-import { listQuotes } from "../../src/services/quotations";
-import { catalogQuery } from "../../src/validations/catalog";
+} from "../../src/backend/repositories/products";
+import { publicProduct } from "../../src/backend/services/visibility";
+import { listQuotes } from "../../src/backend/services/quotations";
+import { catalogQuery } from "../../src/shared/validations/catalog";
 import { product, quoteWorld, skip, listProduct } from "./helpers";
 test("busy pages need few SQL statements", { skip }, async (t) => {
   const db = new PrismaClient({

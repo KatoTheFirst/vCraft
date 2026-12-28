@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { NewsEditor } from "@/components/dashboard/news-editor";
-import { db } from "@/lib/db";
-import { Problem } from "@/lib/endpoint";
-import { readNews } from "@/services/news-admin";
+import { NewsEditor } from "@/frontend/components/dashboard/news-editor";
+import { db } from "@/backend/lib/db";
+import { Problem } from "@/backend/lib/endpoint";
+import { readNews } from "@/backend/services/news-admin";
 import { requireAdmin } from "../../guard";
 export const metadata = { title: "Sửa tin" };
 export default async function EditArticlePage({

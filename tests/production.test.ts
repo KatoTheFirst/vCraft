@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
-import { Problem } from "../src/lib/endpoint";
-import * as rules from "../src/validations/production";
+import { Problem } from "../src/backend/lib/endpoint";
+import * as rules from "../src/shared/validations/production";
 import {
   addLog,
   createBatch,
@@ -13,8 +13,8 @@ import {
   ownProducts,
   updateLog,
   updateProduct,
-} from "../src/services/production";
-import { publicProduct } from "../src/services/visibility";
+} from "../src/backend/services/production";
+import { publicProduct } from "../src/backend/services/visibility";
 type Where = Record<string, unknown>;
 const ME = "artisan-me";
 const asset = (id = randomUUID()) => ({ id, url: "/media/" + id + "/web" });

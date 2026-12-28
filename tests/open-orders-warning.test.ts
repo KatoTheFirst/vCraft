@@ -6,7 +6,7 @@ import type { Approval } from "@prisma/client";
 import {
   OpenOrdersWarning,
   RetailOrdersWarning,
-} from "../src/components/workshop-review";
+} from "../src/frontend/components/workshop-review";
 const render = (count: number) =>
   renderToStaticMarkup(createElement(OpenOrdersWarning, { count }));
 test("admin sees how many unfinished wholesale orders a workshop has", () => {

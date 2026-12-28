@@ -1,11 +1,11 @@
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { db } from "@/lib/db";
-import { currentUser } from "@/services/auth";
-import { afterReleases } from "@/services/escrow";
-import { createQuote, listQuotes } from "@/services/quotations";
-import { checkWholesaleMinimum } from "@/services/wholesale-minimum";
-import { pageNumber } from "@/validations/quotation";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { db } from "@/backend/lib/db";
+import { currentUser } from "@/backend/services/auth";
+import { afterReleases } from "@/backend/services/escrow";
+import { createQuote, listQuotes } from "@/backend/services/quotations";
+import { checkWholesaleMinimum } from "@/backend/services/wholesale-minimum";
+import { pageNumber } from "@/shared/validations/quotation";
 export function GET(req: Request) {
   return endpoint(req, async () => {
     const user = await currentUser();

@@ -1,14 +1,14 @@
-import { db } from "@/lib/db";
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { publicChanged } from "@/lib/public-cache";
-import { currentUser } from "@/services/auth";
+import { db } from "@/backend/lib/db";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { publicChanged } from "@/backend/lib/public-cache";
+import { currentUser } from "@/backend/services/auth";
 import {
   deleteNews,
   pinNews,
   readNews,
   updateNews,
-} from "@/services/news-admin";
+} from "@/backend/services/news-admin";
 type Context = RouteContext<"/api/v1/admin/news/[id]">;
 export function GET(req: Request, ctx: Context) {
   return endpoint(req, async () =>

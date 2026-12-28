@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DashboardShell } from "@/components/dashboard/shell";
+import { DashboardShell } from "@/frontend/components/dashboard/shell";
 import { requireArtisan } from "./guard";
 import { ModerationNotice } from "./moderation-notice";
 export default async function ArtisanLayout({

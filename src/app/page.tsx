@@ -1,12 +1,12 @@
-import { ArtisanMap } from "@/components/maps/artisan-map";
-import { publicMapArtisans } from "@/services/maps";
-import { FeaturedProductsCarousel } from "@/components/featured-products-carousel";
+import { ArtisanMap } from "@/frontend/components/maps/artisan-map";
+import { publicMapArtisans } from "@/backend/services/maps";
+import { FeaturedProductsCarousel } from "@/frontend/components/featured-products-carousel";
 import Image from "next/image";
-import { Photo } from "@/components/photo";
+import { Photo } from "@/frontend/components/photo";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { Reveal } from "@/components/reveal";
-import { landingContent } from "@/services/home";
+import { Reveal } from "@/frontend/components/reveal";
+import { landingContent } from "@/backend/services/home";
 
 export default async function Home() {
   const [{ products, news }, mapArtisans] = await Promise.all([

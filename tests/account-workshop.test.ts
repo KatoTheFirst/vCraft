@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
-import { authorize } from "../src/lib/policy";
+import { authorize } from "../src/backend/lib/policy";
 test("business operations require an approved artisan", () => {
   for (const role of ["ADMIN", "BUYER"] as const)
     assert.throws(() => authorize({ role, profile: null }, "ARTISAN", true));
