@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
-import { afterReleases } from "@/services/escrow";
-import { listQuotes } from "@/services/quotations";
-import { pageNumber } from "@/validations/quotation";
-import { QuoteBoard } from "@/components/quote-board";
+import { db } from "@/backend/lib/db";
+import { afterReleases } from "@/backend/services/escrow";
+import { listQuotes } from "@/backend/services/quotations";
+import { pageNumber } from "@/shared/validations/quotation";
+import { QuoteBoard } from "@/frontend/components/quote-board";
 import { requireArtisan } from "../guard";
-import { canFulfil, canTakeOrders } from "@/lib/workshop-access";
+import { canFulfil, canTakeOrders } from "@/shared/lib/workshop-access";
 export const metadata = { title: "Yêu cầu báo giá" };
 export default async function QuotesPage({
   searchParams,

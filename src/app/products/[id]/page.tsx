@@ -3,18 +3,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { cache } from "react";
 import type { Metadata } from "next";
-import { db } from "@/lib/db";
-import { publicProduct } from "@/services/visibility";
-import { qrDataUrl, tracePath } from "@/services/qr";
-import { currentUser } from "@/services/auth";
-import { alternativeProducts, publicRelatedProducts } from "@/services/catalog";
-import { Timeline, vnDate } from "@/components/timeline";
-import { Money } from "@/components/money";
-import { Photo } from "@/components/photo";
-import { ProductGallery } from "@/components/product-gallery";
-import { ProductCard, type ProductCardData } from "@/components/product-card";
-import { QuoteLink } from "@/components/quote-link";
-import { catalogQuery, catalogUrl } from "@/validations/catalog";
+import { db } from "@/backend/lib/db";
+import { publicProduct } from "@/backend/services/visibility";
+import { qrDataUrl, tracePath } from "@/backend/services/qr";
+import { currentUser } from "@/backend/services/auth";
+import {
+  alternativeProducts,
+  publicRelatedProducts,
+} from "@/backend/services/catalog";
+import { Timeline, vnDate } from "@/frontend/components/timeline";
+import { Money } from "@/frontend/components/money";
+import { Photo } from "@/frontend/components/photo";
+import { ProductGallery } from "@/frontend/components/product-gallery";
+import {
+  ProductCard,
+  type ProductCardData,
+} from "@/frontend/components/product-card";
+import { QuoteLink, quoteHref } from "@/frontend/components/quote-link";
+import { BuyBox } from "@/frontend/components/retail/buy-box";
+import { catalogQuery, catalogUrl } from "@/shared/validations/catalog";
 
 // Stock photos of the sample products (prisma/sample-images.ts): not the
 // workshop's own work, and the page says so.
@@ -138,7 +145,17 @@ export default async function ProductPage({
               )}
             </div>
           ) : (
-            <QuoteLink role={user?.role} query={{ product: product.id }} />
+            <>
+              {(!user || user.role === "BUYER") && product.price > 0 && (
+                <BuyBox
+                  productId={product.id}
+                  name={product.name}
+                  userId={user?.id ?? null}
+                  quoteHref={quoteHref(user?.role, { product: product.id })}
+                />
+              )}
+              <QuoteLink role={user?.role} query={{ product: product.id }} />
+            </>
           )}
         </section>
       </div>

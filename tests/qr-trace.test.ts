@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import QRCode from "qrcode";
-import { Problem } from "../src/lib/endpoint";
-import { qrImage, signTrace, traceUrl } from "../src/services/qr";
-import { createBatch, issueQr, issuedBatch } from "../src/services/production";
-import { traceBatch } from "../src/services/visibility";
+import { Problem } from "../src/backend/lib/endpoint";
+import { qrImage, signTrace, traceUrl } from "../src/backend/services/qr";
+import {
+  createBatch,
+  issueQr,
+  issuedBatch,
+} from "../src/backend/services/production";
+import { traceBatch } from "../src/backend/services/visibility";
 const status = (code: number) => (e: unknown) =>
   e instanceof Problem && e.code === code;
 async function withBase<T>(base: string | undefined, fn: () => T) {

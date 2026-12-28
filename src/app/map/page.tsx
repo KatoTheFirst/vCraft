@@ -1,5 +1,5 @@
-import { publicMapArtisans } from "@/services/maps";
-import { MapDirectory } from "@/components/maps/map-directory";
+import { publicMapArtisans } from "@/backend/services/maps";
+import { MapDirectory } from "@/frontend/components/maps/map-directory";
 export const metadata = { title: "Bản đồ xưởng" };
 export default async function MapPage({
   searchParams,

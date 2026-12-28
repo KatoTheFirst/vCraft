@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { LatestNews } from "@/components/latest-news";
-import { db } from "@/lib/db";
-import { Money } from "@/components/money";
-import { afterReleases } from "@/services/escrow";
-import { workshopStats } from "@/services/stats";
+import { LatestNews } from "@/frontend/components/latest-news";
+import { db } from "@/backend/lib/db";
+import { Money } from "@/frontend/components/money";
+import { afterReleases } from "@/backend/services/escrow";
+import { workshopStats } from "@/backend/services/stats";
 import { requireArtisan } from "./guard";
 export const metadata = { title: "Doanh số" };
 export default async function SalesPage() {

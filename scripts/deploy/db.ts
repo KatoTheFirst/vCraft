@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { supabaseStorage } from "../../src/lib/storage";
+import { supabaseStorage } from "../../src/backend/lib/storage";
 import {
   CONTAINER,
   confirm,

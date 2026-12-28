@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { categories } from "../src/lib/product-categories";
-import * as rules from "../src/validations/production";
-import { draft } from "../src/validations/quotation";
+import { categories } from "../src/shared/lib/product-categories";
+import * as rules from "../src/shared/validations/production";
+import { draft } from "../src/shared/validations/quotation";
 const base = {
   name: "Ấm trà",
   price: 1,

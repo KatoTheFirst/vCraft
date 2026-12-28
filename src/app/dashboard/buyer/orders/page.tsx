@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
-import { formatDate } from "@/lib/format";
-import { Row, Rows } from "@/components/facts";
-import { Money, MoneyNote } from "@/components/money";
-import { statusLabel } from "@/components/quote-status";
-import { afterReleases } from "@/services/escrow";
-import { listQuotes } from "@/services/quotations";
-import { pageNumber } from "@/validations/quotation";
+import { db } from "@/backend/lib/db";
+import { formatDate } from "@/shared/lib/format";
+import { Row, Rows } from "@/frontend/components/facts";
+import { Money, MoneyNote } from "@/frontend/components/money";
+import { statusLabel } from "@/frontend/components/quote-status";
+import { afterReleases } from "@/backend/services/escrow";
+import { listQuotes } from "@/backend/services/quotations";
+import { pageNumber } from "@/shared/validations/quotation";
 import { requireBuyer } from "../guard";
 export const metadata = { title: "Đơn hàng" };
 const holdName = {

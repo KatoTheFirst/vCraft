@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { directionsUrl, hasPosition } from "../../src/components/maps/types";
+import { directionsUrl, hasPosition } from "../../src/shared/lib/map-types";
 import { days, newUser, prisma, product, skip, listProduct } from "./helpers";
 type Bid = { id: string; unitPrice: string; acceptedQuantity: number };
 type Q = {

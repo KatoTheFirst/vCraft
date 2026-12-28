@@ -5,7 +5,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { products } from "../prisma/demo-content";
 import { productTypes } from "../prisma/sample-images";
-import credits from "../src/config/photo-credits.json";
+import credits from "../src/shared/config/photo-credits.json";
 // CC BY-SA needs author, source, licence and a note on changes for each photo
 // shown; a missing file or field would break the /credits page promise.
 test("every demo photo has a complete credit and a file", () => {

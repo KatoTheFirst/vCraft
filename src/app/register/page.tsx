@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { AccountForm } from "@/components/account-form";
-import { afterLogin } from "@/lib/policy";
-import { returnPath } from "@/lib/return-path";
-import { currentUser } from "@/services/auth";
+import { AccountForm } from "@/frontend/components/account-form";
+import { afterLogin } from "@/backend/lib/policy";
+import { returnPath } from "@/shared/lib/return-path";
+import { currentUser } from "@/backend/services/auth";
 export const metadata = { title: "Đăng ký" };
 export default async function Register({
   searchParams,

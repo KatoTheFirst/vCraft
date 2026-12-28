@@ -1,5 +1,5 @@
-import { WorkshopForm } from "@/components/workshop-form";
-import { ownProfile } from "@/services/workshop";
+import { WorkshopForm } from "@/frontend/components/workshop-form";
+import { ownProfile } from "@/backend/services/workshop";
 import { requireArtisan, canManageWorkshop } from "../guard";
 export const metadata = { title: "Hồ sơ xưởng" };
 export default async function ProfilePage() {

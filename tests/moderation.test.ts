@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Approval, Role } from "@prisma/client";
-import { Problem } from "../src/lib/endpoint";
-import { review, transitions } from "../src/validations/moderation";
+import { Problem } from "../src/backend/lib/endpoint";
+import { review, transitions } from "../src/shared/validations/moderation";
 import {
   OPEN_ORDER_STATES,
   listWorkshops,
   reviewWorkshop,
   workshopForReview,
-} from "../src/services/moderation";
+} from "../src/backend/services/moderation";
 const status = (code: number) => (e: unknown) =>
   e instanceof Problem && e.code === code;
 const admin = { id: "admin-1", role: "ADMIN" as Role, profile: null };
@@ -32,6 +32,12 @@ function fakeDb(row: { approval: Approval; version: number; role?: Role }) {
     // A ban looks for orders to cancel; this workshop has none.
     $queryRaw: async () => [],
     workshopStatusChange: { create: async () => ({}) },
+    retailOrder: {
+      updateMany: async () => ({ count: 0 }),
+      groupBy: async () => [
+        { artisanId: "w1", state: "PLACED", _count: { _all: 3 } },
+      ],
+    },
     quoteBid: {
       fields: { acceptedQuantity: "acceptedQuantity" },
       findMany: async () => [],
@@ -241,6 +247,8 @@ test("open wholesale orders are counted once per page, read-only", async () => {
   });
   const detail = await workshopForReview(client, admin, "w1");
   assert.equal(detail.openOrders, 2);
+  assert.equal(detail.retailPlaced, 3);
+  assert.equal(detail.retailShipping, 0);
   assert.equal(groupCalls.length, 1);
   assert.deepEqual(groupCalls[0], {
     by: ["artisanId"],

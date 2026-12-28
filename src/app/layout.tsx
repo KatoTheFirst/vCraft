@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
-import { NavProgress } from "@/components/nav-progress";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { NavProgress } from "@/frontend/components/nav-progress";
+import { SiteFooter, SiteHeader } from "@/frontend/components/site-chrome";
 import "./fonts.css";
 import "./base.css";
 export const metadata = {

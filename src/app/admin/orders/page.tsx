@@ -1,21 +1,32 @@
 import Form from "next/form";
 import Link from "next/link";
-import { InviteWorkshops } from "@/components/invite-workshops";
-import { Row, Rows } from "@/components/facts";
-import { Money, MoneyNote } from "@/components/money";
-import { statusLabel } from "@/components/review-format";
-import { SettleHold } from "@/components/settle-hold";
-import { db } from "@/lib/db";
-import { formatDate, formatFullDate } from "@/lib/format";
-import { orderLabel, quoteStateLabels, sentStates } from "@/lib/quote-states";
-import { canFulfil } from "@/lib/workshop-access";
-import { adminOrders, invitableWorkshops } from "@/services/admin-orders";
+import { InviteWorkshops } from "@/frontend/components/invite-workshops";
+import { Row, Rows } from "@/frontend/components/facts";
+import { Money, MoneyNote } from "@/frontend/components/money";
+import { statusLabel } from "@/shared/lib/review-format";
+import { SettleHold } from "@/frontend/components/settle-hold";
+import { db } from "@/backend/lib/db";
+import { formatDate, formatFullDate } from "@/shared/lib/format";
+import { orderTypeLabels, type OrderType } from "@/shared/lib/order-limits";
+import {
+  orderLabel,
+  quoteStateLabels,
+  sentStates,
+} from "@/shared/lib/quote-states";
+import { canFulfil } from "@/shared/lib/workshop-access";
+import {
+  adminOrders,
+  invitableWorkshops,
+} from "@/backend/services/admin-orders";
 import {
   ADMIN_RELEASE_AFTER_DAYS,
   afterReleases,
   autoReleaseAt,
-} from "@/services/escrow";
-import { adminOrderQuery, type AdminOrderQuery } from "@/validations/quotation";
+} from "@/backend/services/escrow";
+import {
+  adminOrderQuery,
+  type AdminOrderQuery,
+} from "@/shared/validations/quotation";
 import { requireAdmin } from "../guard";
 type Order = Awaited<ReturnType<typeof adminOrders>>["items"][number];
 type Share = Order["recipients"][number];
@@ -121,6 +132,9 @@ function OrderCard({ o, workshops }: { o: Order; workshops: Workshop[] }) {
       <h2 className="mt-2 line-clamp-2 break-words">{o.description}</h2>
       <Rows>
         <Row name="Phân loại">{o.category}</Row>
+        {o.orderType && (
+          <Row name="Loại đơn">{orderTypeLabels[o.orderType as OrderType]}</Row>
+        )}
         <Row name="Số lượng">{o.quantity} sản phẩm</Row>
         <Row name="Giao trước">{formatDate(o.deadline)}</Row>
         <Row name="Khách">{o.buyer.name}</Row>
@@ -193,7 +207,7 @@ export default async function AdminOrders({
   const { filter, page, q, state, min, max } = query;
   return (
     <section>
-      <h1>Đơn hàng mua buôn</h1>
+      <h1>Đơn hàng mua sỉ</h1>
       <p className="text-sm">
         Khách tự chọn xưởng. Ban quản lý mời thêm xưởng khi đơn còn thiếu và xử
         lý khiếu nại; tiền của đơn không có khiếu nại tự trả cho xưởng{" "}

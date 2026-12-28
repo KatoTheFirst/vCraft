@@ -1,23 +1,26 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import { ArtisanMap } from "@/components/maps/artisan-map";
+import { ArtisanMap } from "@/frontend/components/maps/artisan-map";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { Photo } from "@/components/photo";
+import { Photo } from "@/frontend/components/photo";
 import Form from "next/form";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { publicArtisan, publicArtisanProducts } from "@/services/catalog";
-import { ProductCard } from "@/components/product-card";
+import {
+  publicArtisan,
+  publicArtisanProducts,
+} from "@/backend/services/catalog";
+import { ProductCard } from "@/frontend/components/product-card";
 import {
   ArtisanFeaturedProducts,
   type ArtisanProduct,
-} from "@/components/artisan-featured-products";
-import { OpenInMaps } from "@/components/open-in-maps";
-import { QuoteLink } from "@/components/quote-link";
-import { currentUser } from "@/services/auth";
-import { categories } from "@/lib/product-categories";
-import { catalogQuery, PAGE_SIZE } from "@/validations/catalog";
+} from "@/frontend/components/artisan-featured-products";
+import { OpenInMaps } from "@/frontend/components/open-in-maps";
+import { QuoteLink } from "@/frontend/components/quote-link";
+import { currentUser } from "@/backend/services/auth";
+import { categories } from "@/shared/lib/product-categories";
+import { catalogQuery, PAGE_SIZE } from "@/shared/validations/catalog";
 
 const heading = "border-t border-brand/60 pt-5 text-center text-2xl text-brand";
 function ProductGrid({ products }: { products: ArtisanProduct[] }) {

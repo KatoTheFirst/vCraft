@@ -20,10 +20,14 @@
   html {
     scroll-padding-top: 10rem;
   }
-  @media (min-width: 48rem) {
+  @media (min-width: 64rem) {
     html {
       scroll-padding-top: 5rem;
     }
+  }
+  /* Nor may the bar at the foot of the cart. */
+  html:has([data-cart-bar]) {
+    scroll-padding-bottom: 9rem;
   }
   body {
     /* Long unspaced names or descriptions must not widen the page. */

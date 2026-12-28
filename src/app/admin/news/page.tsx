@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { NewsAdminList } from "@/components/dashboard/news-list";
-import { db } from "@/lib/db";
-import { categoryLabel } from "@/lib/news";
-import { listAllNews } from "@/services/news-admin";
+import { NewsAdminList } from "@/frontend/components/dashboard/news-list";
+import { db } from "@/backend/lib/db";
+import { categoryLabel } from "@/shared/lib/news";
+import { listAllNews } from "@/backend/services/news-admin";
 import { requireAdmin } from "../guard";
 export const metadata = { title: "Quản lý tin tức" };
 export default async function AdminNewsPage({

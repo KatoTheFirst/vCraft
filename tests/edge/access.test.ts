@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import {
   client,
+  createRequest,
   days,
   login,
   newAdmin,
@@ -99,15 +100,12 @@ async function world() {
     })
   ).json.data[0].url as string;
   const quote = (
-    await buyer.call("/api/v1/quotes", {
-      method: "POST",
-      json: {
-        category: "Bình hoa",
-        description: "Đơn của buyer",
-        quantity: 5,
-        budget: null,
-        deadline: days(30),
-      },
+    await createRequest(buyer.call, {
+      category: "Bình hoa",
+      description: "Đơn của buyer",
+      quantity: 5,
+      budget: null,
+      deadline: days(30),
     })
   ).json.data;
   const calls: Record<Role, Client> = {

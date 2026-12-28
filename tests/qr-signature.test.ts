@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { Problem } from "../src/lib/endpoint";
+import { Problem } from "../src/backend/lib/endpoint";
 import {
   SIGNATURE_LENGTH,
   signTrace,
   tracePath,
   verifyTrace,
-} from "../src/services/qr";
+} from "../src/backend/services/qr";
 const KEY_A = "khoa-cu-A-0123456789abcdefghijklmnopqrstuv";
 const KEY_B = "khoa-moi-B-0123456789abcdefghijklmnopqrstu";
 function keys(current?: string, previous?: string) {

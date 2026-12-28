@@ -15,7 +15,7 @@ import {
   type Res,
   listProduct,
 } from "./helpers";
-import { workshopStats } from "../../src/services/stats";
+import { workshopStats } from "../../src/backend/services/stats";
 
 const ROUNDS = 12;
 const CATEGORY = "Chậu cây";

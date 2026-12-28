@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { db } from "@/lib/db";
-import { endpoint } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { suggest } from "@/services/catalog";
-import { throttle } from "@/services/rate-limit";
+import { db } from "@/backend/lib/db";
+import { endpoint } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { suggest } from "@/backend/services/catalog";
+import { throttle } from "@/backend/services/rate-limit";
 // Per 15 minutes. Without a proxy in front the address header can be forged, so
 // the shared ceiling bounds what any mix of addresses can cost the database.
 const PER_ADDRESS = 300;

@@ -10,7 +10,7 @@ import {
   newEnv,
   nodeOk,
 } from "../scripts/lib/env.mjs";
-import { registration } from "../src/validations/auth";
+import { registration } from "../src/shared/validations/auth";
 
 test("setup only touches a database on this machine", () => {
   for (const ok of [

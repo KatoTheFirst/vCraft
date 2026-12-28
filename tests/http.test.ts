@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readResource } from "../src/lib/http";
+import { readResource } from "../src/backend/lib/http";
 test("internal errors are redacted", async () => {
   const response = await readResource(async () => {
     throw new Error("private");

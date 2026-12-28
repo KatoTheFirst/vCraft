@@ -1,25 +1,25 @@
 import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { categories } from "@/lib/product-categories";
+import { categories } from "@/shared/lib/product-categories";
 import {
   catalogFields,
   catalogQuery,
   catalogUrl,
   PRICE_ORDER_MESSAGE,
   type CatalogQuery,
-} from "@/validations/catalog";
+} from "@/shared/validations/catalog";
 import {
   publicProducts,
   publicWorkshops,
   workshopName,
-} from "@/services/catalog";
-import { SuggestInput } from "@/components/suggest-input";
-import { ProductCard } from "@/components/product-card";
-import { CatalogPagination } from "@/components/catalog-pagination";
-import { MoneyInput } from "@/components/money-input";
-import { NoImage } from "@/components/no-image";
-import { Photo } from "@/components/photo";
+} from "@/backend/services/catalog";
+import { SuggestInput } from "@/frontend/components/suggest-input";
+import { ProductCard } from "@/frontend/components/product-card";
+import { CatalogPagination } from "@/frontend/components/catalog-pagination";
+import { MoneyInput } from "@/frontend/components/money-input";
+import { NoImage } from "@/frontend/components/no-image";
+import { Photo } from "@/frontend/components/photo";
 
 const priceRanges = [
   { label: "Dưới 200.000", min: undefined, max: 199_999 },

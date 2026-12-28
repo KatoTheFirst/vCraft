@@ -1,10 +1,10 @@
-import { db } from "@/lib/db";
-import { canFulfil } from "@/lib/workshop-access";
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { updateLog } from "@/services/production";
-import { workshopId } from "@/services/workshop";
-import { batchCode } from "@/validations/production";
+import { db } from "@/backend/lib/db";
+import { canFulfil } from "@/shared/lib/workshop-access";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { updateLog } from "@/backend/services/production";
+import { workshopId } from "@/backend/services/workshop";
+import { batchCode } from "@/shared/validations/production";
 export function PUT(
   req: Request,
   ctx: RouteContext<"/api/v1/batches/[code]/logs/[id]">,

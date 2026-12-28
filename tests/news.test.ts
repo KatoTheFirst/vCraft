@@ -6,13 +6,13 @@ import {
   recentNews,
   newsDetail,
   publishedNewsWhere,
-} from "../src/repositories/news";
+} from "../src/backend/repositories/news";
 import {
   newsBlocks,
   newsDisplayDate,
   newsExcerpt,
   readingMinutes,
-} from "../src/lib/news";
+} from "../src/shared/lib/news";
 import { news } from "../prisma/demo-content";
 test("news visibility excludes drafts and future publications", () => {
   const now = new Date("2026-01-01");

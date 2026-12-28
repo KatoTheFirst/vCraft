@@ -1,7 +1,11 @@
-import { publicBatch } from "@/services/catalog";
-import { verifyTrace } from "@/services/qr";
-import { HiddenBatch, InvalidStamp, TraceView } from "@/components/trace-view";
-import { batchCode } from "@/validations/production";
+import { publicBatch } from "@/backend/services/catalog";
+import { verifyTrace } from "@/backend/services/qr";
+import {
+  HiddenBatch,
+  InvalidStamp,
+  TraceView,
+} from "@/frontend/components/trace-view";
+import { batchCode } from "@/shared/validations/production";
 export const metadata = { title: "Truy xuất nguồn gốc" };
 // B.3 landing page for signed QR stamps.
 export default async function SignedTrace({

@@ -10,8 +10,11 @@ import bcrypt from "bcryptjs";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { PrismaClient, type QuoteState } from "@prisma/client";
-import { storage } from "../src/lib/storage";
-import { ImageUploadService, type Purpose } from "../src/services/media";
+import { storage } from "../src/backend/lib/storage";
+import {
+  ImageUploadService,
+  type Purpose,
+} from "../src/backend/services/media";
 import {
   news,
   products,

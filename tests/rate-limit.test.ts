@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { Problem } from "../src/lib/endpoint";
-import { attemptKey, throttle, WINDOW_MS } from "../src/services/rate-limit";
+import { Problem } from "../src/backend/lib/endpoint";
+import {
+  attemptKey,
+  throttle,
+  WINDOW_MS,
+} from "../src/backend/services/rate-limit";
 // The formula auth.ts used before the limiter was shared.
 function legacyKey(action: string, email: string, now: number) {
   const window = 15 * 60 * 1000;

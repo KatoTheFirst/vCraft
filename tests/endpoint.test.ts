@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { endpoint, input, Problem } from "../src/lib/endpoint";
-import { json } from "../src/lib/http";
+import { endpoint, input, Problem } from "../src/backend/lib/endpoint";
+import { json } from "../src/backend/lib/http";
 const post = (url: string, body: string) =>
   new Request("http://app.test" + url, {
     method: "POST",

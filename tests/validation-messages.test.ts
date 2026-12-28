@@ -2,15 +2,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import "../src/lib/endpoint";
-import * as account from "../src/validations/account";
-import * as auth from "../src/validations/auth";
-import * as catalog from "../src/validations/catalog";
-import * as moderation from "../src/validations/moderation";
-import * as news from "../src/validations/news";
-import * as production from "../src/validations/production";
-import * as quotation from "../src/validations/quotation";
-import { schemaErrors } from "../src/lib/form-errors";
+import "../src/backend/lib/endpoint";
+import * as account from "../src/shared/validations/account";
+import * as auth from "../src/shared/validations/auth";
+import * as catalog from "../src/shared/validations/catalog";
+import * as moderation from "../src/shared/validations/moderation";
+import * as news from "../src/shared/validations/news";
+import * as production from "../src/shared/validations/production";
+import * as quotation from "../src/shared/validations/quotation";
+import { schemaErrors } from "../src/frontend/lib/form-errors";
 
 const TECHNICAL =
   /number|string|boolean|object|array|\bint\b|ISO|>=|<=|mong đợi|expected|Invalid|Too (small|big)/i;

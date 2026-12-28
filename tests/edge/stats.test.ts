@@ -1,8 +1,8 @@
 // B.4 and the former shell screens: figures on the page come from the database.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { monthOf, recentMonths } from "../../src/lib/quote-states";
-import { returnPath } from "../../src/lib/return-path";
+import { monthOf, recentMonths } from "../../src/shared/lib/quote-states";
+import { returnPath } from "../../src/shared/lib/return-path";
 import {
   base,
   client,
@@ -131,8 +131,14 @@ test("product page offers one working quote button", { skip }, async () => {
   const pid = (await listProduct(owner.call, product({ category: "Trà cụ" })))
     .json.data.id as string;
   const anon = (await client()("/products/" + pid)).text;
-  for (const dead of ["Thêm vào giỏ hàng", "Mua ngay", ">Đặt hàng<"])
-    assert.ok(!anon.includes(dead), dead);
+  assert.ok(!anon.includes(">Đặt hàng<"));
+  // Retail buttons are for guests and customers, not for workshop accounts.
+  const own = (await owner.call("/products/" + pid)).text;
+  for (const button of ["Thêm vào giỏ", "Mua ngay"]) {
+    assert.ok(anon.includes(button), button);
+    assert.ok(!own.includes(button), button);
+  }
+  assert.ok(!own.includes('href="/cart"'));
   assert.ok(anon.includes("Yêu cầu báo giá từ xưởng này"));
   assert.ok(anon.includes("/login?next="));
   const buyer = await newUser("BUYER");

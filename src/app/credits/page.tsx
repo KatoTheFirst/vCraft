@@ -1,4 +1,4 @@
-import credits from "@/config/photo-credits.json";
+import credits from "@/shared/config/photo-credits.json";
 
 export const metadata = { title: "Nguồn ảnh" };
 

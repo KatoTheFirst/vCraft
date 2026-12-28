@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { publicBatch } from "@/services/catalog";
-import { TraceView } from "@/components/trace-view";
-import { batchCode } from "@/validations/production";
+import { publicBatch } from "@/backend/services/catalog";
+import { TraceView } from "@/frontend/components/trace-view";
+import { batchCode } from "@/shared/validations/production";
 export const metadata = { title: "Truy xuất nguồn gốc" };
 export default async function Trace({ params }: PageProps<"/trace/[code]">) {
   const code = batchCode.safeParse((await params).code);

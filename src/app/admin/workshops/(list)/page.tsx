@@ -1,11 +1,11 @@
 import Form from "next/form";
 import Link from "next/link";
-import { approvals } from "@/validations/moderation";
-import { db } from "@/lib/db";
-import { listWorkshops } from "@/services/moderation";
-import { dashboardCounts } from "@/services/dashboard";
-import { WorkshopReviewList } from "@/components/workshop-review";
-import { statusLabel } from "@/components/review-format";
+import { approvals } from "@/shared/validations/moderation";
+import { db } from "@/backend/lib/db";
+import { listWorkshops } from "@/backend/services/moderation";
+import { dashboardCounts } from "@/backend/services/dashboard";
+import { WorkshopReviewList } from "@/frontend/components/workshop-review";
+import { statusLabel } from "@/shared/lib/review-format";
 import { requireAdmin } from "../../guard";
 const registeredStatuses: string[] = approvals.filter((a) => a !== "PENDING");
 export const metadata = { title: "Quản lý nghệ nhân" };

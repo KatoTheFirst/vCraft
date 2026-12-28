@@ -7,7 +7,7 @@ import {
   formatDistance,
   hasPosition,
   type MapArtisan,
-} from "../src/components/maps/types";
+} from "../src/shared/lib/map-types";
 const at = (latitude: unknown, longitude: unknown) =>
   ({
     id: "a",

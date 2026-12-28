@@ -1,9 +1,9 @@
-import { AccountForm } from "@/components/account-form";
+import { AccountForm } from "@/frontend/components/account-form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { afterLogin } from "@/lib/policy";
-import { returnPath } from "@/lib/return-path";
-import { currentUser } from "@/services/auth";
+import { afterLogin } from "@/backend/lib/policy";
+import { returnPath } from "@/shared/lib/return-path";
+import { currentUser } from "@/backend/services/auth";
 export const metadata = { title: "Đăng nhập" };
 export default async function Login({
   searchParams,

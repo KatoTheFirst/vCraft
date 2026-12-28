@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { NewsArticleActions } from "@/components/dashboard/news-actions";
-import { NewsArticle } from "@/components/news-article";
-import { NewsCard } from "@/components/news-card";
-import { newsCategories, newsDisplayDate, newsExcerpt } from "@/lib/news";
-import { currentUser } from "@/services/auth";
-import { newsFrontPage, publicNewsDetail } from "@/services/news";
+import { NewsArticleActions } from "@/frontend/components/dashboard/news-actions";
+import { NewsArticle } from "@/frontend/components/news-article";
+import { NewsCard } from "@/frontend/components/news-card";
+import {
+  newsCategories,
+  newsDisplayDate,
+  newsExcerpt,
+} from "@/shared/lib/news";
+import { currentUser } from "@/backend/services/auth";
+import { newsFrontPage, publicNewsDetail } from "@/backend/services/news";
 const articleOf = cache(publicNewsDetail);
 export async function generateMetadata({
   params,

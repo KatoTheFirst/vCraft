@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { z } from "zod";
-import { newsCard, newsFrontPage, publicNewsSearch } from "@/services/news";
-import { NEWS_PAGE_SIZE } from "@/repositories/news";
-import { newsCategories } from "@/lib/news";
-import { NewsCard } from "@/components/news-card";
-import { NewsSearch } from "@/components/news-search";
-import { NewsCardMenu } from "@/components/dashboard/news-actions";
-import type { DeletableNews } from "@/components/dashboard/news-delete-dialog";
-import { currentUser } from "@/services/auth";
+import {
+  newsCard,
+  newsFrontPage,
+  publicNewsSearch,
+} from "@/backend/services/news";
+import { NEWS_PAGE_SIZE } from "@/backend/repositories/news";
+import { newsCategories } from "@/shared/lib/news";
+import { NewsCard } from "@/frontend/components/news-card";
+import { NewsSearch } from "@/frontend/components/news-search";
+import { NewsCardMenu } from "@/frontend/components/dashboard/news-actions";
+import type { DeletableNews } from "@/frontend/components/dashboard/news-delete-dialog";
+import { currentUser } from "@/backend/services/auth";
 // Asked here and not in newsFrontPage(): its result is cached for everyone.
 const isAdmin = async () => (await currentUser())?.role === "ADMIN";
 async function Heading() {

@@ -5,10 +5,14 @@ import {
   formatPhone,
   formatVnd,
   normalizePhone,
-} from "../src/lib/format";
-import { errorText, nativeError, schemaErrors } from "../src/lib/form-errors";
-import { registration } from "../src/validations/auth";
-import { accountPassword } from "../src/validations/account";
+} from "../src/shared/lib/format";
+import {
+  errorText,
+  nativeError,
+  schemaErrors,
+} from "../src/frontend/lib/form-errors";
+import { registration } from "../src/shared/validations/auth";
+import { accountPassword } from "../src/shared/validations/account";
 
 test("money, date and phone formats", () => {
   assert.equal(formatVnd(1250000), "1.250.000 ₫");

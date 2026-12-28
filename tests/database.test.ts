@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { dbReachable } from "./db-reachable";
 import { PrismaClient } from "@prisma/client";
-import { VillageRepository } from "../src/repositories/villages";
+import { VillageRepository } from "../src/backend/repositories/villages";
 test(
   "PostgreSQL seed roles and repository CRUD",
   { skip: !process.env.TEST_DATABASE_URL },

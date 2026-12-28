@@ -1,12 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
-import { Problem } from "@/lib/endpoint";
-import { workshopForReview } from "@/services/moderation";
-import { OpenInMaps } from "@/components/open-in-maps";
-import { ReviewPanel } from "@/components/workshop-review";
-import { dateVN, statusLabel } from "@/components/review-format";
+import { db } from "@/backend/lib/db";
+import { Problem } from "@/backend/lib/endpoint";
+import { workshopForReview } from "@/backend/services/moderation";
+import { OpenInMaps } from "@/frontend/components/open-in-maps";
+import { ReviewPanel } from "@/frontend/components/workshop-review";
+import { dateVN, statusLabel } from "@/shared/lib/review-format";
 import { requireAdmin } from "../../guard";
 export const metadata = { title: "Hồ sơ xưởng" };
 export default async function WorkshopReview({

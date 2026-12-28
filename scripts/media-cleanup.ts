@@ -2,8 +2,8 @@
 // Without --apply it only lists unused images (dry run).
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
-import { storage } from "../src/lib/storage";
-import { cleanupMedia } from "../src/services/media-cleanup";
+import { storage } from "../src/backend/lib/storage";
+import { cleanupMedia } from "../src/backend/services/media-cleanup";
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const daysArg = args.indexOf("--days");

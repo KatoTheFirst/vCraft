@@ -6,7 +6,7 @@ import "dotenv/config";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { qrImage, traceUrl } from "../src/services/qr";
+import { qrImage, traceUrl } from "../src/backend/services/qr";
 
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

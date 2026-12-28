@@ -1,6 +1,6 @@
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { login, logout, register } from "@/services/auth";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { login, logout, register } from "@/backend/services/auth";
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ action: string }> },

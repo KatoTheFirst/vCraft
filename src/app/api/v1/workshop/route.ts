@@ -1,7 +1,11 @@
-import { endpoint, input } from "@/lib/endpoint";
-import { json } from "@/lib/http";
-import { publicChanged } from "@/lib/public-cache";
-import { workshopId, ownProfile, saveProfile } from "@/services/workshop";
+import { endpoint, input } from "@/backend/lib/endpoint";
+import { json } from "@/backend/lib/http";
+import { publicChanged } from "@/backend/lib/public-cache";
+import {
+  workshopId,
+  ownProfile,
+  saveProfile,
+} from "@/backend/services/workshop";
 export function GET(req: Request) {
   return endpoint(req, async () =>
     json(200, "Thành công", await ownProfile(await workshopId())),

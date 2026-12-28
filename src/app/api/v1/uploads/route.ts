@@ -1,14 +1,14 @@
-import { endpoint, Problem } from "@/lib/endpoint";
-import { canFulfil } from "@/lib/workshop-access";
-import { json } from "@/lib/http";
-import { formFiles, multipart } from "@/lib/multipart";
+import { endpoint, Problem } from "@/backend/lib/endpoint";
+import { canFulfil } from "@/shared/lib/workshop-access";
+import { json } from "@/backend/lib/http";
+import { formFiles, multipart } from "@/backend/lib/multipart";
 import {
   ImageUploadService,
   admitUpload,
   countUploads,
   purposes,
-} from "@/services/media";
-import { workshopId } from "@/services/workshop";
+} from "@/backend/services/media";
+import { workshopId } from "@/backend/services/workshop";
 import { z } from "zod";
 export function POST(req: Request) {
   return endpoint(req, async () => {

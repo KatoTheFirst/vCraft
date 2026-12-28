@@ -6,8 +6,8 @@ import { mkdtemp, readdir, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { cleanupMedia } from "../src/services/media-cleanup";
-import { diskStorage } from "../src/lib/storage";
+import { cleanupMedia } from "../src/backend/services/media-cleanup";
+import { diskStorage } from "../src/backend/lib/storage";
 test(
   "cleanup lists by default and with --apply only removes old, unreferenced images",
   { skip: !process.env.TEST_DATABASE_URL },

@@ -45,7 +45,7 @@ Login và register giới hạn 10 lượt mỗi email mỗi thao tác trong c�
 
 Upload nhận 1–6 JPEG, PNG hoặc WebP tĩnh, tối đa 5 MiB và 24 megapixel mỗi ảnh. WebP hiển thị tối đa 1600 px, thumbnail 320 px, giữ tỷ lệ. Purpose nhận workshop, certificate, product hoặc production-log. Lưu url vào đúng trường ảnh của đối tượng sở hữu. Ảnh chưa gắn chỉ chủ xưởng xem được. Công khai ảnh khi gắn vào hồ sơ đã duyệt hoặc sản phẩm/lô công khai thuộc đúng xưởng.
 
-Hạn mức upload theo xưởng (hằng số trong `src/services/media.ts`):
+Hạn mức upload theo xưởng (hằng số trong `src/backend/services/media.ts`):
 
 | Hằng số                      | Giá trị | Ý nghĩa                                                                   |
 | ---------------------------- | ------- | ------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ Dashboard Buyer dùng `/dashboard/buyer/quotes`; Artisan dùng `/dashboard/artis
 | Phương thức                | Ý nghĩa                                                                                                                                                                                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | GET /api/v1/quotes?page=1  | Trả items và hasNext, 10 yêu cầu mỗi trang. Buyer xem yêu cầu của mình cùng các báo giá. Nghệ nhân đã duyệt xem lời mời và báo giá của chính xưởng.                                                                                                    |
-| POST /api/v1/quotes        | Buyer lưu nháp với category, description, quantity, budget (VND hoặc null), deadline (ISO 8601 có múi giờ, phải sau hôm nay theo giờ Việt Nam), workshop (slug của xưởng duy nhất nhận yêu cầu, hoặc null/bỏ trống để gửi mọi xưởng phù hợp). Trả 201. |
+| POST /api/v1/quotes        | Buyer lưu nháp với category, description, quantity, budget (VND hoặc null), deadline (ISO 8601 có múi giờ, phải sau hôm nay theo giờ Việt Nam), workshop (slug của xưởng duy nhất nhận yêu cầu, hoặc null/bỏ trống để gửi mọi xưởng phù hợp). Trả 201. orderType: `READY` (hàng có sẵn hoặc trộn mẫu) hoặc `CUSTOM` (làm theo yêu cầu, in logo). Số lượng tối thiểu 10 với READY, 30 với CUSTOM, bỏ trống tính như 10; thiếu trả 400. Cùng quy tắc khi sửa bản nháp (action `edit`, bỏ trống thì giữ loại đã lưu); yêu cầu tạo cho phần thiếu (`replace`) được miễn. |
 | PATCH /api/v1/quotes/{id}  | Gửi JSON gồm action, version hiện tại và dữ liệu bên dưới. Trả id, state, version mới.                                                                                                                                                                 |
 | DELETE /api/v1/quotes/{id} | Khách xóa bản nháp của mình. 409 nếu đã gửi.                                                                                                                                                                                                           |
 
@@ -333,3 +333,15 @@ Thanh toán mô phỏng: xem phần giữ tiền trung gian ở mục báo giá 
 ## Số liệu quản trị (B.4)
 
 `GET /api/v1/admin/stats` (chỉ ADMIN, không cache): `activeWorkshops`, `pending`, `artisans`, `buyers`, `qrBatches`, `money` (`held`, `released`, `refunded`, chuỗi VND; chỉ `released` là doanh thu) và ba chuỗi `{ key, label, value }`: `workshops` (theo trạng thái duyệt), `quotes` (theo trạng thái đơn), `qrByMonth` (6 tháng gần nhất, giờ Việt Nam).
+
+## Mua lẻ (giỏ hàng)
+
+Mỗi sản phẩm mua lẻ từ 1 đến 9 chiếc, trả tiền khi nhận hàng (mô phỏng), không liên quan tới giữ tiền và doanh số đơn sỉ. Giỏ nằm trong `localStorage` của trình duyệt.
+
+| URL | Nội dung |
+| --- | --- |
+| GET /api/v1/cart?ids=a,b | Công khai, không cache. Với mỗi id: `name`, `price` (chuỗi VND), `image`, `workshop`, `available`. Sản phẩm không còn công khai chỉ trả `id` và `available: false`. |
+| POST /api/v1/retail-orders | Chỉ người mua. `key` (mã lần đặt, 16–64 ký tự), `recipientName`, `phone`, `address`, `note`, `items: [{productId, quantity 1–9, price}]`. Mỗi xưởng một đơn trong cùng transaction. Gửi lại cùng `key` trả đúng các đơn đã tạo. 409 nếu sản phẩm ẩn, giá 0, xưởng không nhận đơn hoặc giá đã đổi. |
+| PATCH /api/v1/retail-orders/{id} | `{action}`: người mua `cancel` (khi PLACED), `receive` (khi SHIPPING); xưởng `ship`, `reject` kèm `reason` (khi PLACED). Đơn của người khác trả 404, sai trạng thái trả 409. |
+
+Trạng thái: PLACED (Đã đặt) → SHIPPING (Đang giao) → RECEIVED (Đã nhận), hoặc CANCELLED. Cấm xưởng thì đơn PLACED của xưởng đó chuyển CANCELLED trong cùng transaction. Mã hiển thị `ML-000001`.

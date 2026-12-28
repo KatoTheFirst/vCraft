@@ -1,7 +1,7 @@
 // No browser run may load real map tiles: every request to the tile server is
 // answered here. playwright.config.ts also makes the OSM host unresolvable.
 import { test as base, type BrowserContext } from "@playwright/test";
-import { TILE_URL } from "../../src/lib/map-tiles";
+import { TILE_URL } from "../../src/frontend/lib/map-tiles";
 import { png } from "../edge/helpers";
 
 const host = new URL(TILE_URL.replace("{s}.", "").replace(/\{\w+\}/g, "0"))

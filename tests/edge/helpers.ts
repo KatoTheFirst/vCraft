@@ -177,7 +177,7 @@ export const product = (extra: Record<string, unknown> = {}) => ({
   published: true,
   ...extra,
 });
-// The seven fixed product categories (src/lib/product-categories.ts).
+// The seven fixed product categories (src/shared/lib/product-categories.ts).
 export const CATEGORIES = [
   "Trà cụ",
   "Đồ bàn ăn",
@@ -207,6 +207,23 @@ export async function listProduct(
   return r;
 }
 type Quote = { id: string; version: number };
+// A draft request of any size. The API refuses one under the wholesale minimum,
+// so a smaller one is made at the minimum and then set in the database.
+export async function createRequest(
+  call: Client,
+  json: Record<string, unknown> & { quantity: number },
+): Promise<Res> {
+  const r = await call("/api/v1/quotes", {
+    method: "POST",
+    json: { ...json, quantity: Math.max(json.quantity, 10) },
+  });
+  if (r.status === 201 && json.quantity < 10)
+    await prisma().quoteRequest.update({
+      where: { id: r.json.data.id },
+      data: { quantity: json.quantity },
+    });
+  return r;
+}
 // A wholesale order with one approved workshop that has bid on it. Each test
 // file uses its own category: "send" invites every approved workshop that has a
 // published product there, so extra invitees (who never bid) are expected.
@@ -224,15 +241,12 @@ export async function quoteWorld(
       method: "PATCH",
       json: { ...body, version: q.version },
     });
-  const draft = await buyer.call("/api/v1/quotes", {
-    method: "POST",
-    json: {
-      category,
-      description: "Đơn sỉ kiểm thử",
-      quantity,
-      budget: null,
-      deadline: days(30),
-    },
+  const draft = await createRequest(buyer.call, {
+    category,
+    description: "Đơn sỉ kiểm thử",
+    quantity,
+    budget: null,
+    deadline: days(30),
   });
   assert.equal(draft.status, 201, draft.text);
   const bid = (q: Quote, price = unitPrice) =>
