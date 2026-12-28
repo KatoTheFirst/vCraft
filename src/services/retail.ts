@@ -7,7 +7,12 @@ import {
 import type { z } from "zod";
 import { Problem } from "../lib/endpoint";
 import { authorize } from "../lib/policy";
-import { CART_MAX, retailCode, type CartProduct } from "../lib/retail";
+import {
+  CART_MAX,
+  retailCode,
+  retailStateLabels,
+  type CartProduct,
+} from "../lib/retail";
 import {
   canTakeOrders,
   canFulfil,
@@ -24,6 +29,7 @@ type Actor = {
 } | null;
 const conflict = (message: string) => new Problem(409, message);
 const PAGE_SIZE = 10;
+const ADMIN_PAGE_SIZE = 20;
 
 // What the cart shows. A product no longer public gives away nothing but its id.
 export async function cartProducts(
@@ -75,6 +81,13 @@ const fields = {
   },
 } satisfies Prisma.RetailOrderSelect;
 type Row = Prisma.RetailOrderGetPayload<{ select: typeof fields }>;
+const totalOf = (items: Row["items"]) =>
+  items
+    .reduce(
+      (sum, i) => sum + BigInt(i.unitPrice.toFixed(0)) * BigInt(i.quantity),
+      BigInt(0),
+    )
+    .toString();
 function shape({ number, artisan, items, createdAt, ...order }: Row) {
   return {
     ...order,
@@ -82,12 +95,7 @@ function shape({ number, artisan, items, createdAt, ...order }: Row) {
     createdAt: createdAt.toISOString(),
     workshop: artisan,
     items: items.map((i) => ({ ...i, unitPrice: i.unitPrice.toFixed(0) })),
-    total: items
-      .reduce(
-        (sum, i) => sum + BigInt(i.unitPrice.toFixed(0)) * BigInt(i.quantity),
-        BigInt(0),
-      )
-      .toString(),
+    total: totalOf(items),
   };
 }
 export type RetailOrderView = ReturnType<typeof shape>;
@@ -241,6 +249,43 @@ export async function listRetailOrders(
   return {
     hasNext: rows.length > PAGE_SIZE,
     items: rows.slice(0, PAGE_SIZE).map(shape),
+  };
+}
+
+// The board's read-only view. Its own field list: nothing about delivery
+// (recipient, phone, address, note) leaves the database here.
+export async function adminRetailOrders(
+  client: Pick<PrismaClient, "retailOrder">,
+  user: Actor,
+  { page, state }: { page: number; state?: keyof typeof retailStateLabels },
+) {
+  authorize(user, "ADMIN");
+  const rows = await client.retailOrder.findMany({
+    where: { state },
+    orderBy: { number: "desc" },
+    skip: (page - 1) * ADMIN_PAGE_SIZE,
+    take: ADMIN_PAGE_SIZE + 1,
+    select: {
+      id: true,
+      number: true,
+      state: true,
+      cancelReason: true,
+      createdAt: true,
+      buyer: { select: { name: true } },
+      artisan: { select: { name: true } },
+      items: fields.items,
+    },
+  });
+  return {
+    hasNext: rows.length > ADMIN_PAGE_SIZE,
+    items: rows
+      .slice(0, ADMIN_PAGE_SIZE)
+      .map(({ number, items, ...order }) => ({
+        ...order,
+        code: retailCode(number),
+        items: items.map((i) => ({ ...i, unitPrice: i.unitPrice.toFixed(0) })),
+        total: totalOf(items),
+      })),
   };
 }
 

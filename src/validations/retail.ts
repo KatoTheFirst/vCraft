@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { registration } from "./auth";
 import { RETAIL_MAX } from "@/lib/order-limits";
-import { CART_MAX } from "@/lib/retail";
+import { CART_MAX, retailStateLabels } from "@/lib/retail";
+import { pageNumber } from "./quotation";
 
 export const productId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 export const delivery = z.object({
@@ -43,6 +44,13 @@ export const checkout = delivery
       }),
   })
   .strict();
+export const adminRetailQuery = z.object({
+  page: pageNumber.catch(1),
+  state: z
+    .enum(Object.keys(retailStateLabels) as (keyof typeof retailStateLabels)[])
+    .optional()
+    .catch(undefined),
+});
 export const retailCommand = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["cancel", "receive", "ship"]) }).strict(),
   z
