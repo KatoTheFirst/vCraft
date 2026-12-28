@@ -32,6 +32,7 @@ function fakeDb(row: { approval: Approval; version: number; role?: Role }) {
     // A ban looks for orders to cancel; this workshop has none.
     $queryRaw: async () => [],
     workshopStatusChange: { create: async () => ({}) },
+    retailOrder: { updateMany: async () => ({ count: 0 }) },
     quoteBid: {
       fields: { acceptedQuantity: "acceptedQuantity" },
       findMany: async () => [],

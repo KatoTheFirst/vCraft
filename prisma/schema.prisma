@@ -55,6 +55,7 @@ model User {
   news          CommunityNews[]
   statusChanges WorkshopStatusChange[]
   settledHolds  PaymentHold[]
+  retailOrders  RetailOrder[]
 }
 
 model CraftVillage {
@@ -97,6 +98,7 @@ model ArtisanProfile {
   invitations   QuoteRecipient[]
   directQuotes  QuoteRequest[]
   statusChanges WorkshopStatusChange[]
+  retailOrders  RetailOrder[]
 
   @@index([reviewedById])
   @@index([villageId, approval, isOpen])
@@ -135,6 +137,7 @@ model Product {
   images          String[]          @default([])
   published       Boolean           @default(false)
   batches         ProductionBatch[]
+  retailItems     RetailOrderItem[]
 
   @@index([artisanId, published])
   @@index([category])
@@ -316,4 +319,53 @@ model MediaAsset {
   bytes     Int
 
   @@index([artisanId, purpose])
+}
+
+enum RetailState {
+  PLACED
+  SHIPPING
+  RECEIVED
+  CANCELLED
+}
+
+// A small order (1 to 9 of each product), paid on delivery (simulated). One per
+// workshop for each checkout; it never touches payment holds or sales figures.
+model RetailOrder {
+  id            String            @id @default(cuid())
+  // Shown as ML-000001.
+  number        Int               @unique @default(autoincrement())
+  buyerId       String
+  buyer         User              @relation(fields: [buyerId], references: [id])
+  artisanId     String
+  artisan       ArtisanProfile    @relation(fields: [artisanId], references: [id])
+  // Chosen by the browser for one checkout, so sending it twice orders once.
+  requestKey    String
+  recipientName String
+  phone         String
+  address       String
+  note          String?
+  state         RetailState       @default(PLACED)
+  cancelReason  String?
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+  items         RetailOrderItem[]
+
+  @@unique([requestKey, artisanId])
+  @@index([buyerId, createdAt])
+  @@index([artisanId, createdAt])
+}
+
+// Name and price as they were when the order was placed.
+model RetailOrderItem {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     RetailOrder @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product     @relation(fields: [productId], references: [id])
+  name      String
+  unitPrice Decimal     @db.Decimal(14, 0)
+  quantity  Int
+
+  @@unique([orderId, productId])
+  @@index([productId])
 }

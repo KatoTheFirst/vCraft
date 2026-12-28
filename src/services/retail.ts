@@ -1,0 +1,279 @@
+import {
+  Prisma,
+  type Approval,
+  type PrismaClient,
+  type Role,
+} from "@prisma/client";
+import { Problem } from "../lib/endpoint";
+import { authorize } from "../lib/policy";
+import { CART_MAX, retailCode, type CartProduct } from "../lib/retail";
+import {
+  canTakeOrders,
+  canFulfil,
+  takingApprovals,
+} from "../lib/workshop-access";
+import { checkout, productId, retailCommand } from "../validations/retail";
+import { lockWorkshops } from "./escrow";
+import { publicProductWhere } from "./visibility";
+
+type Actor = {
+  id: string;
+  role: Role;
+  profile: { id: string; approval: Approval } | null;
+} | null;
+const conflict = (message: string) => new Problem(409, message);
+const PAGE_SIZE = 10;
+
+// What the cart shows. A product no longer public gives away nothing but its id.
+export async function cartProducts(
+  client: Pick<PrismaClient, "product">,
+  wanted: string[],
+): Promise<CartProduct[]> {
+  const ids = [...new Set(wanted)]
+    .filter((id) => productId.safeParse(id).success)
+    .slice(0, CART_MAX);
+  if (!ids.length) return [];
+  const found = await client.product.findMany({
+    where: { id: { in: ids }, ...publicProductWhere },
+    select: {
+      id: true,
+      name: true,
+      price: true,
+      images: true,
+      artisan: { select: { slug: true, name: true, approval: true } },
+    },
+  });
+  return ids.map((id) => {
+    const p = found.find((x) => x.id === id);
+    if (!p) return { id, available: false };
+    return {
+      id,
+      name: p.name,
+      price: p.price.toFixed(0),
+      image: p.images[0] ?? null,
+      workshop: { slug: p.artisan.slug, name: p.artisan.name },
+      available: p.price.gt(0) && canTakeOrders(p.artisan.approval),
+    };
+  });
+}
+
+const fields = {
+  id: true,
+  number: true,
+  state: true,
+  cancelReason: true,
+  createdAt: true,
+  recipientName: true,
+  phone: true,
+  address: true,
+  note: true,
+  artisan: { select: { slug: true, name: true } },
+  items: {
+    orderBy: { id: "asc" },
+    select: { productId: true, name: true, unitPrice: true, quantity: true },
+  },
+} satisfies Prisma.RetailOrderSelect;
+type Row = Prisma.RetailOrderGetPayload<{ select: typeof fields }>;
+function shape({ number, artisan, items, createdAt, ...order }: Row) {
+  return {
+    ...order,
+    code: retailCode(number),
+    createdAt: createdAt.toISOString(),
+    workshop: artisan,
+    items: items.map((i) => ({ ...i, unitPrice: i.unitPrice.toFixed(0) })),
+    total: items
+      .reduce(
+        (sum, i) => sum + BigInt(i.unitPrice.toFixed(0)) * BigInt(i.quantity),
+        BigInt(0),
+      )
+      .toString(),
+  };
+}
+export type RetailOrderView = ReturnType<typeof shape>;
+
+// One order per workshop, all in one transaction. The same checkout code from
+// the same buyer gives back what it already made.
+export async function placeRetailOrder(
+  client: PrismaClient,
+  user: Actor,
+  raw: unknown,
+) {
+  const buyer = authorize(user, "BUYER");
+  const cmd = checkout.parse(raw);
+  const already = async (db: Pick<PrismaClient, "retailOrder">) =>
+    (
+      await db.retailOrder.findMany({
+        where: { buyerId: buyer.id, requestKey: cmd.key },
+        orderBy: { number: "asc" },
+        select: fields,
+      })
+    ).map(shape);
+  try {
+    return await client.$transaction(async (tx) => {
+      // One submission of a checkout at a time: a second press waits here,
+      // then finds the orders of the first.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${buyer.id + cmd.key}))`;
+      const done = await already(tx);
+      if (done.length) return done;
+      const ids = cmd.items.map((i) => i.productId);
+      const owners = await tx.product.findMany({
+        where: { id: { in: ids } },
+        select: { artisanId: true },
+      });
+      // A workshop being locked or banned right now finishes first.
+      await lockWorkshops(tx, [...new Set(owners.map((o) => o.artisanId))]);
+      const products = await tx.product.findMany({
+        where: {
+          id: { in: ids },
+          published: true,
+          price: { gt: 0 },
+          artisan: {
+            approval: { in: takingApprovals },
+            user: { role: "ARTISAN" },
+          },
+        },
+        select: { id: true, name: true, price: true, artisanId: true },
+      });
+      if (products.length !== ids.length)
+        throw conflict("Có sản phẩm không còn bán. Hãy xem lại giỏ hàng.");
+      const lines = cmd.items.map((item) => {
+        const product = products.find((p) => p.id === item.productId)!;
+        if (product.price.toFixed(0) !== item.price)
+          throw conflict(
+            `Giá của "${product.name}" đã thay đổi. Hãy xem lại giỏ hàng.`,
+          );
+        return { ...product, quantity: item.quantity };
+      });
+      for (const artisanId of [...new Set(lines.map((l) => l.artisanId))])
+        await tx.retailOrder.create({
+          data: {
+            buyerId: buyer.id,
+            artisanId,
+            requestKey: cmd.key,
+            recipientName: cmd.recipientName,
+            phone: cmd.phone,
+            address: cmd.address,
+            note: cmd.note || null,
+            items: {
+              create: lines
+                .filter((l) => l.artisanId === artisanId)
+                .map((l) => ({
+                  productId: l.id,
+                  name: l.name,
+                  unitPrice: l.price,
+                  quantity: l.quantity,
+                })),
+            },
+          },
+        });
+      return already(tx);
+    });
+  } catch (error) {
+    // Backstop of the unique constraint; another buyer's code is never read.
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      const made = await already(client);
+      if (made.length) return made;
+      throw conflict("Không đặt được hàng. Hãy tải lại trang.");
+    }
+    throw error;
+  }
+}
+
+// The buyer's own orders, or those a workshop received.
+export async function listRetailOrders(
+  client: Pick<PrismaClient, "retailOrder">,
+  user: Actor,
+  page: number,
+  id?: string,
+) {
+  const actor = authorize(
+    user,
+    user?.role === "ARTISAN" ? "ARTISAN" : "BUYER",
+    canFulfil,
+  );
+  const rows = await client.retailOrder.findMany({
+    where: {
+      ...(actor.role === "ARTISAN"
+        ? { artisanId: actor.profile!.id }
+        : { buyerId: actor.id }),
+      ...(id !== undefined && { id }),
+    },
+    orderBy: { number: "desc" },
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE + 1,
+    select: fields,
+  });
+  return {
+    hasNext: rows.length > PAGE_SIZE,
+    items: rows.slice(0, PAGE_SIZE).map(shape),
+  };
+}
+
+const steps = {
+  cancel: { by: "BUYER", from: "PLACED", to: "CANCELLED" },
+  receive: { by: "BUYER", from: "SHIPPING", to: "RECEIVED" },
+  ship: { by: "ARTISAN", from: "PLACED", to: "SHIPPING" },
+  reject: { by: "ARTISAN", from: "PLACED", to: "CANCELLED" },
+} as const;
+export async function changeRetailOrder(
+  client: PrismaClient,
+  user: Actor,
+  id: string,
+  raw: unknown,
+) {
+  const cmd = retailCommand.parse(raw);
+  const step = steps[cmd.action];
+  const actor = authorize(
+    user,
+    step.by,
+    step.by === "ARTISAN" ? canFulfil : false,
+  );
+  const missing = () => new Problem(404, "Không tìm thấy đơn hàng.");
+  if (!productId.safeParse(id).success) throw missing();
+  return client.$transaction(async (tx) => {
+    const order = await tx.retailOrder.findFirst({
+      where: {
+        id,
+        ...(step.by === "BUYER"
+          ? { buyerId: actor.id }
+          : { artisanId: actor.profile!.id }),
+      },
+      select: { artisanId: true },
+    });
+    if (!order) throw missing();
+    // Workshop first, then the order: the same lock order as everywhere else.
+    await lockWorkshops(tx, [order.artisanId]);
+    if (step.by === "ARTISAN") {
+      const shop = await tx.artisanProfile.findUniqueOrThrow({
+        where: { id: order.artisanId },
+        select: { approval: true },
+      });
+      if (!canFulfil(shop.approval))
+        throw new Problem(
+          403,
+          "Tài khoản chưa được phép thực hiện thao tác này.",
+        );
+    }
+    await tx.$queryRaw`SELECT id FROM "RetailOrder" WHERE id=${id} FOR UPDATE`;
+    const { state } = await tx.retailOrder.findUniqueOrThrow({
+      where: { id },
+      select: { state: true },
+    });
+    if (state !== step.from)
+      throw conflict("Đơn đã đổi trạng thái. Hãy tải lại trang.");
+    return tx.retailOrder.update({
+      where: { id },
+      data: {
+        state: step.to,
+        ...(cmd.action === "cancel" && { cancelReason: "Người mua hủy đơn" }),
+        ...(cmd.action === "reject" && {
+          cancelReason: "Xưởng từ chối: " + cmd.reason,
+        }),
+      },
+      select: { id: true, state: true },
+    });
+  });
+}

@@ -131,8 +131,14 @@ test("product page offers one working quote button", { skip }, async () => {
   const pid = (await listProduct(owner.call, product({ category: "Trà cụ" })))
     .json.data.id as string;
   const anon = (await client()("/products/" + pid)).text;
-  for (const dead of ["Thêm vào giỏ hàng", "Mua ngay", ">Đặt hàng<"])
-    assert.ok(!anon.includes(dead), dead);
+  assert.ok(!anon.includes(">Đặt hàng<"));
+  // Retail buttons are for guests and customers, not for workshop accounts.
+  const own = (await owner.call("/products/" + pid)).text;
+  for (const button of ["Thêm vào giỏ", "Mua ngay"]) {
+    assert.ok(anon.includes(button), button);
+    assert.ok(!own.includes(button), button);
+  }
+  assert.ok(!own.includes('href="/cart"'));
   assert.ok(anon.includes("Yêu cầu báo giá từ xưởng này"));
   assert.ok(anon.includes("/login?next="));
   const buyer = await newUser("BUYER");

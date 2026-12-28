@@ -333,3 +333,15 @@ Thanh toán mô phỏng: xem phần giữ tiền trung gian ở mục báo giá 
 ## Số liệu quản trị (B.4)
 
 `GET /api/v1/admin/stats` (chỉ ADMIN, không cache): `activeWorkshops`, `pending`, `artisans`, `buyers`, `qrBatches`, `money` (`held`, `released`, `refunded`, chuỗi VND; chỉ `released` là doanh thu) và ba chuỗi `{ key, label, value }`: `workshops` (theo trạng thái duyệt), `quotes` (theo trạng thái đơn), `qrByMonth` (6 tháng gần nhất, giờ Việt Nam).
+
+## Mua lẻ (giỏ hàng)
+
+Mỗi sản phẩm mua lẻ từ 1 đến 9 chiếc, trả tiền khi nhận hàng (mô phỏng), không liên quan tới giữ tiền và doanh số đơn sỉ. Giỏ nằm trong `localStorage` của trình duyệt.
+
+| URL | Nội dung |
+| --- | --- |
+| GET /api/v1/cart?ids=a,b | Công khai, không cache. Với mỗi id: `name`, `price` (chuỗi VND), `image`, `workshop`, `available`. Sản phẩm không còn công khai chỉ trả `id` và `available: false`. |
+| POST /api/v1/retail-orders | Chỉ người mua. `key` (mã lần đặt, 16–64 ký tự), `recipientName`, `phone`, `address`, `note`, `items: [{productId, quantity 1–9, price}]`. Mỗi xưởng một đơn trong cùng transaction. Gửi lại cùng `key` trả đúng các đơn đã tạo. 409 nếu sản phẩm ẩn, giá 0, xưởng không nhận đơn hoặc giá đã đổi. |
+| PATCH /api/v1/retail-orders/{id} | `{action}`: người mua `cancel` (khi PLACED), `receive` (khi SHIPPING); xưởng `ship`, `reject` kèm `reason` (khi PLACED). Đơn của người khác trả 404, sai trạng thái trả 409. |
+
+Trạng thái: PLACED (Đã đặt) → SHIPPING (Đang giao) → RECEIVED (Đã nhận), hoặc CANCELLED. Cấm xưởng thì đơn PLACED của xưởng đó chuyển CANCELLED trong cùng transaction. Mã hiển thị `ML-000001`.

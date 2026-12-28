@@ -13,7 +13,8 @@ import { Money } from "@/components/money";
 import { Photo } from "@/components/photo";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
-import { QuoteLink } from "@/components/quote-link";
+import { QuoteLink, quoteHref } from "@/components/quote-link";
+import { BuyBox } from "@/components/retail/buy-box";
 import { catalogQuery, catalogUrl } from "@/validations/catalog";
 
 // Stock photos of the sample products (prisma/sample-images.ts): not the
@@ -138,7 +139,17 @@ export default async function ProductPage({
               )}
             </div>
           ) : (
-            <QuoteLink role={user?.role} query={{ product: product.id }} />
+            <>
+              {(!user || user.role === "BUYER") && product.price > 0 && (
+                <BuyBox
+                  productId={product.id}
+                  name={product.name}
+                  userId={user?.id ?? null}
+                  quoteHref={quoteHref(user?.role, { product: product.id })}
+                />
+              )}
+              <QuoteLink role={user?.role} query={{ product: product.id }} />
+            </>
           )}
         </section>
       </div>

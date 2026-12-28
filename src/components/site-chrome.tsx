@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { currentUser } from "@/services/auth";
 import { AccountMenu } from "@/components/account-menu";
 import { LoginLink } from "@/components/login-link";
+import { CartLink } from "@/components/retail/cart-link";
 import { SuggestInput } from "@/components/suggest-input";
 import { destinations } from "@/lib/policy";
 
@@ -51,6 +52,9 @@ export async function SiteHeader() {
           <Link href="/products">Sản phẩm</Link>
           <Link href="/news">Tin tức</Link>
         </div>
+        {(!user || user.role === "BUYER") && (
+          <CartLink userId={user?.id ?? null} />
+        )}
         {user ? (
           <AccountMenu
             name={user.name}

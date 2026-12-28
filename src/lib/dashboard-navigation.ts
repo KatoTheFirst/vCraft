@@ -3,6 +3,11 @@ export const dashboardNavigation = {
     { href: "/dashboard/buyer", label: "Quản lý tài khoản", icon: "people" },
     { href: "/dashboard/buyer/orders", label: "Đơn hàng", icon: "box" },
     {
+      href: "/dashboard/buyer/retail-orders",
+      label: "Đơn mua lẻ",
+      icon: "bag",
+    },
+    {
       href: "/dashboard/buyer/quotes",
       label: "Yêu cầu báo giá",
       icon: "document",
@@ -20,6 +25,11 @@ export const dashboardNavigation = {
       href: "/dashboard/artisan/quotes",
       label: "Yêu cầu báo giá",
       icon: "document",
+    },
+    {
+      href: "/dashboard/artisan/retail-orders",
+      label: "Đơn mua lẻ",
+      icon: "bag",
     },
   ],
   admin: [

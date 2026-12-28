@@ -1,7 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartColumn, House, Package, FileText, Users } from "lucide-react";
+import {
+  ChartColumn,
+  House,
+  Package,
+  FileText,
+  Users,
+  ShoppingBag,
+} from "lucide-react";
 import {
   dashboardNavigation,
   isDashboardItemActive,
@@ -13,6 +20,7 @@ const icons = {
   box: Package,
   document: FileText,
   people: Users,
+  bag: ShoppingBag,
 };
 export function DashboardNavigation({
   role,

@@ -194,8 +194,17 @@ export async function reviewWorkshop(
       },
     });
     // Undelivered shares are cancelled and refunded with the ban, or not at all.
-    if (cmd.approval === "BANNED")
+    if (cmd.approval === "BANNED") {
       await refundBanned(tx, id, admin.id, new Date());
+      // Retail orders not sent yet are cancelled; those on the way stay.
+      await tx.retailOrder.updateMany({
+        where: { artisanId: id, state: "PLACED" },
+        data: {
+          state: "CANCELLED",
+          cancelReason: "Xưởng không còn hoạt động trên vCraft",
+        },
+      });
+    }
   });
   const updated = await client.artisanProfile.findUniqueOrThrow({
     where: { id },

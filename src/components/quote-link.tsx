@@ -1,13 +1,19 @@
 // The way from a product or a workshop to a request for that workshop (A25).
 import Link from "next/link";
 import type { Role } from "@prisma/client";
+type Query = { product: string } | { workshop: string };
+// A guest signs in first and then comes back to the filled-in form.
+export function quoteHref(role: Role | undefined, query: Query) {
+  const form = "/dashboard/buyer/quotes?" + new URLSearchParams(query);
+  return role ? form : "/login?next=" + encodeURIComponent(form);
+}
 export function QuoteLink({
   role,
   query,
 }: {
   // Undefined for a guest, who signs in first and then comes back to the form.
   role: Role | undefined;
-  query: { product: string } | { workshop: string };
+  query: Query;
 }) {
   if (role && role !== "BUYER")
     return (
@@ -15,10 +21,9 @@ export function QuoteLink({
         Tài khoản khách hàng mới gửi được yêu cầu báo giá.
       </p>
     );
-  const form = "/dashboard/buyer/quotes?" + new URLSearchParams(query);
   return (
     <Link
-      href={role ? form : "/login?next=" + encodeURIComponent(form)}
+      href={quoteHref(role, query)}
       className="block rounded-lg bg-brand px-4 py-3 text-center font-bold text-white! no-underline"
     >
       Yêu cầu báo giá từ xưởng này
