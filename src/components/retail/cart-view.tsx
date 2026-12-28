@@ -467,7 +467,7 @@ export function CartView({
           <button
             ref={orderButton}
             type="button"
-            className="min-h-12 rounded-lg! px-6! font-bold max-[360px]:w-full"
+            className="min-h-12 rounded-lg! px-6! font-bold max-sm:w-full"
             disabled={!chosen.length || busy}
             onClick={start}
           >
