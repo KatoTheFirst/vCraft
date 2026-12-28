@@ -197,7 +197,7 @@ export default async function AdminOrders({
   const { filter, page, q, state, min, max } = query;
   return (
     <section>
-      <h1>Đơn hàng mua buôn</h1>
+      <h1>Đơn hàng mua sỉ</h1>
       <p className="text-sm">
         Khách tự chọn xưởng. Ban quản lý mời thêm xưởng khi đơn còn thiếu và xử
         lý khiếu nại; tiền của đơn không có khiếu nại tự trả cho xưởng{" "}

@@ -85,7 +85,7 @@ export function AdminOverview({ initial }: { initial: AdminStats }) {
       </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <BarChart
-          title="Đơn báo giá mua buôn theo tình trạng"
+          title="Đơn báo giá mua sỉ theo tình trạng"
           unit="đơn"
           bars={stats.quotes}
         />

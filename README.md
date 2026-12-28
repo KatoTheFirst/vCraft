@@ -90,7 +90,7 @@ Dashboard dùng sidebar trên desktop và lưới điều hướng hai cột ph�
 | Nghệ nhân | `/dashboard/artisan/quotes`   | Yêu cầu báo giá hiện có                                   |
 | Quản trị  | `/admin`                      | Tổng quan                                                 |
 | Quản trị  | `/admin/workshops`            | Chờ duyệt / đã đăng ký, tìm kiếm, lọc và phân trang       |
-| Quản trị  | `/admin/orders`               | Xem đơn mua buôn và tiến độ từng xưởng                    |
+| Quản trị  | `/admin/orders`               | Xem đơn mua sỉ và tiến độ từng xưởng                      |
 | Quản trị  | `/admin/news`                 | Đăng, sửa, xóa, ghim tin                                          |
 
 `/dashboard/admin` chuyển tới `/admin`. Nghệ nhân truy cập `/dashboard/quotes` được chuyển sang mục báo giá mới, giữ số trang; khách hàng vẫn sử dụng trang cũ. Quyền tài khoản và điều kiện xưởng được duyệt vẫn được kiểm tra phía server. Quyết định duyệt/từ chối/khóa nằm trong trang chi tiết hồ sơ, không còn trên hàng danh sách. View đã đăng ký bao gồm các hồ sơ không ở trạng thái PENDING; API kiểm duyệt vẫn giữ hợp đồng lọc theo một trạng thái như trước.
